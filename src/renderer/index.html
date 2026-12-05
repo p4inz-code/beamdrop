@@ -113,6 +113,8 @@
               <button class="pill active" data-filter="all">All</button>
               <button class="pill" data-filter="video">Videos</button>
               <button class="pill" data-filter="image">Images</button>
+              <button class="pill" data-filter="audio">Audio</button>
+              <button class="pill" data-filter="text">Text</button>
               <button class="pill" data-filter="folder">Folders</button>
             </div>
             <div class="segmented" id="layout-seg">
@@ -138,6 +140,7 @@
           <div class="connect-grid">
             <div class="card pair-card">
               <div class="card-title">Pair a Phone or Browser</div>
+              <div class="item-sub" style="margin-bottom:8px;">No phone app needed — scan with your camera or open in Safari/Chrome.</div>
               <img id="qr-img" class="qr-clickable" title="Click to expand QR Code" alt="Scan to connect" />
               <div class="url-row">
                 <div class="url-pill" id="server-url">http://...</div>
@@ -178,6 +181,10 @@
                 <label class="toggle-row" for="chk-room-mode">
                   <span>Room Mode (PIN auto-accept · 64 devices)</span>
                   <input type="checkbox" id="chk-room-mode" class="switch" />
+                </label>
+                <label class="toggle-row" for="chk-one-time">
+                  <span>One-Time Share (Remove after download)</span>
+                  <input type="checkbox" id="chk-one-time" class="switch" />
                 </label>
                 <div class="save-dir-box">
                   <span class="field-label">Save Received Files To</span>
@@ -224,6 +231,12 @@
 
         <!-- VIEW 4: TEXT & LINKS -->
         <section id="view-clipboard" class="view">
+          <div class="view-head">
+            <div>
+              <div class="drop-title">Text &amp; Links</div>
+              <div class="drop-sub">Instant 2-way notes and links · Press Enter to send</div>
+            </div>
+          </div>
           <div class="clip-composer">
             <textarea id="clip-input" placeholder="Paste text or link to send (press Enter to send)..."></textarea>
             <div class="clip-btns">
@@ -374,37 +387,76 @@
   <div id="help-modal" class="modal hidden">
     <div class="modal-card help-modal-card">
       <div class="modal-header">
-        <strong>Quick Guide &amp; About BeamDrop</strong>
+        <strong>BeamDrop Guide &amp; About</strong>
         <button id="btn-close-help" class="btn btn-sm">Close</button>
       </div>
-      <div class="guide-list">
-        <div class="guide-item">
-          <strong>College / Office PC has a strict firewall?</strong>
-          <p>Go to <b>Connect</b> and click <b>Fix Firewall</b>, or turn on Windows <b>Hotspot</b> and connect your phone directly to your PC's Wi-Fi.</p>
-        </div>
-        <div class="guide-item">
-          <strong>Phone and PC are on different Wi-Fi networks?</strong>
-          <p>Both devices must be on the same Wi-Fi, or connect your phone to your PC's Mobile Hotspot.</p>
-        </div>
-        <div class="guide-item">
-          <strong>Video won't play in phone browser (MKV / AVI)?</strong>
-          <p>Tap <b>Open in VLC</b> on your phone or tap <b>Download</b> to save it at full Wi-Fi speed.</p>
+      <div class="segmented help-tabs" id="help-tabs">
+        <button type="button" class="seg-btn active" data-help-tab="how">How It Works</button>
+        <button type="button" class="seg-btn" data-help-tab="troubleshoot">Troubleshooting</button>
+        <button type="button" class="seg-btn" data-help-tab="about">Shortcuts &amp; About</button>
+      </div>
+      <div class="help-pane active" id="help-pane-how">
+        <div class="guide-list">
+          <div class="guide-item">
+            <strong>1. Stage Any File or Folder (Up to 64 GB)</strong>
+            <p>Drop videos, photos, audio, code, or folders anywhere on the window. Files wait safely on your PC until a phone connects.</p>
+          </div>
+          <div class="guide-item">
+            <strong>2. Scan QR or Enter 4-Digit PIN</strong>
+            <p>Open <b>Connect</b> and scan with your phone camera. No app install needed — works straight in Safari or Chrome.</p>
+          </div>
+          <div class="guide-item">
+            <strong>3. Room Mode, Subtitles &amp; USB Tethering</strong>
+            <p>Enable <b>Room Mode</b> for up to 64 devices, pair <code>.srt</code>/<code>.vtt</code> subtitles next to videos automatically, or plug in via USB tethering for Gigabit speed.</p>
+          </div>
         </div>
       </div>
-      <div class="about-box">
-        <div><strong>BeamDrop v1.5.3</strong> · GNU GPL-3.0-or-later</div>
-        <div class="about-sub">Copyright &copy; 2026 Atharva Patil · P4inz Interactive Labs (<code>p4inz-code</code>)</div>
-        <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
-        <div class="about-links">
-          <a href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener noreferrer" class="btn btn-sm">GitHub</a>
-          <a href="https://atharvapatil.tech" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Developer</a>
-          <a href="https://discord.gg/8UKt8s5FbW" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Discord</a>
-          <a href="https://github.com/p4inz-code/beamdrop/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Privacy</a>
-          <a href="https://github.com/p4inz-code/beamdrop/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Security</a>
-          <a href="https://github.com/p4inz-code/beamdrop/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="btn btn-sm">License</a>
-          <a href="https://github.com/p4inz-code/beamdrop/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Notices</a>
+      <div class="help-pane hidden" id="help-pane-troubleshoot">
+        <div class="guide-list">
+          <div class="guide-item">
+            <strong>College / Office PC has a strict firewall?</strong>
+            <p>Go to <b>Connect</b> and click <b>Fix Firewall</b>, or turn on Windows <b>Hotspot</b> and connect your phone directly to your PC's Wi-Fi.</p>
+          </div>
+          <div class="guide-item">
+            <strong>Phone and PC are on different Wi-Fi networks?</strong>
+            <p>Both devices must be on the same Wi-Fi, or connect your phone to your PC's Mobile Hotspot or USB tether.</p>
+          </div>
+          <div class="guide-item">
+            <strong>Video won't play in phone browser (MKV / AVI)?</strong>
+            <p>Tap <b>Open in VLC</b> on your phone, enable <b>Play MKV Videos in Browser</b> in Settings, or tap <b>Download</b>.</p>
+          </div>
         </div>
       </div>
+      <div class="help-pane hidden" id="help-pane-about">
+        <div class="shortcut-grid">
+          <div class="shortcut-row"><span>Add Files</span><kbd>Ctrl + O</kbd></div>
+          <div class="shortcut-row"><span>Add Folder</span><kbd>Ctrl + Shift + O</kbd></div>
+          <div class="shortcut-row"><span>Search Shared Files</span><kbd>Ctrl + F</kbd></div>
+          <div class="shortcut-row"><span>Close Active Modal</span><kbd>Esc</kbd></div>
+        </div>
+        <div class="about-box">
+          <div><strong>BeamDrop v1.6.0</strong> · GNU GPL-3.0-or-later</div>
+          <div class="about-sub">Copyright &copy; 2026 Atharva Patil · P4inz Interactive Labs (<code>p4inz-code</code>)</div>
+          <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
+          <div class="about-links">
+            <a href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener noreferrer" class="btn btn-sm">GitHub</a>
+            <a href="https://p4inz-code.github.io/beamdrop/" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Visual Guide</a>
+            <a href="https://atharvapatil.tech" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Developer</a>
+            <a href="https://discord.gg/8UKt8s5FbW" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Discord</a>
+            <a href="https://github.com/p4inz-code/beamdrop/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Privacy</a>
+            <a href="https://github.com/p4inz-code/beamdrop/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Security</a>
+            <a href="https://github.com/p4inz-code/beamdrop/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="btn btn-sm">License</a>
+            <a href="https://github.com/p4inz-code/beamdrop/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Notices</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="drag-overlay" class="drag-overlay">
+    <div class="drag-overlay-box">
+      <strong>Drop files or folders anywhere</strong>
+      <span>Staged immediately for connected phones · Up to 64 GB per file</span>
     </div>
   </div>
 

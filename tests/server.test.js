@@ -765,4 +765,17 @@ test('v1.5.0: Room Mode auto-approve, SRT-to-VTT subtitle endpoint, and USB teth
   assert.equal(wb.storage.writable, true);
   assert.equal(wb.uploads.max, 16);
   assert.ok(wb.memory.rssMb > 0);
+
+  // 4. One-Time Share auto-removal after download
+  srv.setOneTimeShare(true);
+  const oneTimePath = path.join(tmpRoot, 'secret.txt');
+  await fsp.writeFile(oneTimePath, 'one-time-payload');
+  const [otItem] = await srv.addSharedPaths([oneTimePath], 'pc');
+  const otDl = await fetch(`http://127.0.0.1:${port}/api/files/${otItem.id}/download`, {
+    headers: { Authorization: `Bearer ${pairData.token}` }
+  });
+  assert.equal(otDl.status, 200);
+  assert.equal(await otDl.text(), 'one-time-payload');
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(srv.sharedItems.has(otItem.id), false);
 });

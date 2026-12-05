@@ -422,8 +422,14 @@ function renderFiles(files, force = false) {
   list.textContent = '';
 
   const filtered = files.filter((file) => {
-    if (activeFilter === 'video' && !file.mimeType.startsWith('video/')) return false;
-    if (activeFilter === 'image' && !file.mimeType.startsWith('image/')) return false;
+    const isVideo = !file.isDirectory && file.mimeType.startsWith('video/');
+    const isImage = !file.isDirectory && file.mimeType.startsWith('image/');
+    const isAudio = !file.isDirectory && file.mimeType.startsWith('audio/');
+    const isText = !file.isDirectory && (file.mimeType.startsWith('text/') || file.mimeType === 'application/json' || TEXT_EXT_RE.test(file.name));
+    if (activeFilter === 'video' && !isVideo) return false;
+    if (activeFilter === 'image' && !isImage) return false;
+    if (activeFilter === 'audio' && !isAudio) return false;
+    if (activeFilter === 'text' && !isText) return false;
     if (activeFilter === 'folder' && !file.isDirectory) return false;
     if (searchQuery && !file.name.toLowerCase().includes(searchQuery)) return false;
     return true;
@@ -750,7 +756,15 @@ document.querySelectorAll('.modal').forEach((modalEl) => {
 
 // Chunked Upload Engine (3x parallel + resume)
 $('btn-send-files').addEventListener('click', () => $('file-picker').click());
+$('btn-send-camera').addEventListener('click', () => $('camera-picker').click());
 $('file-picker').addEventListener('change', (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  for (const file of files) {
+    startChunkedUpload(file);
+  }
+});
+$('camera-picker').addEventListener('change', (e) => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   for (const file of files) {
