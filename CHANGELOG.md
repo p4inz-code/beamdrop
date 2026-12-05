@@ -2,6 +2,15 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [2.0.0] - 2026-12-05
+
+### Major Limits & Versatility
+- **256 GB Per-File Limit & 128-Device Room Mode**: Raised maximum file transfer size to **256 GB**, concurrent device sessions to **128**, concurrent uploads to **32**, clipboard history to **200**, and text/code preview cap to **2 MB**.
+- **Auto-Beam Watch Folder (`watchDir`)**: Choose any local folder in Settings; new files saved into it are automatically staged and pushed live to connected phones.
+- **Wi-Fi Join QR Code**: Toggle between **BeamDrop QR** and **Wi-Fi Join QR** in **Connect** so guests can join your PC's Hotspot Wi-Fi in one scan.
+- **Windows Explorer "Send with BeamDrop" Context Menu**: Per-user (`HKCU`) right-click menu toggle in Settings (no admin rights required).
+- **Mobile 1-Tap "Download All (.ZIP)" & Apple/Notion/Kanvaz UI Polish**: Added translucent glass titlebar, floating modal depth, and 1-tap full-batch `.zip` download on Mobile.
+
 ## [1.6.0] - 2026-12-05
 
 ### Versatility, Clarity & Guide

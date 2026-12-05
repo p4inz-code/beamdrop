@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">BeamDrop</h1>
-<p align="center"><b>Send 64 GB videos, folders, audio, and links between your PC and phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on your phone.</p>
+<p align="center"><b>Send 256 GB videos, folders, audio, and links between your PC and phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on your phone.</p>
 
 <p align="center">
   <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="https://img.shields.io/github/v/release/p4inz-code/beamdrop?style=flat-square&labelColor=24211f&color=be3a26&label=release" alt="Latest release"></a>
@@ -17,7 +17,9 @@
 
 Sending a 10 GB video to your phone shouldn't require uploading it to a cloud drive, hunting for a USB cable, or installing an ad-filled app.
 
-BeamDrop runs a small transfer server right on your computer. Drop files or folders into the window, point your phone camera at the QR code, click **Allow** on your PC, and everything moves at full local Wi-Fi (or USB tethering) speed—up to **64 GB per file**. Nothing leaves your own network.
+BeamDrop runs a small transfer server right on your computer. Drop files or folders into the window (or drop them into your **Auto-Beam Watch Folder**, or right-click **Send with BeamDrop** in Windows Explorer), point your phone camera at the QR code, click **Allow** on your PC, and everything moves at full local Wi-Fi (or USB tethering) speed—up to **256 GB per file**. Nothing leaves your own network.
+
+> **Watch the 30-second promo video:** [docs/beamdrop-promo.mp4](docs/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
 
 <table>
 <tr>
@@ -60,9 +62,9 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 
 ## Built for real-world files
 
-- **Large files without choking RAM**: Zero-copy 8 MB chunks, `1 MB` disk streams, and 4x parallel mobile upload workers handle files up to **64 GB** while keeping memory around 40–60 MB.
-- **Play and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, plus optional FFmpeg remux or `Open in VLC` for MKV/AVI), view photos, listen to audio (MP3, WAV, FLAC, M4A, OGG), and read text/code/logs (`.txt`, `.md`, `.json`, `.csv`, `.log`) on both PC and phone.
-- **One-to-many or one-time sharing**: Flip on **Room Mode** under **Connect** to let up to **64** phones or laptops join with one 4-digit PIN, or enable **One-Time Share** to auto-remove a file once downloaded.
+- **Large files without choking RAM**: Zero-copy 8 MB chunks, `1 MB` disk streams, and up to **32** concurrent upload streams handle files up to **256 GB** while keeping memory around 40–60 MB.
+- **Play and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, plus optional FFmpeg remux or `Open in VLC` for MKV/AVI), view photos, listen to audio (MP3, WAV, FLAC, M4A, OGG), and read text/code/logs (up to **2 MB** preview cap) on both PC and phone.
+- **One-to-many, one-time, & 1-tap ZIP**: Flip on **Room Mode** under **Connect** to let up to **128** phones or laptops join with one 4-digit PIN, toggle **Wi-Fi Join QR** so guests join your hotspot fast, enable **One-Time Share** to auto-remove a file once downloaded, or tap **Download All (.ZIP)** on mobile.
 - **Mobile quick camera upload & full filters**: Snap a photo or video straight to your PC from the phone browser, and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
 - **Strict Wi-Fi & USB tethering**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces a 1-click **Fix Firewall** / **Hotspot** banner if Windows blocks your LAN port.
 - **Two-way text & links**: Press `Enter` on your PC or phone to send links, snippets, or notes back and forth immediately.

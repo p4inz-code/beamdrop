@@ -518,9 +518,9 @@ test('v1.3.0: SettingsStore, DiagnosticsLogger, HTTPS TLS, and Upload SHA-256 ve
   });
   assert.equal(zRange.status, 416);
 
-  // Concurrent upload cap (16) -> 17th returns 429
+  // Concurrent upload cap (32) -> 33rd returns 429
   const createdIds = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 32; i++) {
     const r = await fetch(`${base}/api/upload/init`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
@@ -621,8 +621,8 @@ test('v1.3.0: SettingsStore, DiagnosticsLogger, HTTPS TLS, and Upload SHA-256 ve
   assert.ok(dupZipBuf.includes(Buffer.from('clip.mp4', 'utf8')));
   assert.ok(dupZipBuf.includes(Buffer.from('clip (1).mp4', 'utf8')));
 
-  // 8. UA-bound session token rejection + 64GB limit + pruneMissingSharedItems
-  assert.equal(httpServer.maxFileSize, 64 * 1024 * 1024 * 1024);
+  // 8. UA-bound session token rejection + 256GB limit + pruneMissingSharedItems
+  assert.equal(httpServer.maxFileSize, 256 * 1024 * 1024 * 1024);
 
   const stolenUaRes = await fetch(`${base}/api/files`, {
     headers: { Authorization: `Bearer ${pair.token}`, 'User-Agent': 'EvilAttackerCurl/1.0' }
@@ -697,9 +697,12 @@ test('AppUpdater semver comparison, asset selection, SHA-256 parsing, and Settin
   assert.equal(s2.windowBounds.width, 1240);
   assert.equal(s2.windowBounds.height, 820);
 
-  const s3 = sanitizeSettings({ roomMode: true, clearOnQuit: true }, 'C:\\Save');
+  const s3 = sanitizeSettings({ roomMode: true, oneTimeShare: true, clearOnQuit: true, contextMenu: true, watchDir: 'C:\\Watch' }, 'C:\\Save');
   assert.equal(s3.roomMode, true);
+  assert.equal(s3.oneTimeShare, true);
   assert.equal(s3.clearOnQuit, true);
+  assert.equal(s3.contextMenu, true);
+  assert.equal(s3.watchDir, path.resolve('C:\\Watch'));
 });
 
 test('v1.5.0: Room Mode auto-approve, SRT-to-VTT subtitle endpoint, and USB tethering priority', async (t) => {
@@ -761,9 +764,9 @@ test('v1.5.0: Room Mode auto-approve, SRT-to-VTT subtitle endpoint, and USB teth
   const wb = await wbRes.json();
   assert.equal(wb.server.ok, true);
   assert.equal(wb.server.port, port);
-  assert.equal(wb.server.maxSessions, 64);
+  assert.equal(wb.server.maxSessions, 128);
   assert.equal(wb.storage.writable, true);
-  assert.equal(wb.uploads.max, 16);
+  assert.equal(wb.uploads.max, 32);
   assert.ok(wb.memory.rssMb > 0);
 
   // 4. One-Time Share auto-removal after download

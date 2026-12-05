@@ -135,10 +135,10 @@ function computeFileSha256(filePath) {
   });
 }
 
-const MAX_CONCURRENT_UPLOADS = 16;
+const MAX_CONCURRENT_UPLOADS = 32;
 const MAX_PENDING_CHALLENGES = 50;
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
-const MAX_ACTIVE_SESSIONS = 64;
+const MAX_ACTIVE_SESSIONS = 128;
 
 class BeamDropServer extends EventEmitter {
   constructor(options = {}) {
@@ -152,7 +152,7 @@ class BeamDropServer extends EventEmitter {
     this.logger = options.logger || null;
     this.ffmpegRemux = Boolean(options.ffmpegRemux);
     this.ffmpegAvailable = false;
-    this.maxFileSize = options.maxFileSize ?? 64 * 1024 * 1024 * 1024; // 64 GB
+    this.maxFileSize = options.maxFileSize ?? 256 * 1024 * 1024 * 1024; // 256 GB
     this.requireApproval = options.requireApproval ?? true;
     this.roomMode = Boolean(options.roomMode);
     this.oneTimeShare = Boolean(options.oneTimeShare);
@@ -513,7 +513,7 @@ class BeamDropServer extends EventEmitter {
       timestamp: Date.now()
     };
     this.clipboard.unshift(entry);
-    if (this.clipboard.length > 50) this.clipboard.length = 50;
+    if (this.clipboard.length > 200) this.clipboard.length = 200;
     this.broadcast('clipboard:updated', this.clipboard);
     this.emit('clipboard:changed', this.clipboard);
     return entry;

@@ -418,6 +418,8 @@ function renderFiles(files, force = false) {
   lastFilesSig = sig;
   filesCache = files;
   $('files-count').textContent = String(files.length);
+  const dlAllBtn = $('btn-dl-all');
+  if (dlAllBtn) dlAllBtn.classList.toggle('hidden', files.length < 2);
   const list = $('files-list');
   list.textContent = '';
 
@@ -673,6 +675,12 @@ $('btn-download-zip').addEventListener('click', () => {
   location.href = `/api/zip?ids=${encodeURIComponent(ids)}&token=${encodeURIComponent(authToken)}`;
 });
 
+$('btn-dl-all').addEventListener('click', () => {
+  if (filesCache.length === 0) return;
+  const ids = filesCache.slice(0, 500).map((f) => f.id).join(',');
+  location.href = `/api/zip?ids=${encodeURIComponent(ids)}&token=${encodeURIComponent(authToken)}`;
+});
+
 // Video & Image Modals
 function openVideoModal(file, useRemux = false) {
   $('video-title').textContent = file.name;
@@ -730,10 +738,10 @@ async function openTextModal(file) {
   $('text-modal').classList.remove('hidden');
   try {
     const res = await fetch(`/api/files/${encodeURIComponent(file.id)}/stream?token=${encodeURIComponent(authToken)}`, {
-      headers: { Range: 'bytes=0-524287' }
+      headers: { Range: 'bytes=0-2097151' }
     });
     const txt = await res.text();
-    $('text-preview').textContent = file.size > 524288 ? `${txt}\n\n... (preview capped at 512 KB)` : txt;
+    $('text-preview').textContent = file.size > 2097152 ? `${txt}\n\n... (preview capped at 2 MB)` : txt;
   } catch {
     $('text-preview').textContent = 'Could not load text preview.';
   }

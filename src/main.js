@@ -42,6 +42,70 @@ let adapterWatchTimer = null;
 let lastAdapterSig = '';
 let lastReachable = true;
 let probeTick = 0;
+let watchFolderHandle = null;
+const watchDebounceTimers = new Map();
+
+function escapeWifiField(val) {
+  return String(val || '').replace(/([\\;,:"])/g, '\\$1');
+}
+
+function buildWifiQrString(ssid, password) {
+  const s = escapeWifiField(String(ssid || '').trim().slice(0, 64));
+  const p = escapeWifiField(String(password || '').slice(0, 128));
+  if (!s) return '';
+  return p ? `WIFI:T:WPA;S:${s};P:${p};;` : `WIFI:T:nopass;S:${s};;`;
+}
+
+function stopWatchFolder() {
+  if (watchFolderHandle) {
+    try { watchFolderHandle.close(); } catch {}
+    watchFolderHandle = null;
+  }
+  for (const t of watchDebounceTimers.values()) clearTimeout(t);
+  watchDebounceTimers.clear();
+}
+
+function startWatchFolder(dirPath) {
+  stopWatchFolder();
+  if (!dirPath || !fs.existsSync(dirPath)) return;
+  try {
+    watchFolderHandle = fs.watch(dirPath, { persistent: false }, (_ev, filename) => {
+      if (!filename || filename.startsWith('.') || filename.endsWith('.part') || filename.endsWith('.tmp')) return;
+      const fullPath = path.join(dirPath, filename);
+      clearTimeout(watchDebounceTimers.get(fullPath));
+      const timer = setTimeout(async () => {
+        watchDebounceTimers.delete(fullPath);
+        try {
+          const st = await fs.promises.lstat(fullPath);
+          if (st.isFile() && !st.isSymbolicLink() && server) {
+            await server.addSharedPaths([fullPath], 'pc');
+          }
+        } catch {}
+      }, 650);
+      watchDebounceTimers.set(fullPath, timer);
+    });
+  } catch (err) {
+    logger?.warn('WatchFolder', `Could not watch folder: ${err.message}`);
+  }
+}
+
+function setWindowsContextMenu(enabled) {
+  if (process.platform !== 'win32') return;
+  const exe = process.execPath;
+  const cmdArg = app.isPackaged ? `"${exe}" "%1"` : `"${exe}" "${app.getAppPath()}" "%1"`;
+  const roots = [
+    'HKCU\\Software\\Classes\\*\\shell\\BeamDrop',
+    'HKCU\\Software\\Classes\\Directory\\shell\\BeamDrop'
+  ];
+  for (const key of roots) {
+    if (enabled) {
+      execFile('reg.exe', ['add', key, '/ve', '/d', 'Send with BeamDrop', '/f'], () => {});
+      execFile('reg.exe', ['add', `${key}\\command`, '/ve', '/d', cmdArg, '/f'], () => {});
+    } else {
+      execFile('reg.exe', ['delete', key, '/f'], () => {});
+    }
+  }
+}
 let cachedQrUrl = '';
 let cachedQrDataUrl = '';
 const activeTransferIds = new Set();
@@ -332,6 +396,12 @@ function registerIpc() {
     if (prev.saveDir !== next.saveDir) {
       await server.setSaveDir(next.saveDir);
     }
+    if (prev.watchDir !== next.watchDir) {
+      startWatchFolder(next.watchDir);
+    }
+    if (prev.contextMenu !== next.contextMenu) {
+      setWindowsContextMenu(next.contextMenu);
+    }
     server.ffmpegRemux = next.ffmpegRemux;
 
     const needsRestart = prev.port !== next.port || prev.useHttps !== next.useHttps;
@@ -355,6 +425,33 @@ function registerIpc() {
   ipcMain.handle('app:clear-shared', () => {
     server.clearSharedItems();
     return true;
+  });
+
+  ipcMain.handle('app:pick-watch-dir', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choose Auto-Beam Watch Folder',
+      properties: ['openDirectory']
+    });
+    if (res.canceled || res.filePaths.length === 0) return settingsStore.get().watchDir;
+    const dir = res.filePaths[0];
+    await settingsStore.update({ watchDir: dir });
+    startWatchFolder(dir);
+    sendToRenderer('event:state', await buildAppState());
+    return dir;
+  });
+
+  ipcMain.handle('app:clear-watch-dir', async () => {
+    await settingsStore.update({ watchDir: '' });
+    stopWatchFolder();
+    sendToRenderer('event:state', await buildAppState());
+    return '';
+  });
+
+  ipcMain.handle('app:get-wifi-qr', async (_e, { ssid, password }) => {
+    const payload = buildWifiQrString(ssid, password);
+    if (!payload) return { ok: false, dataUrl: '' };
+    const dataUrl = await server.getQrDataUrl(payload);
+    return { ok: true, dataUrl };
   });
 
   ipcMain.handle('app:show-in-folder', (_e, filePath) => {
@@ -535,6 +632,7 @@ app.whenReady().then(async () => {
   updater.on('progress', (pr) => sendToRenderer('event:updater-progress', pr));
 
   await startServerFromSettings();
+  startWatchFolder(settingsStore.get().watchDir);
   const initialPaths = extractCliFilePaths(process.argv);
   if (initialPaths.length > 0) {
     await server.addSharedPaths(initialPaths, 'pc').catch(() => {});
@@ -575,6 +673,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', async () => {
   isQuitting = true;
+  stopWatchFolder();
   if (adapterWatchTimer) clearInterval(adapterWatchTimer);
   mdns?.stop();
   if (settingsStore?.get().clearOnQuit && server) {

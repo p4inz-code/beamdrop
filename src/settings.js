@@ -20,6 +20,8 @@ const DEFAULT_SETTINGS = {
   roomMode: false,
   oneTimeShare: false,
   clearOnQuit: false,
+  watchDir: '',
+  contextMenu: false,
   windowBounds: { width: 1240, height: 820 }
 };
 
@@ -33,6 +35,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
 
   const rawDir = typeof r.saveDir === 'string' ? r.saveDir.replace(/[\x00-\x1f\x7f]/g, '').trim() : '';
   const saveDir = rawDir ? path.resolve(rawDir) : fallbackSaveDir;
+  const rawWatch = typeof r.watchDir === 'string' ? r.watchDir.replace(/[\x00-\x1f\x7f]/g, '').trim() : '';
+  const watchDir = rawWatch ? path.resolve(rawWatch) : '';
   const theme = r.theme === 'light' ? 'light' : 'dark';
 
   const wb = r.windowBounds && typeof r.windowBounds === 'object' ? r.windowBounds : {};
@@ -57,6 +61,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     roomMode: Boolean(r.roomMode),
     oneTimeShare: Boolean(r.oneTimeShare),
     clearOnQuit: Boolean(r.clearOnQuit),
+    watchDir,
+    contextMenu: Boolean(r.contextMenu),
     windowBounds
   };
 }

@@ -36,7 +36,12 @@
 - [x] **Real-Time Backend Wellbeing & Inline Firewall Prompt**: Live disk/LAN/server/memory health modal + 1-click firewall banner
 - [x] **SHA-256 Auto-Updater, Visual Guide (`docs/index.html`), & Playwright E2E + Lucide Audit**: In-app GitHub Releases updater + automated alignment/icon tests
 
-## v2.0.0 (Future)
+## v2.0.0 (Shipped)
+- [x] **256 GB File Cap, 128-Device Room Mode, 32 Concurrent Uploads, 200 Clipboard Entries & 2 MB Text Preview**
+- [x] **Auto-Beam Watch Folder**: Automatic file ingestion from a selected local directory
+- [x] **Wi-Fi Join QR & Windows Explorer Context Menu (`Send with BeamDrop`)**
+- [x] **Mobile 1-Tap `Download All (.ZIP)` & Glass/Floating UI Polish + 30s Promo Video**
+
+## v2.1.0+ (Future)
 - [ ] Optional hardware-accelerated video transcoding (NVENC / QuickSync) for MKV/HEVC playback on older phones
 - [ ] Two-way watched folder sync
-- [ ] Multi-phone room broadcast

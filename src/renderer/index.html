@@ -93,7 +93,7 @@
           <div id="drop-zone" class="drop-bar">
             <div class="drop-text">
               <div class="drop-title">Drop videos, photos, or folders anywhere</div>
-              <div class="drop-sub" id="share-summary">0 items · 0 B · Up to 64 GB per file</div>
+              <div class="drop-sub" id="share-summary">0 items · 0 B · Up to 256 GB per file</div>
             </div>
             <div class="drop-actions">
               <button id="btn-pick-files" class="btn btn-primary">Add Files</button>
@@ -141,6 +141,15 @@
             <div class="card pair-card">
               <div class="card-title">Pair a Phone or Browser</div>
               <div class="item-sub" style="margin-bottom:8px;">No phone app needed — scan with your camera or open in Safari/Chrome.</div>
+              <div class="segmented qr-mode-seg" id="qr-mode-seg">
+                <button type="button" class="seg-btn active" data-qr-mode="beam">BeamDrop QR</button>
+                <button type="button" class="seg-btn" data-qr-mode="wifi">Wi-Fi Join QR</button>
+              </div>
+              <div id="wifi-qr-form" class="wifi-qr-form hidden">
+                <input id="wifi-ssid" type="text" class="search-input" placeholder="Hotspot / Wi-Fi Name (SSID)" />
+                <input id="wifi-pass" type="password" class="search-input" placeholder="Wi-Fi Password (optional)" />
+                <button id="btn-gen-wifi-qr" type="button" class="btn btn-primary btn-sm btn-full-w">Show Wi-Fi QR</button>
+              </div>
               <img id="qr-img" class="qr-clickable" title="Click to expand QR Code" alt="Scan to connect" />
               <div class="url-row">
                 <div class="url-pill" id="server-url">http://...</div>
@@ -179,7 +188,7 @@
                   <input type="checkbox" id="chk-approval" class="switch" checked />
                 </label>
                 <label class="toggle-row" for="chk-room-mode">
-                  <span>Room Mode (PIN auto-accept · 64 devices)</span>
+                  <span>Room Mode (PIN auto-accept · 128 devices)</span>
                   <input type="checkbox" id="chk-room-mode" class="switch" />
                 </label>
                 <label class="toggle-row" for="chk-one-time">
@@ -375,6 +384,20 @@
           <span>Clear Shared List on Quit</span>
           <input id="set-clear-quit" type="checkbox" class="switch" />
         </label>
+        <label class="setting-row" id="row-context-menu">
+          <span>Explorer "Send with BeamDrop"</span>
+          <input id="set-context-menu" type="checkbox" class="switch" />
+        </label>
+        <div class="setting-row">
+          <div style="min-width:0;flex:1;">
+            <div>Auto-Beam Watch Folder</div>
+            <div id="watch-dir-label" class="item-sub truncate">Off</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-pick-watch" type="button" class="btn btn-sm">Choose</button>
+            <button id="btn-clear-watch" type="button" class="btn btn-sm">Clear</button>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button id="btn-copy-diag" class="btn btn-sm">Copy Support Info</button>
@@ -435,7 +458,7 @@
           <div class="shortcut-row"><span>Close Active Modal</span><kbd>Esc</kbd></div>
         </div>
         <div class="about-box">
-          <div><strong>BeamDrop v1.6.0</strong> · GNU GPL-3.0-or-later</div>
+          <div><strong>BeamDrop v2.0.0</strong> · GNU GPL-3.0-or-later</div>
           <div class="about-sub">Copyright &copy; 2026 Atharva Patil · P4inz Interactive Labs (<code>p4inz-code</code>)</div>
           <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
           <div class="about-links">

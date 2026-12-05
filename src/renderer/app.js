@@ -320,9 +320,9 @@ async function openMediaPreview(file) {
     textEl.textContent = 'Loading preview...';
     textEl.classList.remove('hidden');
     try {
-      const res = await fetch(url, { headers: { Range: 'bytes=0-524287' } });
+      const res = await fetch(url, { headers: { Range: 'bytes=0-2097151' } });
       const txt = await res.text();
-      textEl.textContent = file.size > 524288 ? `${txt}\n\n... (preview capped at 512 KB)` : txt;
+      textEl.textContent = file.size > 2097152 ? `${txt}\n\n... (preview capped at 2 MB)` : txt;
     } catch {
       textEl.textContent = 'Could not load text preview.';
     }
@@ -338,7 +338,7 @@ function renderFiles(files, force = false) {
 
   const totalBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
   $('nav-files-count').textContent = String(files.length);
-  $('share-summary').textContent = `${files.length} item${files.length === 1 ? '' : 's'} · ${formatBytes(totalBytes)} · Up to 64 GB per file`;
+  $('share-summary').textContent = `${files.length} item${files.length === 1 ? '' : 's'} · ${formatBytes(totalBytes)} · Up to 256 GB per file`;
 
   const container = $('files-container');
   container.textContent = '';
@@ -999,10 +999,50 @@ $('btn-open-settings').addEventListener('click', () => {
     $('set-remux').checked = Boolean(s.ffmpegRemux);
     $('set-remux').disabled = !currentState.ffmpegAvailable;
     $('set-clear-quit').checked = Boolean(s.clearOnQuit);
+    $('set-context-menu').checked = Boolean(s.contextMenu);
+    $('row-context-menu').classList.toggle('hidden', currentState.platform !== 'win32');
+    $('watch-dir-label').textContent = s.watchDir || 'Off';
   }
   $('settings-modal').classList.remove('hidden');
 });
 $('btn-close-settings').addEventListener('click', () => $('settings-modal').classList.add('hidden'));
+
+$('btn-pick-watch').addEventListener('click', async () => {
+  const dir = await window.beamdrop.pickWatchDir();
+  $('watch-dir-label').textContent = dir || 'Off';
+});
+$('btn-clear-watch').addEventListener('click', async () => {
+  await window.beamdrop.clearWatchDir();
+  $('watch-dir-label').textContent = 'Off';
+  showToast('Watch folder cleared');
+});
+
+document.querySelectorAll('#qr-mode-seg .seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.qrMode;
+    document.querySelectorAll('#qr-mode-seg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    $('wifi-qr-form').classList.toggle('hidden', mode !== 'wifi');
+    if (mode === 'beam' && currentState?.qrDataUrl) {
+      $('qr-img').src = currentState.qrDataUrl;
+      $('qr-large-img').src = currentState.qrDataUrl;
+    }
+  });
+});
+
+$('btn-gen-wifi-qr').addEventListener('click', async () => {
+  const ssid = $('wifi-ssid').value.trim();
+  const password = $('wifi-pass').value;
+  if (!ssid) {
+    showToast('Enter Wi-Fi / Hotspot name');
+    return;
+  }
+  const res = await window.beamdrop.getWifiQr(ssid, password);
+  if (res?.ok && res.dataUrl) {
+    $('qr-img').src = res.dataUrl;
+    $('qr-large-img').src = res.dataUrl;
+    showToast(`Wi-Fi QR ready for ${ssid}`);
+  }
+});
 
 $('btn-save-settings').addEventListener('click', async () => {
   const port = Number($('set-port').value);
@@ -1014,7 +1054,8 @@ $('btn-save-settings').addEventListener('click', async () => {
     checkUpdatesOnStartup: $('set-autoupdate').checked,
     launchAtLogin: $('set-login').checked,
     ffmpegRemux: $('set-remux').checked,
-    clearOnQuit: $('set-clear-quit').checked
+    clearOnQuit: $('set-clear-quit').checked,
+    contextMenu: $('set-context-menu').checked
   });
   $('settings-modal').classList.add('hidden');
   showToast('Settings saved');
