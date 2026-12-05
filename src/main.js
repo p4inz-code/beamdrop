@@ -70,19 +70,41 @@ function startWatchFolder(dirPath) {
   if (!dirPath || !fs.existsSync(dirPath)) return;
   try {
     watchFolderHandle = fs.watch(dirPath, { persistent: false }, (_ev, filename) => {
-      if (!filename || filename.startsWith('.') || filename.endsWith('.part') || filename.endsWith('.tmp')) return;
-      const fullPath = path.join(dirPath, filename);
+      if (!filename || filename.startsWith('.') || filename.startsWith('~$')) return;
+      if (/\.(part|tmp|crdownload|download)$/i.test(filename)) return;
+      const fullPath = path.resolve(path.join(dirPath, filename));
       clearTimeout(watchDebounceTimers.get(fullPath));
-      const timer = setTimeout(async () => {
-        watchDebounceTimers.delete(fullPath);
-        try {
-          const st = await fs.promises.lstat(fullPath);
-          if (st.isFile() && !st.isSymbolicLink() && server) {
-            await server.addSharedPaths([fullPath], 'pc');
+      let prevSize = -1;
+      let prevMtime = -1;
+      let checks = 0;
+
+      const scheduleCheck = () => {
+        const timer = setTimeout(async () => {
+          watchDebounceTimers.delete(fullPath);
+          if (isQuitting || !server) return;
+          if (server.saveDir && path.resolve(dirPath) === path.resolve(server.saveDir) && server.sharedByPath?.has(fullPath)) {
+            return;
           }
-        } catch {}
-      }, 650);
-      watchDebounceTimers.set(fullPath, timer);
+          try {
+            const st = await fs.promises.lstat(fullPath);
+            if (!st.isFile() || st.isSymbolicLink()) return;
+            if (prevSize === st.size && prevMtime === st.mtimeMs) {
+              await server.addSharedPaths([fullPath], 'pc');
+              return;
+            }
+            prevSize = st.size;
+            prevMtime = st.mtimeMs;
+            if (++checks < 10) {
+              scheduleCheck();
+            } else {
+              await server.addSharedPaths([fullPath], 'pc');
+            }
+          } catch {}
+        }, 450);
+        watchDebounceTimers.set(fullPath, timer);
+      };
+
+      scheduleCheck();
     });
   } catch (err) {
     logger?.warn('WatchFolder', `Could not watch folder: ${err.message}`);
@@ -447,10 +469,11 @@ function registerIpc() {
     return '';
   });
 
-  ipcMain.handle('app:get-wifi-qr', async (_e, { ssid, password }) => {
-    const payload = buildWifiQrString(ssid, password);
-    if (!payload) return { ok: false, dataUrl: '' };
-    const dataUrl = await server.getQrDataUrl(payload);
+  ipcMain.handle('app:get-wifi-qr', async (_e, payload) => {
+    const { ssid, password } = payload && typeof payload === 'object' ? payload : {};
+    const qrText = buildWifiQrString(ssid, password);
+    if (!qrText || !server) return { ok: false, dataUrl: '' };
+    const dataUrl = await server.getQrDataUrl(qrText);
     return { ok: true, dataUrl };
   });
 

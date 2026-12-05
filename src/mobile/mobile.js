@@ -677,8 +677,7 @@ $('btn-download-zip').addEventListener('click', () => {
 
 $('btn-dl-all').addEventListener('click', () => {
   if (filesCache.length === 0) return;
-  const ids = filesCache.slice(0, 500).map((f) => f.id).join(',');
-  location.href = `/api/zip?ids=${encodeURIComponent(ids)}&token=${encodeURIComponent(authToken)}`;
+  location.href = `/api/zip?all=1&token=${encodeURIComponent(authToken)}`;
 });
 
 // Video & Image Modals

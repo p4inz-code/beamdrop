@@ -704,8 +704,11 @@ class BeamDropServer extends EventEmitter {
       }
 
       if (req.method === 'GET' && pathname === '/api/zip') {
+        const useAll = parsedUrl.searchParams.get('all') === '1';
         const idsParam = parsedUrl.searchParams.get('ids') || '';
-        const ids = idsParam.split(',').map((s) => s.trim()).filter(Boolean);
+        const ids = useAll
+          ? Array.from(this.sharedItems.keys())
+          : idsParam.split(',').map((s) => s.trim()).filter(Boolean);
         return await this.handleBatchZip(req, res, ids);
       }
 

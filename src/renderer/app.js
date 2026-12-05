@@ -142,7 +142,7 @@ function renderState(state) {
   }
   applyShareLayout(shareLayout);
 
-  if ($('qr-img').src !== state.qrDataUrl) {
+  if (qrMode === 'beam' && $('qr-img').src !== state.qrDataUrl) {
     $('qr-img').src = state.qrDataUrl;
     $('qr-large-img').src = state.qrDataUrl;
   }
@@ -1017,14 +1017,20 @@ $('btn-clear-watch').addEventListener('click', async () => {
   showToast('Watch folder cleared');
 });
 
+let qrMode = 'beam';
+let wifiQrDataUrl = '';
+
 document.querySelectorAll('#qr-mode-seg .seg-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    const mode = btn.dataset.qrMode;
+    qrMode = btn.dataset.qrMode === 'wifi' ? 'wifi' : 'beam';
     document.querySelectorAll('#qr-mode-seg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    $('wifi-qr-form').classList.toggle('hidden', mode !== 'wifi');
-    if (mode === 'beam' && currentState?.qrDataUrl) {
+    $('wifi-qr-form').classList.toggle('hidden', qrMode !== 'wifi');
+    if (qrMode === 'beam' && currentState?.qrDataUrl) {
       $('qr-img').src = currentState.qrDataUrl;
       $('qr-large-img').src = currentState.qrDataUrl;
+    } else if (qrMode === 'wifi' && wifiQrDataUrl) {
+      $('qr-img').src = wifiQrDataUrl;
+      $('qr-large-img').src = wifiQrDataUrl;
     }
   });
 });
@@ -1038,6 +1044,7 @@ $('btn-gen-wifi-qr').addEventListener('click', async () => {
   }
   const res = await window.beamdrop.getWifiQr(ssid, password);
   if (res?.ok && res.dataUrl) {
+    wifiQrDataUrl = res.dataUrl;
     $('qr-img').src = res.dataUrl;
     $('qr-large-img').src = res.dataUrl;
     showToast(`Wi-Fi QR ready for ${ssid}`);

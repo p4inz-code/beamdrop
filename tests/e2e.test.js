@@ -179,7 +179,7 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
           url: 'http://192.168.1.10:5050',
           mdnsUrl: 'http://beamdrop.local:5050',
           qrUrl: 'http://192.168.1.10:5050/?q=demo',
-          qrDataUrl: '',
+          qrDataUrl: 'data:image/png;base64,BEAMQR',
           pin: '1234',
           port: 5050,
           localBaseUrl: 'http://127.0.0.1:5050',
@@ -198,7 +198,8 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
           trustedDevices: [],
           clipboard: []
         }),
-        onStateChanged: () => {},
+        onStateChanged: (cb) => { window.__triggerState = cb; },
+        getWifiQr: async (ssid) => ({ ok: true, dataUrl: `data:image/png;base64,WIFI_${ssid}` }),
         onTransferUpdate: () => {},
         onApprovalRequest: () => {},
         onUpdaterStatus: () => {},
@@ -242,6 +243,33 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
     });
     assert.deepEqual(deskAudit, [], `Desktop alignment/icon issues: ${deskAudit.join('; ')}`);
 
+    // v2.0.0 Desktop checks: 256 GB summary, 128 devices Room Mode, Wi-Fi QR mode survives state update
+    await deskPage.click('.nav-item[data-view="connect"]');
+    await deskPage.waitForTimeout(100);
+    const roomLabel = await deskPage.textContent('label[for="chk-room-mode"]');
+    assert.ok(roomLabel.includes('128 devices'), `Expected 128 devices in Room Mode label, got: ${roomLabel}`);
+    await deskPage.click('#qr-mode-seg .seg-btn[data-qr-mode="wifi"]');
+    await deskPage.fill('#wifi-ssid', 'StudioNet');
+    await deskPage.click('#btn-gen-wifi-qr');
+    await deskPage.waitForTimeout(80);
+    const wifiSrcBefore = await deskPage.getAttribute('#qr-img', 'src');
+    assert.ok(wifiSrcBefore.includes('WIFI_StudioNet'), `Expected Wi-Fi QR src, got: ${wifiSrcBefore}`);
+    await deskPage.evaluate(() => {
+      window.__triggerState?.({
+        url: 'http://192.168.1.10:5050',
+        qrDataUrl: 'data:image/png;base64,BEAMQR_REFRESHED',
+        pin: '1234',
+        saveDir: 'C:\\Users\\Demo\\Downloads\\BeamDrop',
+        interfaces: [],
+        files: [],
+        sessions: [],
+        trustedDevices: [],
+        clipboard: []
+      });
+    });
+    const wifiSrcAfter = await deskPage.getAttribute('#qr-img', 'src');
+    assert.equal(wifiSrcAfter, wifiSrcBefore, 'Wi-Fi QR should not be overwritten by event:state while in wifi mode');
+
     // Audit 2: Mobile Web UI (390x844)
     const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const mobPage = await mobCtx.newPage();
@@ -277,7 +305,7 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
           url: 'http://192.168.1.10:5050',
           mdnsUrl: 'http://beamdrop.local:5050',
           qrUrl: 'http://192.168.1.10:5050/?q=demo',
-          qrDataUrl: '',
+          qrDataUrl: 'data:image/png;base64,BEAMQR',
           pin: '1234',
           port: 5050,
           localBaseUrl: 'http://127.0.0.1:5050',

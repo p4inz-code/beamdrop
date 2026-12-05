@@ -781,4 +781,24 @@ test('v1.5.0: Room Mode auto-approve, SRT-to-VTT subtitle endpoint, and USB teth
   assert.equal(await otDl.text(), 'one-time-payload');
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(srv.sharedItems.has(otItem.id), false);
+
+  // 5. v2.0.0: /api/zip?all=1 & 200-entry clipboard cap
+  srv.setOneTimeShare(false);
+  const fA = path.join(tmpRoot, 'alpha.txt');
+  const fB = path.join(tmpRoot, 'beta.txt');
+  await fsp.writeFile(fA, 'AAA');
+  await fsp.writeFile(fB, 'BBB');
+  await srv.addSharedPaths([fA, fB], 'pc');
+  const zipAllRes = await fetch(`http://127.0.0.1:${port}/api/zip?all=1`, {
+    headers: { Authorization: `Bearer ${pairData.token}` }
+  });
+  assert.equal(zipAllRes.status, 200);
+  const zipAllBuf = Buffer.from(await zipAllRes.arrayBuffer());
+  assert.ok(zipAllBuf.includes(Buffer.from('alpha.txt', 'utf8')));
+  assert.ok(zipAllBuf.includes(Buffer.from('beta.txt', 'utf8')));
+
+  for (let i = 0; i < 205; i++) {
+    srv.addClipboardEntry(`clip-${i}`, 'TestPC');
+  }
+  assert.equal(srv.clipboard.length, 200);
 });
