@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS = {
   verifySha256: false,
   checkUpdatesOnStartup: true,
   roomMode: false,
+  oneTimeShare: false,
   clearOnQuit: false,
   windowBounds: { width: 1240, height: 820 }
 };
@@ -54,6 +55,7 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     verifySha256: Boolean(r.verifySha256),
     checkUpdatesOnStartup: typeof r.checkUpdatesOnStartup === 'boolean' ? r.checkUpdatesOnStartup : true,
     roomMode: Boolean(r.roomMode),
+    oneTimeShare: Boolean(r.oneTimeShare),
     clearOnQuit: Boolean(r.clearOnQuit),
     windowBounds
   };

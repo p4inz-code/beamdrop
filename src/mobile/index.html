@@ -76,6 +76,8 @@
         <button class="pill active" data-filter="all">All</button>
         <button class="pill" data-filter="video">Videos</button>
         <button class="pill" data-filter="image">Images</button>
+        <button class="pill" data-filter="audio">Audio</button>
+        <button class="pill" data-filter="text">Text</button>
         <button class="pill" data-filter="folder">Folders</button>
       </div>
       <div id="files-list" class="list"></div>
@@ -84,12 +86,16 @@
     <!-- Tab 2: Send to PC -->
     <section id="tab-send" class="tab-panel">
       <input id="file-picker" type="file" multiple class="hidden" />
+      <input id="camera-picker" type="file" accept="image/*,video/*" capture="environment" class="hidden" />
       <div class="send-panel-head">
         <div>
           <div class="send-hero-title">Send Files to PC</div>
           <div class="send-hero-sub">Videos, photos, audio, or documents up to 64 GB</div>
         </div>
-        <button id="btn-send-files" class="btn btn-primary">Choose Files</button>
+        <div class="row-actions">
+          <button id="btn-send-camera" class="btn btn-sm">Camera</button>
+          <button id="btn-send-files" class="btn btn-primary">Choose Files</button>
+        </div>
       </div>
       <div id="uploads-section" class="section-inline hidden">
         <div class="section-head">

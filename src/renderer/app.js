@@ -152,6 +152,7 @@ function renderState(state) {
   $('pin-code').textContent = state.pin;
   $('chk-approval').checked = state.requireApproval;
   $('chk-room-mode').checked = Boolean(state.roomMode);
+  $('chk-one-time').checked = Boolean(state.oneTimeShare);
   $('save-dir-path').textContent = state.saveDir;
   $('rail-save-label').textContent = state.saveDir.split(/[/\\]/).pop() || 'Save Folder';
 
@@ -343,9 +344,8 @@ function renderFiles(files, force = false) {
   container.textContent = '';
 
   const filtered = files.filter((file) => {
-    if (activeFilter === 'video' && !file.mimeType.startsWith('video/')) return false;
-    if (activeFilter === 'image' && !file.mimeType.startsWith('image/')) return false;
-    if (activeFilter === 'folder' && !file.isDirectory) return false;
+    const kind = getFileKind(file);
+    if (activeFilter !== 'all' && kind !== activeFilter) return false;
     if (searchQuery && !file.name.toLowerCase().includes(searchQuery)) return false;
     return true;
   });
@@ -852,6 +852,7 @@ $('btn-regen-pin').addEventListener('click', () => {
 });
 $('chk-approval').addEventListener('change', (e) => window.beamdrop.setRequireApproval(e.target.checked));
 $('chk-room-mode').addEventListener('change', (e) => window.beamdrop.setRoomMode(e.target.checked));
+$('chk-one-time').addEventListener('change', (e) => window.beamdrop.setOneTimeShare(e.target.checked));
 $('btn-change-save').addEventListener('click', () => window.beamdrop.pickSaveDir());
 $('btn-open-save').addEventListener('click', () => window.beamdrop.openSaveDir());
 $('btn-revoke').addEventListener('click', () => {
@@ -966,6 +967,14 @@ $('btn-close-qr').addEventListener('click', () => $('qr-modal').classList.add('h
 
 $('btn-open-help').addEventListener('click', () => $('help-modal').classList.remove('hidden'));
 $('btn-close-help').addEventListener('click', () => $('help-modal').classList.add('hidden'));
+
+document.querySelectorAll('#help-tabs .seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.helpTab;
+    document.querySelectorAll('#help-tabs .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.help-pane').forEach((p) => p.classList.toggle('hidden', p.id !== `help-pane-${target}`));
+  });
+});
 
 document.querySelectorAll('#theme-seg .seg-btn').forEach((btn) => {
   btn.addEventListener('click', () => applyTheme(btn.dataset.themeVal));

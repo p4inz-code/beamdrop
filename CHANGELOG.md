@@ -2,6 +2,14 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [1.6.0] - 2026-12-05
+
+### Versatility, Clarity & Guide
+- **One-Time Share (`oneTimeShare`)**: Optional toggle under **Connect** that automatically removes a shared file from the list once a connected phone finishes downloading it.
+- **Full-Window Drag Overlay & Tabbed Guide**: Added a clear full-window drop overlay across all views, contextual micro-copy on `Connect` and `Text & Links`, and a 3-tab **BeamDrop Guide & About** modal (**How It Works** | **Troubleshooting** | **Shortcuts & About**).
+- **Audio & Text Filter Pills (PC & Mobile) + Mobile Camera Upload**: Added `Audio` and `Text` category pills on both PC and Mobile, plus a 1-tap **Camera** quick-capture upload button on the Mobile **Send** tab.
+- **Interactive Visual Guide (`docs/index.html`) & FAQ**: Added a zero-dependency dark-mode guide explaining BeamDrop's architecture, 64 GB chunk engine, Room Mode, USB tethering, and security model.
+
 ## [1.5.3] - 2026-11-27
 
 ### Fixes & Smoothness

@@ -155,6 +155,7 @@ class BeamDropServer extends EventEmitter {
     this.maxFileSize = options.maxFileSize ?? 64 * 1024 * 1024 * 1024; // 64 GB
     this.requireApproval = options.requireApproval ?? true;
     this.roomMode = Boolean(options.roomMode);
+    this.oneTimeShare = Boolean(options.oneTimeShare);
 
     this.pin = options.pin || generatePin();
     this.qrSecret = crypto.randomBytes(16).toString('hex');
@@ -269,6 +270,11 @@ class BeamDropServer extends EventEmitter {
 
   setRoomMode(enabled) {
     this.roomMode = Boolean(enabled);
+    this.emit('state:changed');
+  }
+
+  setOneTimeShare(enabled) {
+    this.oneTimeShare = Boolean(enabled);
     this.emit('state:changed');
   }
 
@@ -898,6 +904,9 @@ class BeamDropServer extends EventEmitter {
 
     stream.on('end', () => {
       if (meta.trackDownload) emitProgress('completed');
+      if (this.oneTimeShare && meta.fileId && meta.mode === 'download') {
+        this.removeSharedItem(meta.fileId);
+      }
     });
 
     stream.on('error', () => {
@@ -962,6 +971,8 @@ class BeamDropServer extends EventEmitter {
       });
       const stream = fs.createReadStream(diskPath, { highWaterMark: 1024 * 1024 });
       return this.pipeWithTracking(stream, res, req, {
+        fileId: id,
+        mode,
         filename: item.name,
         deviceName: session.deviceName,
         totalSize,

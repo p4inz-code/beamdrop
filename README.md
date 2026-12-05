@@ -62,9 +62,21 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 
 - **Large files without choking RAM**: Zero-copy 8 MB chunks, `1 MB` disk streams, and 4x parallel mobile upload workers handle files up to **64 GB** while keeping memory around 40–60 MB.
 - **Play and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, plus optional FFmpeg remux or `Open in VLC` for MKV/AVI), view photos, listen to audio (MP3, WAV, FLAC, M4A, OGG), and read text/code/logs (`.txt`, `.md`, `.json`, `.csv`, `.log`) on both PC and phone.
-- **One PC to a whole room**: Flip on **Room Mode** under **Connect** to let up to **64** phones or laptops join with the 4-digit PIN and grab files or zero-CPU `.zip` folders at the same time.
+- **One-to-many or one-time sharing**: Flip on **Room Mode** under **Connect** to let up to **64** phones or laptops join with one 4-digit PIN, or enable **One-Time Share** to auto-remove a file once downloaded.
+- **Mobile quick camera upload & full filters**: Snap a photo or video straight to your PC from the phone browser, and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
 - **Strict Wi-Fi & USB tethering**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces a 1-click **Fix Firewall** / **Hotspot** banner if Windows blocks your LAN port.
 - **Two-way text & links**: Press `Enter` on your PC or phone to send links, snippets, or notes back and forth immediately.
+
+---
+
+## Visual Guide & FAQ
+
+Read the full interactive guide at [docs/index.html](docs/index.html) (or `https://p4inz-code.github.io/beamdrop/`).
+
+- **Do I need to install an app on my phone?** No. Scan the QR code with your phone camera and it opens straight in Safari or Chrome.
+- **What if I drop files before my phone connects?** They stay staged on your PC and appear on your phone the moment it pairs.
+- **Does it work without internet?** Yes — 100% over your local Wi-Fi, Windows Mobile Hotspot, or USB tethering.
+- **What happens if Wi-Fi drops mid-transfer?** Large uploads resume from the last completed 8 MB chunk using file fingerprinting.
 
 ---
 

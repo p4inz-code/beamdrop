@@ -103,6 +103,7 @@ async function buildAppState() {
     platform: process.platform,
     requireApproval: server.requireApproval,
     roomMode: server.roomMode,
+    oneTimeShare: server.oneTimeShare,
     saveDir: server.saveDir,
     interfaces: net.interfaces,
     selectedAddress: activeAddr,
@@ -216,7 +217,8 @@ async function startServerFromSettings() {
     logger,
     ffmpegRemux: settings.ffmpegRemux,
     requireApproval: settings.requireApproval,
-    roomMode: settings.roomMode
+    roomMode: settings.roomMode,
+    oneTimeShare: settings.oneTimeShare
   });
 
   server.on('files:changed', (files) => sendToRenderer('event:files', files));
@@ -308,6 +310,14 @@ function registerIpc() {
   ipcMain.handle('app:set-room-mode', async (_e, enabled) => {
     server.setRoomMode(enabled);
     await settingsStore.update({ roomMode: Boolean(enabled) });
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
+  ipcMain.handle('app:set-one-time-share', async (_e, enabled) => {
+    server.setOneTimeShare(enabled);
+    await settingsStore.update({ oneTimeShare: Boolean(enabled) });
     const state = await buildAppState();
     sendToRenderer('event:state', state);
     return state;
