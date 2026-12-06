@@ -24,11 +24,14 @@ jobs:
       - run: npm test
       - name: Build Electron artifacts
         run: npx electron-builder --publish never
+      - name: Build Custom Option B Windows Installer
+        if: matrix.os == 'windows-latest'
+        run: node scripts/build-custom-installer.js
       - name: Generate SHA-256 checksums
         shell: bash
         run: |
           cd dist
-          sha256sum *.exe *.dmg *.AppImage *.deb 2>/dev/null > "SHA256SUMS-${{ matrix.os }}.txt" || true
+          sha256sum *.exe *.zip *.dmg *.AppImage *.deb 2>/dev/null > "SHA256SUMS-${{ matrix.os }}.txt" || true
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         with:
