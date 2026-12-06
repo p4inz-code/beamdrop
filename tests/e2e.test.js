@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
-const { chromium } = require('playwright-core');
+const { chromium, _electron: electron } = require('playwright-core');
 const { BeamDropServer } = require('../src/server');
 const { SettingsStore } = require('../src/settings');
 
@@ -400,5 +400,56 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
     await e2ePage.waitForSelector('#updater-modal', { state: 'hidden' });
   } finally {
     if (browser) await browser.close();
+  }
+});
+
+test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', async (t) => {
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-installer-sandbox-'));
+  t.after(async () => {
+    await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  });
+
+  const srcDir = path.join(tmpRoot, 'payload');
+  const destDir = path.join(tmpRoot, 'Installed', 'BeamDrop');
+  await fsp.mkdir(path.join(srcDir, 'resources'), { recursive: true });
+  await fsp.writeFile(path.join(srcDir, 'BeamDrop.exe'), 'MZ-SANDBOX-BINARY');
+  await fsp.writeFile(path.join(srcDir, 'resources', 'app.asar'), 'ASAR-SANDBOX-PAYLOAD');
+
+  const electronBin = require('electron');
+  const appInstance = await electron.launch({
+    executablePath: electronBin,
+    args: ['.', '--installer-mode'],
+    cwd: path.resolve(__dirname, '..'),
+    env: {
+      ...process.env,
+      BEAMDROP_INSTALL_SANDBOX: '1',
+      BEAMDROP_INSTALL_SOURCE: srcDir,
+      BEAMDROP_INSTALL_DIR: destDir
+    }
+  });
+
+  try {
+    const win = await appInstance.firstWindow();
+    await win.waitForSelector('#step-1.active');
+    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 2.0.0'));
+
+    await win.click('#btn-secondary'); // Customize
+    await win.waitForSelector('#step-2.active');
+    assert.equal(await win.inputValue('#install-dir'), destDir);
+
+    await win.click('#btn-primary'); // Install
+    await win.waitForSelector('#step-4.active', { timeout: 15000 });
+    const summaryText = await win.textContent('#ready-summary');
+    assert.ok(summaryText.includes(destDir));
+    assert.ok(summaryText.includes('Verified & Ready'));
+
+    assert.equal(await fsp.readFile(path.join(destDir, 'BeamDrop.exe'), 'utf8'), 'MZ-SANDBOX-BINARY');
+    assert.equal(await fsp.readFile(path.join(destDir, 'resources', 'app.asar'), 'utf8'), 'ASAR-SANDBOX-PAYLOAD');
+    const uninst = await fsp.readFile(path.join(destDir, 'Uninstall.cmd'), 'utf8');
+    assert.ok(uninst.includes('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop'));
+
+    await win.click('#btn-primary'); // Finish
+  } finally {
+    await appInstance.close().catch(() => {});
   }
 });

@@ -16,7 +16,8 @@ const {
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
+const { installBeamDrop } = require('./installer/engine');
 const { BeamDropServer } = require('./server');
 const {
   getNetworkInterfaces,
@@ -618,8 +619,9 @@ function extractCliFilePaths(argv = []) {
   return results;
 }
 
+const isInstallerMode = process.argv.includes('--installer-mode');
 const gotSingleInstanceLock =
-  process.env.BEAMDROP_PORT !== undefined ? true : app.requestSingleInstanceLock();
+  (process.env.BEAMDROP_PORT !== undefined || isInstallerMode) ? true : app.requestSingleInstanceLock();
 
 if (!gotSingleInstanceLock) {
   app.quit();
@@ -637,8 +639,88 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+async function runInstallerWindow() {
+  const win = new BrowserWindow({
+    width: 780,
+    height: 528,
+    resizable: false,
+    frame: false,
+    backgroundColor: '#101012',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'installer', 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  const localAppData = process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local');
+  const defaultInstallDir = process.env.BEAMDROP_INSTALL_DIR || path.join(localAppData, 'Programs', 'BeamDrop');
+  const sourceDir = process.env.BEAMDROP_INSTALL_SOURCE || (app.isPackaged ? path.dirname(process.execPath) : path.join(__dirname, '..', 'dist', 'win-unpacked'));
+  const skipRegistry = process.env.BEAMDROP_INSTALL_SANDBOX === '1';
+
+  ipcMain.handle('installer:get-defaults', () => ({ defaultInstallDir }));
+  ipcMain.handle('installer:browse-dir', async (_e, currentDir) => {
+    const res = await dialog.showOpenDialog(win, {
+      title: 'Choose BeamDrop Install Folder',
+      defaultPath: currentDir || defaultInstallDir,
+      properties: ['openDirectory', 'createDirectory']
+    });
+    return res.canceled || res.filePaths.length === 0 ? '' : res.filePaths[0];
+  });
+  ipcMain.handle('installer:start', async (_e, opts = {}) => {
+    try {
+      const targetDir = String(opts.installDir || defaultInstallDir).trim() || defaultInstallDir;
+      return await installBeamDrop(
+        {
+          sourceDir,
+          installDir: targetDir,
+          contextMenu: Boolean(opts.contextMenu),
+          shortcuts: Boolean(opts.shortcuts),
+          autostart: Boolean(opts.autostart),
+          firewall: Boolean(opts.firewall),
+          skipRegistry
+        },
+        {
+          onProgress: (p) => {
+            if (!win.isDestroyed()) win.webContents.send('installer:progress', p);
+          },
+          createShortcuts: async (destDir) => {
+            const target = path.join(destDir, 'BeamDrop.exe');
+            const lnkOpts = { target, workingDirectory: destDir, description: 'BeamDrop — Local Wi-Fi & USB Transfer' };
+            shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamDrop.lnk'), 'create', lnkOpts);
+            const startDir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+            fs.mkdirSync(startDir, { recursive: true });
+            shell.writeShortcutLink(path.join(startDir, 'BeamDrop.lnk'), 'create', lnkOpts);
+          }
+        }
+      );
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Installation failed' };
+    }
+  });
+  ipcMain.handle('installer:finish', (_e, { installDir, launchNow } = {}) => {
+    if (launchNow && installDir && !skipRegistry) {
+      const exe = path.join(installDir, 'BeamDrop.exe');
+      if (fs.existsSync(exe)) {
+        spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
+      }
+    }
+    app.quit();
+  });
+  ipcMain.handle('installer:cancel', () => app.quit());
+  ipcMain.handle('installer:minimize', () => win.minimize());
+
+  await win.loadFile(path.join(__dirname, 'installer', 'index.html'));
+}
+
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return;
+  if (isInstallerMode) {
+    await runInstallerWindow();
+    return;
+  }
   const userData = app.getPath('userData');
   logger = new DiagnosticsLogger(path.join(userData, 'logs'));
   await logger.init();

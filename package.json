@@ -9,7 +9,7 @@
     "test": "node --test tests/server.test.js",
     "test:e2e": "node --test tests/e2e.test.js",
     "dist:dir": "electron-builder --dir",
-    "dist:win": "electron-builder --win"
+    "dist:win": "electron-builder --win && node scripts/build-custom-installer.js"
   },
   "build": {
     "appId": "com.p4inzcode.beamdrop",

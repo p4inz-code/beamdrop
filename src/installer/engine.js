@@ -1,0 +1,214 @@
+// BeamDrop — Custom Installer Engine (Option B)
+// Licensed under GNU GPL-3.0-or-later.
+
+let fs;
+let fsp;
+try {
+  fs = require('original-fs');
+  fsp = fs.promises;
+} catch {
+  fs = require('fs');
+  fsp = require('fs/promises');
+}
+const path = require('path');
+const { execFile } = require('child_process');
+
+function execFileAsync(cmd, args) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { windowsHide: true }, (err, stdout, stderr) => {
+      resolve({ ok: !err, err, stdout: String(stdout || ''), stderr: String(stderr || '') });
+    });
+  });
+}
+
+async function collectFiles(rootDir) {
+  const files = [];
+  let totalBytes = 0;
+
+  async function walk(cur) {
+    const entries = await fsp.readdir(cur, { withFileTypes: true });
+    for (const ent of entries) {
+      const full = path.join(cur, ent.name);
+      const rel = path.relative(rootDir, full);
+      if (ent.isDirectory()) {
+        await walk(full);
+      } else if (ent.isFile()) {
+        const st = await fsp.stat(full);
+        files.push({ full, rel, size: st.size });
+        totalBytes += st.size;
+      }
+    }
+  }
+
+  await walk(rootDir);
+  return { files, totalBytes };
+}
+
+async function copyPayloadWithProgress(sourceDir, installDir, onProgress) {
+  const { files, totalBytes } = await collectFiles(sourceDir);
+  await fsp.mkdir(installDir, { recursive: true });
+
+  let copiedBytes = 0;
+  let lastEmitPct = -1;
+  const denom = Math.max(totalBytes, 1);
+
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const dest = path.join(installDir, f.rel);
+    await fsp.mkdir(path.dirname(dest), { recursive: true });
+    await fsp.copyFile(f.full, dest);
+    copiedBytes += f.size;
+
+    const pct = Math.min(72, Math.max(5, Math.round((copiedBytes / denom) * 70) + 2));
+    if (pct !== lastEmitPct || i === files.length - 1) {
+      lastEmitPct = pct;
+      onProgress?.({
+        pct,
+        status: `Copying ${path.basename(f.rel)}...`,
+        logLine: `Extract: ${dest}`
+      });
+    }
+  }
+
+  return { fileCount: files.length, totalBytes };
+}
+
+async function applyWindowsRegistry(installDir, opts, skipRegistry = false) {
+  const logs = [];
+  const exePath = path.join(installDir, 'BeamDrop.exe');
+  if (process.platform !== 'win32' || skipRegistry) {
+    logs.push(skipRegistry ? 'Sandbox mode: skipped host HKCU registry writes' : 'Non-Windows: skipped registry writes');
+    return logs;
+  }
+
+  if (opts.contextMenu) {
+    for (const key of [
+      'HKCU\\Software\\Classes\\*\\shell\\BeamDrop',
+      'HKCU\\Software\\Classes\\Directory\\shell\\BeamDrop'
+    ]) {
+      await execFileAsync('reg.exe', ['add', key, '/ve', '/d', 'Send with BeamDrop', '/f']);
+      await execFileAsync('reg.exe', ['add', `${key}\\command`, '/ve', '/d', `"${exePath}" "%1"`, '/f']);
+    }
+    logs.push('Registry: HKCU\\Software\\Classes\\*\\shell\\BeamDrop');
+  } else {
+    logs.push('Skipped Explorer context menu');
+  }
+
+  if (opts.autostart) {
+    await execFileAsync('reg.exe', [
+      'add',
+      'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+      '/v',
+      'BeamDrop',
+      '/t',
+      'REG_SZ',
+      '/d',
+      `"${exePath}"`,
+      '/f'
+    ]);
+    logs.push('Registry: HKCU\\...\\Run\\BeamDrop');
+  } else {
+    logs.push('Skipped Windows sign-in auto-start');
+  }
+
+  const uninstCmd = path.join(installDir, 'Uninstall.cmd');
+  const uninstKey = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop';
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'BeamDrop 2.0.0', '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', '2.0.0', '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'Publisher', '/t', 'REG_SZ', '/d', 'Atharva Patil (p4inz-code)', '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'InstallLocation', '/t', 'REG_SZ', '/d', installDir, '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', exePath, '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'UninstallString', '/t', 'REG_SZ', '/d', `"${uninstCmd}"`, '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'NoModify', '/t', 'REG_DWORD', '/d', '1', '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'NoRepair', '/t', 'REG_DWORD', '/d', '1', '/f']);
+  logs.push(`Uninstaller registered at ${uninstKey}`);
+
+  return logs;
+}
+
+async function writeUninstallScript(installDir) {
+  const scriptPath = path.join(installDir, 'Uninstall.cmd');
+  const content = [
+    '@echo off',
+    'setlocal',
+    'taskkill /F /IM BeamDrop.exe >nul 2>&1',
+    'reg delete "HKCU\\Software\\Classes\\*\\shell\\BeamDrop" /f >nul 2>&1',
+    'reg delete "HKCU\\Software\\Classes\\Directory\\shell\\BeamDrop" /f >nul 2>&1',
+    'reg delete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" /v BeamDrop /f >nul 2>&1',
+    'reg delete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop" /f >nul 2>&1',
+    'del /q "%USERPROFILE%\\Desktop\\BeamDrop.lnk" >nul 2>&1',
+    'del /q "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\BeamDrop.lnk" >nul 2>&1',
+    `start "" cmd /c "timeout /t 1 /nobreak >nul & rmdir /s /q ""${installDir}"""`,
+    'exit /b 0',
+    ''
+  ].join('\r\n');
+  await fsp.writeFile(scriptPath, content, 'utf8');
+  return scriptPath;
+}
+
+async function installBeamDrop(opts, hooks = {}) {
+  const {
+    sourceDir,
+    installDir,
+    contextMenu = true,
+    shortcuts = true,
+    autostart = false,
+    firewall = false,
+    skipRegistry = false
+  } = opts;
+  const { onProgress, createShortcuts } = hooks;
+
+  const resolvedSrc = path.resolve(sourceDir);
+  const resolvedDest = path.resolve(installDir);
+
+  onProgress?.({ pct: 2, status: 'Preparing installation...', logLine: `Target directory: ${resolvedDest}` });
+
+  const { fileCount, totalBytes } = await copyPayloadWithProgress(resolvedSrc, resolvedDest, onProgress);
+
+  onProgress?.({ pct: 76, status: 'Creating uninstaller...', logLine: `Copied ${fileCount} files (${totalBytes} bytes)` });
+  await writeUninstallScript(resolvedDest);
+
+  if (shortcuts && typeof createShortcuts === 'function' && !skipRegistry) {
+    onProgress?.({ pct: 82, status: 'Creating Desktop & Start Menu shortcuts...', logLine: 'Shortcuts: Desktop & Start Menu' });
+    await createShortcuts(resolvedDest);
+  } else {
+    onProgress?.({ pct: 82, status: 'Skipping shortcuts...', logLine: skipRegistry ? 'Sandbox mode: skipped host shortcuts' : 'Skipped Desktop & Start Menu shortcuts' });
+  }
+
+  onProgress?.({ pct: 90, status: 'Applying Windows integrations...', logLine: 'Updating HKCU configuration...' });
+  const regLogs = await applyWindowsRegistry(resolvedDest, { contextMenu, autostart }, skipRegistry);
+  for (const line of regLogs) {
+    onProgress?.({ pct: 94, status: 'Applying Windows integrations...', logLine: line });
+  }
+
+  if (firewall && process.platform === 'win32' && !skipRegistry) {
+    onProgress?.({ pct: 96, status: 'Configuring Windows Firewall rule...', logLine: 'Netsh: requesting rule for TCP 5050' });
+    const fwRes = await execFileAsync('netsh', [
+      'advfirewall',
+      'firewall',
+      'add',
+      'rule',
+      'name=BeamDrop Local Share',
+      'dir=in',
+      'action=allow',
+      'protocol=TCP',
+      'localport=5050',
+      'profile=private'
+    ]);
+    onProgress?.({
+      pct: 98,
+      status: 'Finalizing installation...',
+      logLine: fwRes.ok ? 'Netsh: Inbound TCP 5050 allowed (Private)' : 'Firewall rule skipped (admin needed; in-app Fix Firewall available)'
+    });
+  }
+
+  onProgress?.({ pct: 100, status: 'Finalizing installation...', logLine: 'BeamDrop 2.0.0 installation complete.' });
+  return { ok: true, installDir: resolvedDest, fileCount, totalBytes };
+}
+
+module.exports = {
+  collectFiles,
+  copyPayloadWithProgress,
+  writeUninstallScript,
+  installBeamDrop
+};
