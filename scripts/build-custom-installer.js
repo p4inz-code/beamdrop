@@ -20,16 +20,42 @@ if (!fs.existsSync(unpackedDir)) {
 }
 
 function findMakensis() {
-  const cacheRoot = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'electron-builder', 'Cache', 'nsis');
-  if (!fs.existsSync(cacheRoot)) throw new Error(`NSIS cache not found at ${cacheRoot}`);
-  const dirs = fs.readdirSync(cacheRoot);
-  for (const d of dirs) {
-    const p1 = path.join(cacheRoot, d, 'makensis.exe');
-    const p2 = path.join(cacheRoot, d, 'Bin', 'makensis.exe');
-    if (fs.existsSync(p1)) return p1;
-    if (fs.existsSync(p2)) return p2;
+  const candidates = [
+    'C:\\Program Files (x86)\\NSIS\\makensis.exe',
+    'C:\\Program Files\\NSIS\\makensis.exe'
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
   }
-  throw new Error('makensis.exe not found in electron-builder cache');
+
+  try {
+    const out = execFileSync('where.exe', ['makensis.exe'], { encoding: 'utf8' }).trim().split(/\r?\n/)[0];
+    if (out && fs.existsSync(out)) return out;
+  } catch {}
+
+  const cacheRoots = [
+    process.env.ELECTRON_BUILDER_CACHE,
+    path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'electron-builder', 'Cache')
+  ].filter(Boolean);
+
+  function walkForMakensis(dir, depth = 0) {
+    if (depth > 4 || !fs.existsSync(dir)) return null;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isFile() && ent.name.toLowerCase() === 'makensis.exe') return full;
+      if (ent.isDirectory()) {
+        const hit = walkForMakensis(full, depth + 1);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
+
+  for (const rootDir of cacheRoots) {
+    const hit = walkForMakensis(rootDir);
+    if (hit) return hit;
+  }
+  throw new Error('makensis.exe not found in Program Files, PATH, or electron-builder cache');
 }
 
 const makensis = findMakensis();
