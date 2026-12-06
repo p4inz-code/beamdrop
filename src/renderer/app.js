@@ -140,15 +140,27 @@ function renderState(state) {
   if (state.settings && state.settings.theme) {
     applyTheme(state.settings.theme);
   }
-  applyShareLayout(shareLayout);
+  const effectiveLayout = state.settings?.defaultShareLayout || shareLayout;
+  applyShareLayout(effectiveLayout);
+
+  const hideIp = Boolean(state.settings?.hideIp);
+  const hideBtn = $('btn-hide-ip');
+  if (hideBtn) {
+    hideBtn.setAttribute('aria-pressed', String(hideIp));
+    hideBtn.classList.toggle('active-privacy', hideIp);
+    hideBtn.title = hideIp ? 'Show IP (Privacy Mode On)' : 'Hide IP (Privacy Mode)';
+  }
 
   if (qrMode === 'beam' && $('qr-img').src !== state.qrDataUrl) {
     $('qr-img').src = state.qrDataUrl;
     $('qr-large-img').src = state.qrDataUrl;
   }
 
-  $('server-url').textContent = state.url;
-  $('qr-large-url').textContent = state.url;
+  const displayUrl = hideIp
+    ? String(state.url || '').replace(/\/\/[^:/]+/, '//•••.•••.•••.•••')
+    : state.url;
+  $('server-url').textContent = displayUrl;
+  $('qr-large-url').textContent = displayUrl;
   $('pin-code').textContent = state.pin;
   $('chk-approval').checked = state.requireApproval;
   $('chk-room-mode').checked = Boolean(state.roomMode);
@@ -188,8 +200,8 @@ function renderState(state) {
   if (ifacesSig !== lastIfacesSig) {
     lastIfacesSig = ifacesSig;
     const activeIface = state.interfaces.find((i) => i.address === state.selectedAddress);
-    const fmtIface = (i) => `${i.isUsbTether ? '[USB] ' : ''}${i.name} (${i.address})`;
-    $('iface-current').textContent = activeIface ? fmtIface(activeIface) : state.selectedAddress;
+    const fmtIface = (i) => `${i.isUsbTether ? '[USB] ' : ''}${i.name} (${hideIp ? '•••.•••.•••.•••' : i.address})`;
+    $('iface-current').textContent = activeIface ? fmtIface(activeIface) : (hideIp ? '•••.•••.•••.•••' : state.selectedAddress);
 
     const menu = $('iface-menu');
     menu.textContent = '';
@@ -620,7 +632,7 @@ function renderSessions(sessions) {
     li.className = 'session-item';
     const label = document.createElement('span');
     label.className = 'truncate';
-    label.textContent = `${s.deviceName} — ${s.ip}`;
+    label.textContent = `${s.deviceName} — ${currentState?.settings?.hideIp ? '•••.•••.•••.•••' : s.ip}`;
     const kickBtn = document.createElement('button');
     kickBtn.className = 'btn-link danger';
     kickBtn.textContent = 'Kick';
@@ -987,10 +999,32 @@ $('btn-port-inc').addEventListener('click', () => {
   $('set-port').value = String(Math.min(65535, (Number($('set-port').value) || 5050) + 1));
 });
 
+let selectedDefaultLayout = 'grid';
+
+function syncDefaultLayoutSeg(val) {
+  selectedDefaultLayout = val === 'list' ? 'list' : 'grid';
+  document.querySelectorAll('#layout-default-seg .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.layoutVal === selectedDefaultLayout);
+  });
+}
+
+document.querySelectorAll('#layout-default-seg .seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => syncDefaultLayoutSeg(btn.dataset.layoutVal));
+});
+
+$('btn-hide-ip')?.addEventListener('click', async () => {
+  const next = !Boolean(currentState?.settings?.hideIp);
+  await window.beamdrop.updateSettings({ hideIp: next });
+  showToast(next ? 'IP hidden (Privacy Mode)' : 'IP visible');
+});
+
 $('btn-open-settings').addEventListener('click', () => {
   if (currentState && currentState.settings) {
     const s = currentState.settings;
     applyTheme(s.theme || 'dark');
+    syncDefaultLayoutSeg(s.defaultShareLayout || 'grid');
+    $('set-hide-ip').checked = Boolean(s.hideIp);
+    $('set-device-name').value = s.deviceName || '';
     $('set-port').value = String(s.port);
     $('set-mdns').checked = Boolean(s.enableMdns);
     $('set-https').checked = Boolean(s.useHttps);
@@ -1000,6 +1034,8 @@ $('btn-open-settings').addEventListener('click', () => {
     $('set-remux').disabled = !currentState.ffmpegAvailable;
     $('set-clear-quit').checked = Boolean(s.clearOnQuit);
     $('set-context-menu').checked = Boolean(s.contextMenu);
+    $('set-minimize-tray').checked = s.minimizeToTray !== false;
+    $('set-notify-complete').checked = s.notifyOnComplete !== false;
     $('row-context-menu').classList.toggle('hidden', currentState.platform !== 'win32');
     $('watch-dir-label').textContent = s.watchDir || 'Off';
   }
@@ -1055,6 +1091,9 @@ $('btn-save-settings').addEventListener('click', async () => {
   const port = Number($('set-port').value);
   await window.beamdrop.updateSettings({
     theme: selectedTheme,
+    defaultShareLayout: selectedDefaultLayout,
+    hideIp: $('set-hide-ip').checked,
+    deviceName: $('set-device-name').value.trim(),
     port,
     enableMdns: $('set-mdns').checked,
     useHttps: $('set-https').checked,
@@ -1062,10 +1101,20 @@ $('btn-save-settings').addEventListener('click', async () => {
     launchAtLogin: $('set-login').checked,
     ffmpegRemux: $('set-remux').checked,
     clearOnQuit: $('set-clear-quit').checked,
-    contextMenu: $('set-context-menu').checked
+    contextMenu: $('set-context-menu').checked,
+    minimizeToTray: $('set-minimize-tray').checked,
+    notifyOnComplete: $('set-notify-complete').checked
   });
   $('settings-modal').classList.add('hidden');
   showToast('Settings saved');
+});
+
+$('btn-reset-settings')?.addEventListener('click', async () => {
+  if (window.beamdrop.resetSettings) {
+    await window.beamdrop.resetSettings();
+    $('settings-modal').classList.add('hidden');
+    showToast('Settings reset to defaults');
+  }
 });
 
 $('btn-copy-diag').addEventListener('click', async () => {
@@ -1180,12 +1229,14 @@ async function runUpdateCheck() {
   $('btn-updater-download').classList.add('hidden');
   $('btn-updater-now').classList.add('hidden');
   $('btn-updater-quit').classList.add('hidden');
+  $('btn-updater-open-release')?.classList.add('hidden');
   try {
     await window.beamdrop.checkUpdates();
     $('updater-checked-at').textContent = `Last checked: ${new Date().toLocaleTimeString()}`;
     $('updater-checked-at').classList.remove('hidden');
   } catch (err) {
-    $('updater-status-text').textContent = `Could not check for updates: ${err.message}`;
+    $('updater-status-text').textContent = `Could not check automatically (${err.message}). Open the release page to download manually.`;
+    $('btn-updater-open-release')?.classList.remove('hidden');
   } finally {
     $('btn-updater-check').disabled = false;
   }
@@ -1208,12 +1259,17 @@ $('btn-updater-download').addEventListener('click', async () => {
   try {
     await window.beamdrop.downloadUpdate();
   } catch (err) {
-    $('updater-status-text').textContent = `Update failed: ${err.message}`;
+    $('updater-status-text').textContent = `Auto-download failed (${err.message}). You can open the release page to download manually.`;
     $('btn-updater-cancel').classList.add('hidden');
     $('btn-updater-download').classList.remove('hidden');
+    $('btn-updater-open-release')?.classList.remove('hidden');
   } finally {
     $('btn-updater-check').disabled = false;
   }
+});
+
+$('btn-updater-open-release')?.addEventListener('click', () => {
+  window.beamdrop.openReleasePage?.();
 });
 
 $('btn-updater-cancel').addEventListener('click', () => window.beamdrop.cancelUpdate());

@@ -674,19 +674,24 @@ test('AppUpdater semver comparison, asset selection, SHA-256 parsing, and Settin
   assert.equal(selectAssetForPlatform(assets, 'darwin').installer?.name, 'BeamDrop-1.5.0.dmg');
   assert.equal(selectAssetForPlatform(assets, 'linux').installer?.name, 'BeamDrop-1.5.0.AppImage');
 
-  // SHA256SUMS parsing
+  // SHA256SUMS parsing (including GitHub dot-vs-space normalization)
   const shaTxt = [
-    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  BeamDrop-Setup-1.5.0.exe',
+    'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  BeamDrop Setup 2.0.2.exe',
     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *BeamDrop-1.5.0.dmg'
   ].join('\n');
   assert.equal(
-    parseSha256Sums(shaTxt, 'BeamDrop-Setup-1.5.0.exe'),
+    parseSha256Sums(shaTxt, 'BeamDrop.Setup.2.0.2.exe'),
     'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
   );
   assert.equal(
     parseSha256Sums(shaTxt, 'BeamDrop-1.5.0.dmg'),
     'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
   );
+
+  const { buildFallbackAssets } = require('../src/updater');
+  const winFallbacks = buildFallbackAssets('p4inz-code/beamdrop', 'v2.0.2', 'win32');
+  assert.equal(winFallbacks[0].name, 'BeamDrop.Setup.2.0.2.exe');
+  assert.ok(winFallbacks.some((a) => a.name === 'BeamDrop-2.0.2-win.zip'));
 
   // windowBounds & checkUpdatesOnStartup sanitization
   const s1 = sanitizeSettings({ checkUpdatesOnStartup: false, windowBounds: { width: 1400, height: 900, x: 50, y: 80 } }, 'C:\\Save');
@@ -697,11 +702,27 @@ test('AppUpdater semver comparison, asset selection, SHA-256 parsing, and Settin
   assert.equal(s2.windowBounds.width, 1240);
   assert.equal(s2.windowBounds.height, 820);
 
-  const s3 = sanitizeSettings({ roomMode: true, oneTimeShare: true, clearOnQuit: true, contextMenu: true, watchDir: 'C:\\Watch' }, 'C:\\Save');
+  const s3 = sanitizeSettings({
+    roomMode: true,
+    oneTimeShare: true,
+    clearOnQuit: true,
+    contextMenu: true,
+    hideIp: true,
+    minimizeToTray: false,
+    notifyOnComplete: false,
+    defaultShareLayout: 'list',
+    deviceName: '  StudioPC  ',
+    watchDir: 'C:\\Watch'
+  }, 'C:\\Save');
   assert.equal(s3.roomMode, true);
   assert.equal(s3.oneTimeShare, true);
   assert.equal(s3.clearOnQuit, true);
   assert.equal(s3.contextMenu, true);
+  assert.equal(s3.hideIp, true);
+  assert.equal(s3.minimizeToTray, false);
+  assert.equal(s3.notifyOnComplete, false);
+  assert.equal(s3.defaultShareLayout, 'list');
+  assert.equal(s3.deviceName, 'StudioPC');
   assert.equal(s3.watchDir, path.resolve('C:\\Watch'));
 });
 

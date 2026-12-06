@@ -23,6 +23,9 @@
         </button>
       </div>
       <div class="window-controls">
+        <button id="btn-hide-ip" class="win-btn" title="Hide IP (Privacy Mode)" aria-label="Hide IP" aria-pressed="false">
+          <svg id="eye-ip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
         <button id="btn-open-help" class="win-btn" title="Quick Guide &amp; About" aria-label="Help">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg>
         </button>
@@ -314,6 +317,7 @@
         </div>
         <div class="btn-row">
           <button id="btn-updater-cancel" class="btn btn-sm hidden">Cancel</button>
+          <button id="btn-updater-open-release" class="btn btn-sm hidden">Open Release Page</button>
           <button id="btn-updater-download" class="btn btn-primary btn-sm hidden">Download Update</button>
           <button id="btn-updater-quit" class="btn btn-sm hidden">Install on Quit</button>
           <button id="btn-updater-now" class="btn btn-primary btn-sm hidden">Install Now</button>
@@ -344,7 +348,8 @@
         <strong>Settings</strong>
         <button id="btn-close-settings" class="btn btn-sm">Close</button>
       </div>
-      <div class="settings-grid">
+      <div class="settings-grid settings-scroll">
+        <div class="settings-group-label">Interface &amp; Privacy</div>
         <div class="setting-row">
           <span>Appearance</span>
           <div class="segmented" id="theme-seg">
@@ -352,6 +357,23 @@
             <button type="button" class="seg-btn" data-theme-val="light">Light</button>
           </div>
         </div>
+        <div class="setting-row">
+          <span>Default Share Layout</span>
+          <div class="segmented" id="layout-default-seg">
+            <button type="button" class="seg-btn active" data-layout-val="grid">Grid</button>
+            <button type="button" class="seg-btn" data-layout-val="list">List</button>
+          </div>
+        </div>
+        <label class="setting-row">
+          <span>Hide IP (Privacy Mode)</span>
+          <input id="set-hide-ip" type="checkbox" class="switch" />
+        </label>
+        <div class="setting-row">
+          <span>PC Display Name</span>
+          <input id="set-device-name" type="text" maxlength="32" placeholder="PC (default)" class="search-input" style="max-width:170px;height:30px;" />
+        </div>
+
+        <div class="settings-group-label">Network &amp; Security</div>
         <div class="setting-row">
           <span>Connection Port</span>
           <div class="stepper">
@@ -368,14 +390,8 @@
           <span>Encrypted Connection (HTTPS)</span>
           <input id="set-https" type="checkbox" class="switch" />
         </label>
-        <label class="setting-row">
-          <span>Check for Updates on Startup</span>
-          <input id="set-autoupdate" type="checkbox" class="switch" />
-        </label>
-        <label class="setting-row">
-          <span>Start When PC Turns On</span>
-          <input id="set-login" type="checkbox" class="switch" />
-        </label>
+
+        <div class="settings-group-label">Transfers &amp; Watch Folder</div>
         <label class="setting-row">
           <span>Play MKV Videos in Browser</span>
           <input id="set-remux" type="checkbox" class="switch" />
@@ -398,9 +414,30 @@
             <button id="btn-clear-watch" type="button" class="btn btn-sm">Clear</button>
           </div>
         </div>
+
+        <div class="settings-group-label">System &amp; Updates</div>
+        <label class="setting-row">
+          <span>Minimize to Tray on Close</span>
+          <input id="set-minimize-tray" type="checkbox" class="switch" checked />
+        </label>
+        <label class="setting-row">
+          <span>Desktop Transfer Notifications</span>
+          <input id="set-notify-complete" type="checkbox" class="switch" checked />
+        </label>
+        <label class="setting-row">
+          <span>Check for Updates on Startup</span>
+          <input id="set-autoupdate" type="checkbox" class="switch" />
+        </label>
+        <label class="setting-row">
+          <span>Start When PC Turns On</span>
+          <input id="set-login" type="checkbox" class="switch" />
+        </label>
       </div>
       <div class="modal-footer">
-        <button id="btn-copy-diag" class="btn btn-sm">Copy Support Info</button>
+        <div class="btn-row">
+          <button id="btn-copy-diag" class="btn btn-sm">Copy Support Info</button>
+          <button id="btn-reset-settings" type="button" class="btn btn-sm">Reset Defaults</button>
+        </div>
         <button id="btn-save-settings" class="btn btn-primary btn-sm">Save &amp; Apply</button>
       </div>
     </div>
@@ -421,7 +458,7 @@
       <div class="help-pane active" id="help-pane-how">
         <div class="guide-list">
           <div class="guide-item">
-            <strong>1. Stage Any File or Folder (Up to 64 GB)</strong>
+            <strong>1. Stage Any File or Folder (Up to 256 GB)</strong>
             <p>Drop videos, photos, audio, code, or folders anywhere on the window. Files wait safely on your PC until a phone connects.</p>
           </div>
           <div class="guide-item">
@@ -458,7 +495,7 @@
           <div class="shortcut-row"><span>Close Active Modal</span><kbd>Esc</kbd></div>
         </div>
         <div class="about-box">
-          <div><strong>BeamDrop v2.0.1</strong> · GNU GPL-3.0-or-later</div>
+          <div><strong>BeamDrop v2.0.2</strong> · GNU GPL-3.0-or-later</div>
           <div class="about-sub">Copyright &copy; 2026 Atharva Patil · P4inz Interactive Labs (<code>p4inz-code</code>)</div>
           <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
           <div class="about-links">

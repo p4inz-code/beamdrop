@@ -2,6 +2,13 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [2.0.2] - 2026-12-06
+
+### Auto-Updater Fallback, Privacy Mode & Expanded Settings
+- **Multi-Tier Auto-Updater Fallback (`src/updater.js`)**: Falls back to `github.com/.../releases/latest` redirect tag resolution when `api.github.com` is rate-limited (`403`/`429`), normalizes dot/space asset names in `SHA256SUMS` verification, tries secondary mirrors (`portable` `.exe` / `.zip`) on download failure, and surfaces an **Open Release Page** button in the updater modal.
+- **Hide IP (Privacy Mode)**: Added `#btn-hide-ip` in the titlebar and Settings (`hideIp`) to mask local IP addresses in the URL bar, QR modal, interface selector, and connected devices list during screen sharing or screenshots.
+- **Expanded & Grouped Settings (`src/settings.js`)**: Organized Settings into 4 sections (`Interface & Privacy`, `Network & Security`, `Transfers & Watch Folder`, `System & Updates`) and added persisted `defaultShareLayout` (`Grid` | `List`), `deviceName`, `minimizeToTray`, `notifyOnComplete`, and **Reset Defaults**.
+
 ## [2.0.1] - 2026-12-06
 
 ### Custom Installer, Audit Fixes & CI Packaging

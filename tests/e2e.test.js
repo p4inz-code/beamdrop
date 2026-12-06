@@ -270,6 +270,32 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
     const wifiSrcAfter = await deskPage.getAttribute('#qr-img', 'src');
     assert.equal(wifiSrcAfter, wifiSrcBefore, 'Wi-Fi QR should not be overwritten by event:state while in wifi mode');
 
+    // v2.0.2 Desktop checks: Hide IP privacy masking + grouped Settings controls
+    await deskPage.evaluate(() => {
+      window.__triggerState?.({
+        url: 'http://192.168.1.10:5050',
+        qrDataUrl: 'data:image/png;base64,BEAMQR_REFRESHED',
+        pin: '1234',
+        saveDir: 'C:\\Users\\Demo\\Downloads\\BeamDrop',
+        settings: { port: 5050, hideIp: true, minimizeToTray: false, notifyOnComplete: false, defaultShareLayout: 'list', deviceName: 'StudioPC' },
+        interfaces: [{ name: 'Wi-Fi', address: '192.168.1.10' }],
+        selectedAddress: '192.168.1.10',
+        files: [],
+        sessions: [{ id: 's1', deviceName: 'Pixel 9', ip: '192.168.1.44' }],
+        trustedDevices: [],
+        clipboard: []
+      });
+    });
+    assert.equal(await deskPage.textContent('#server-url'), 'http://•••.•••.•••.•••:5050');
+    assert.equal(await deskPage.getAttribute('#btn-hide-ip', 'aria-pressed'), 'true');
+    await deskPage.click('#btn-open-settings');
+    await deskPage.waitForSelector('#settings-modal:not(.hidden)');
+    assert.equal(await deskPage.inputValue('#set-device-name'), 'StudioPC');
+    assert.equal(await deskPage.isChecked('#set-hide-ip'), true);
+    assert.equal(await deskPage.isChecked('#set-minimize-tray'), false);
+    assert.equal(await deskPage.isChecked('#set-notify-complete'), false);
+    await deskPage.click('#btn-close-settings');
+
     // Audit 2: Mobile Web UI (390x844)
     const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const mobPage = await mobCtx.newPage();
@@ -431,7 +457,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
   try {
     const win = await appInstance.firstWindow();
     await win.waitForSelector('#step-1.active');
-    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 2.0.1'));
+    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 2.0.2'));
 
     await win.click('#btn-secondary'); // Customize
     await win.waitForSelector('#step-2.active');

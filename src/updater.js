@@ -50,15 +50,62 @@ function selectAssetForPlatform(assets = [], platform = process.platform, arch =
   return { installer: installer || null, checksums: checksums || null };
 }
 
+function normalizeAssetName(name) {
+  return path.basename(String(name || '').trim()).replace(/[\s.]+/g, '.').toLowerCase();
+}
+
 function parseSha256Sums(text, targetFilename) {
   if (typeof text !== 'string' || !targetFilename) return null;
+  const targetNorm = normalizeAssetName(targetFilename);
   for (const line of text.split(/\r?\n/)) {
     const match = /^([a-f0-9]{64})\s+\*?(.+)$/i.exec(line.trim());
-    if (match && path.basename(match[2].trim()) === targetFilename) {
+    if (match && normalizeAssetName(match[2]) === targetNorm) {
       return match[1].toLowerCase();
     }
   }
   return null;
+}
+
+function fetchRedirectTag(url, maxRedirects = 5) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      { headers: { 'User-Agent': 'BeamDrop-Updater/2.0' }, timeout: 12_000 },
+      (res) => {
+        res.resume();
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          const loc = res.headers.location;
+          if (!/^https:\/\//i.test(loc)) return reject(new Error('Blocked non-HTTPS redirect'));
+          const tagMatch = /\/releases\/tag\/(v?[\d.]+(?:-[\w.]+)?)/i.exec(loc);
+          if (tagMatch) return resolve(tagMatch[1]);
+          if (maxRedirects > 0) return resolve(fetchRedirectTag(loc, maxRedirects - 1));
+        }
+        reject(new Error(`Could not resolve latest tag (HTTP ${res.statusCode})`));
+      }
+    );
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('Redirect check timed out')); });
+  });
+}
+
+function buildFallbackAssets(repo, tag, platform = process.platform, arch = process.arch) {
+  const ver = String(tag || '').replace(/^v/i, '');
+  const base = `https://github.com/${repo}/releases/download/v${ver}`;
+  if (platform === 'win32') {
+    return [
+      { name: `BeamDrop.Setup.${ver}.exe`, browser_download_url: `${base}/BeamDrop.Setup.${ver}.exe` },
+      { name: `BeamDrop.${ver}.exe`, browser_download_url: `${base}/BeamDrop.${ver}.exe` },
+      { name: `BeamDrop-${ver}-win.zip`, browser_download_url: `${base}/BeamDrop-${ver}-win.zip` }
+    ].map((a) => ({ ...a, checksumUrl: `${base}/SHA256SUMS-windows-latest.txt` }));
+  }
+  if (platform === 'darwin') {
+    const dmgName = arch === 'arm64' ? `BeamDrop-${ver}-arm64.dmg` : `BeamDrop-${ver}.dmg`;
+    return [{ name: dmgName, browser_download_url: `${base}/${dmgName}`, checksumUrl: `${base}/SHA256SUMS-macos-latest.txt` }];
+  }
+  return [
+    { name: `BeamDrop-${ver}.AppImage`, browser_download_url: `${base}/BeamDrop-${ver}.AppImage`, checksumUrl: `${base}/SHA256SUMS-ubuntu-latest.txt` },
+    { name: `beamdrop_${ver}_amd64.deb`, browser_download_url: `${base}/beamdrop_${ver}_amd64.deb`, checksumUrl: `${base}/SHA256SUMS-ubuntu-latest.txt` }
+  ];
 }
 
 function fetchText(url, maxRedirects = 5) {
@@ -117,21 +164,56 @@ class AppUpdater extends EventEmitter {
 
   async checkForUpdates() {
     const apiUrl = `https://api.github.com/repos/${this.repo}/releases/latest`;
-    const raw = await fetchText(apiUrl);
-    const data = JSON.parse(raw);
-    const latestVersion = String(data.tag_name || '').replace(/^v/i, '');
-    const available = Boolean(latestVersion) && isNewerVersion(latestVersion, this.currentVersion);
-    const { installer, checksums } = selectAssetForPlatform(data.assets || []);
+    let latestVersion = '';
+    let name = '';
+    let notes = '';
+    let htmlUrl = `https://github.com/${this.repo}/releases/latest`;
+    let installer = null;
+    let checksums = null;
+    let fallbackInstallers = [];
+    let usedFallback = false;
 
+    try {
+      const raw = await fetchText(apiUrl);
+      const data = JSON.parse(raw);
+      latestVersion = String(data.tag_name || '').replace(/^v/i, '');
+      name = data.name || `v${latestVersion}`;
+      notes = data.body || '';
+      htmlUrl = data.html_url || htmlUrl;
+      const selected = selectAssetForPlatform(data.assets || []);
+      installer = selected.installer;
+      checksums = selected.checksums;
+      if (latestVersion) {
+        fallbackInstallers = buildFallbackAssets(this.repo, latestVersion).filter(
+          (a) => !installer || normalizeAssetName(a.name) !== normalizeAssetName(installer.name)
+        );
+      }
+    } catch {
+      const tag = await fetchRedirectTag(`https://github.com/${this.repo}/releases/latest`);
+      latestVersion = String(tag || '').replace(/^v/i, '');
+      name = `v${latestVersion}`;
+      htmlUrl = `https://github.com/${this.repo}/releases/tag/v${latestVersion}`;
+      const built = buildFallbackAssets(this.repo, latestVersion);
+      installer = built[0] || null;
+      fallbackInstallers = built.slice(1);
+      if (installer?.checksumUrl) {
+        checksums = { name: path.basename(installer.checksumUrl), browser_download_url: installer.checksumUrl };
+      }
+      usedFallback = true;
+    }
+
+    const available = Boolean(latestVersion) && isNewerVersion(latestVersion, this.currentVersion);
     this.latestRelease = {
       available,
       currentVersion: this.currentVersion,
       latestVersion,
-      name: data.name || `v${latestVersion}`,
-      notes: data.body || '',
-      htmlUrl: data.html_url || `https://github.com/${this.repo}/releases/latest`,
+      name,
+      notes,
+      htmlUrl,
       installer,
-      checksums
+      checksums,
+      fallbackInstallers,
+      usedFallback
     };
 
     this.emit('status', { state: available ? 'available' : 'up-to-date', release: this.latestRelease });
@@ -158,16 +240,40 @@ class AppUpdater extends EventEmitter {
     const destPath = path.join(this.downloadDir, path.basename(asset.name));
     const partPath = `${destPath}.part`;
 
-    let expectedSha = null;
+    let sumText = null;
     if (this.latestRelease.checksums) {
       try {
-        const sumText = await fetchText(this.latestRelease.checksums.browser_download_url);
-        expectedSha = parseSha256Sums(sumText, asset.name);
+        sumText = await fetchText(this.latestRelease.checksums.browser_download_url);
       } catch {
         // checksum file optional if unavailable
       }
     }
 
+    const candidates = [
+      this.latestRelease.installer,
+      ...(Array.isArray(this.latestRelease.fallbackInstallers) ? this.latestRelease.fallbackInstallers : [])
+    ].filter(Boolean);
+
+    let lastErr = null;
+    for (const candidate of candidates) {
+      if (this.cancelled) throw new Error('Download cancelled');
+      const candPath = path.join(this.downloadDir, path.basename(candidate.name));
+      const candPart = `${candPath}.part`;
+      let candSha = null;
+      if (sumText) candSha = parseSha256Sums(sumText, candidate.name);
+      try {
+        return await this._streamToDisk(candidate, candPath, candPart, candSha);
+      } catch (err) {
+        lastErr = err;
+        if (this.cancelled || /SHA-256 verification failed/i.test(err.message)) {
+          throw err;
+        }
+      }
+    }
+    throw lastErr || new Error('All update download mirrors failed');
+  }
+
+  _streamToDisk(asset, destPath, partPath, expectedSha) {
     const downloadStream = (url, redirects = 5) =>
       new Promise((resolve, reject) => {
         const req = https.get(
@@ -258,5 +364,6 @@ module.exports = {
   AppUpdater,
   isNewerVersion,
   selectAssetForPlatform,
-  parseSha256Sums
+  parseSha256Sums,
+  buildFallbackAssets
 };

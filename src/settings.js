@@ -22,6 +22,11 @@ const DEFAULT_SETTINGS = {
   clearOnQuit: false,
   watchDir: '',
   contextMenu: false,
+  hideIp: false,
+  minimizeToTray: true,
+  notifyOnComplete: true,
+  defaultShareLayout: 'grid',
+  deviceName: '',
   windowBounds: { width: 1240, height: 820 }
 };
 
@@ -37,7 +42,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const saveDir = rawDir ? path.resolve(rawDir) : fallbackSaveDir;
   const rawWatch = typeof r.watchDir === 'string' ? r.watchDir.replace(/[\x00-\x1f\x7f]/g, '').trim() : '';
   const watchDir = rawWatch ? path.resolve(rawWatch) : '';
-  const theme = r.theme === 'light' ? 'light' : 'dark';
+  const rawDevice = typeof r.deviceName === 'string' ? r.deviceName.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 32) : '';
+  const defaultShareLayout = r.defaultShareLayout === 'list' ? 'list' : 'grid';
 
   const wb = r.windowBounds && typeof r.windowBounds === 'object' ? r.windowBounds : {};
   const w = Number.isInteger(Number(wb.width)) && Number(wb.width) >= 900 ? Number(wb.width) : 1240;
@@ -49,7 +55,7 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   return {
     port,
     saveDir,
-    theme,
+    theme: r.theme === 'light' ? 'light' : 'dark',
     requireApproval: typeof r.requireApproval === 'boolean' ? r.requireApproval : true,
     useHttps: Boolean(r.useHttps),
     enableMdns: typeof r.enableMdns === 'boolean' ? r.enableMdns : true,
@@ -63,6 +69,11 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     clearOnQuit: Boolean(r.clearOnQuit),
     watchDir,
     contextMenu: Boolean(r.contextMenu),
+    hideIp: Boolean(r.hideIp),
+    minimizeToTray: typeof r.minimizeToTray === 'boolean' ? r.minimizeToTray : true,
+    notifyOnComplete: typeof r.notifyOnComplete === 'boolean' ? r.notifyOnComplete : true,
+    defaultShareLayout,
+    deviceName: rawDevice,
     windowBounds
   };
 }

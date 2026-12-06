@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('beamdrop', {
   setRoomMode: (enabled) => ipcRenderer.invoke('app:set-room-mode', enabled),
   setOneTimeShare: (enabled) => ipcRenderer.invoke('app:set-one-time-share', enabled),
   updateSettings: (patch) => ipcRenderer.invoke('app:update-settings', patch),
+  resetSettings: () => ipcRenderer.invoke('app:reset-settings'),
   approveChallenge: (challengeId, allow, trust = false) => ipcRenderer.invoke('app:approve-challenge', { challengeId, allow, trust }),
   revokeSessions: () => ipcRenderer.invoke('app:revoke-sessions'),
   revokeSession: (sessionId) => ipcRenderer.invoke('app:revoke-session', sessionId),
@@ -43,6 +44,7 @@ contextBridge.exposeInMainWorld('beamdrop', {
   cancelUpdate: () => ipcRenderer.invoke('updater:cancel'),
   installUpdateNow: () => ipcRenderer.invoke('updater:install-now'),
   installUpdateOnQuit: () => ipcRenderer.invoke('updater:install-on-quit'),
+  openReleasePage: () => ipcRenderer.invoke('updater:open-release'),
 
   onStateChanged: (cb) => ipcRenderer.on('event:state', (_e, data) => cb(data)),
   onFilesChanged: (cb) => ipcRenderer.on('event:files', (_e, files) => cb(files)),

@@ -252,7 +252,8 @@ async function createWindow() {
   });
 
   mainWindow.on('close', (e) => {
-    if (!isQuitting && tray) {
+    const minimize = settingsStore?.get().minimizeToTray !== false;
+    if (!isQuitting && tray && minimize) {
       e.preventDefault();
       mainWindow.hide();
     }
@@ -329,7 +330,7 @@ async function startServerFromSettings() {
         powerSaveId = null;
       }
       if (t.status === 'completed' && t.direction === 'upload' && (t.totalSize || 0) >= 10 * 1024 * 1024) {
-        if (mainWindow && (!mainWindow.isVisible() || !mainWindow.isFocused()) && Notification.isSupported()) {
+        if (settingsStore?.get().notifyOnComplete !== false && mainWindow && (!mainWindow.isVisible() || !mainWindow.isFocused()) && Notification.isSupported()) {
           new Notification({ title: 'BeamDrop Transfer Complete', body: `${t.filename} saved to PC.` }).show();
         }
       }
@@ -435,6 +436,23 @@ function registerIpc() {
       if (next.enableMdns) mdns.start({ port: server.port, useHttps: next.useHttps });
       else mdns.stop();
     }
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
+  ipcMain.handle('app:reset-settings', async () => {
+    const { DEFAULT_SETTINGS } = require('./settings');
+    const next = await settingsStore.update({
+      ...DEFAULT_SETTINGS,
+      saveDir: settingsStore.get().saveDir
+    });
+    server.setRequireApproval(next.requireApproval);
+    server.setRoomMode(next.roomMode);
+    server.setOneTimeShare(next.oneTimeShare);
+    server.ffmpegRemux = next.ffmpegRemux;
+    stopWatchFolder();
+    setWindowsContextMenu(false);
     const state = await buildAppState();
     sendToRenderer('event:state', state);
     return state;
@@ -571,7 +589,10 @@ function registerIpc() {
     return server.getPublicFileList();
   });
   ipcMain.handle('app:remove-shared', (_e, id) => server.removeSharedItem(id));
-  ipcMain.handle('app:send-clipboard', (_e, text) => server.addClipboardEntry(text, 'PC'));
+  ipcMain.handle('app:send-clipboard', (_e, text) => {
+    const sender = settingsStore?.get().deviceName || 'PC';
+    return server.addClipboardEntry(text, sender);
+  });
 
   // Auto-Updater IPC
   ipcMain.handle('updater:check', () => updater.checkForUpdates());
@@ -579,6 +600,10 @@ function registerIpc() {
   ipcMain.handle('updater:cancel', () => {
     updater.cancelDownload();
     return true;
+  });
+  ipcMain.handle('updater:open-release', () => {
+    const url = updater?.latestRelease?.htmlUrl || 'https://github.com/p4inz-code/beamdrop/releases/latest';
+    return shell.openExternal(url);
   });
   ipcMain.handle('updater:install-now', async () => {
     if (!updater.downloadedPath) return false;
