@@ -410,7 +410,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
   });
 
   const srcDir = path.join(tmpRoot, 'payload');
-  const destDir = path.join(tmpRoot, 'Installed', 'BeamDrop');
+  const destDir = path.join(tmpRoot, 'Installed', 'BeamDrop Sandbox App');
   await fsp.mkdir(path.join(srcDir, 'resources'), { recursive: true });
   await fsp.writeFile(path.join(srcDir, 'BeamDrop.exe'), 'MZ-SANDBOX-BINARY');
   await fsp.writeFile(path.join(srcDir, 'resources', 'app.asar'), 'ASAR-SANDBOX-PAYLOAD');
@@ -437,6 +437,16 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
     await win.waitForSelector('#step-2.active');
     assert.equal(await win.inputValue('#install-dir'), destDir);
 
+    // Negative path: invalid characters -> error banner -> Back recovers to Step 2
+    await win.fill('#install-dir', 'C:\\Invalid|Path*Test');
+    await win.click('#btn-primary'); // Install
+    await win.waitForSelector('#install-error.show', { timeout: 5000 });
+    assert.ok((await win.textContent('#install-error')).includes('invalid path characters'));
+    await win.click('#btn-back');
+    await win.waitForSelector('#step-2.active');
+
+    // Valid spaced path -> succeeds
+    await win.fill('#install-dir', destDir);
     await win.click('#btn-primary'); // Install
     await win.waitForSelector('#step-4.active', { timeout: 15000 });
     const summaryText = await win.textContent('#ready-summary');
@@ -447,6 +457,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
     assert.equal(await fsp.readFile(path.join(destDir, 'resources', 'app.asar'), 'utf8'), 'ASAR-SANDBOX-PAYLOAD');
     const uninst = await fsp.readFile(path.join(destDir, 'Uninstall.cmd'), 'utf8');
     assert.ok(uninst.includes('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop'));
+    assert.ok(uninst.includes(`rmdir /s /q "${destDir}"`));
 
     await win.click('#btn-primary'); // Finish
   } finally {

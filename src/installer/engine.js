@@ -44,6 +44,28 @@ async function collectFiles(rootDir) {
   return { files, totalBytes };
 }
 
+async function copyFileWithRetry(src, dest, retries = 2) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      await fsp.copyFile(src, dest);
+      return;
+    } catch (err) {
+      if ((err.code === 'EBUSY' || err.code === 'EPERM') && attempt < retries && process.platform === 'win32') {
+        if (attempt === 0) {
+          await execFileAsync('powershell.exe', [
+            '-NoProfile',
+            '-Command',
+            `Get-Process -Name BeamDrop -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne ${process.pid} } | Stop-Process -Force`
+          ]);
+        }
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 async function copyPayloadWithProgress(sourceDir, installDir, onProgress) {
   const { files, totalBytes } = await collectFiles(sourceDir);
   await fsp.mkdir(installDir, { recursive: true });
@@ -56,7 +78,7 @@ async function copyPayloadWithProgress(sourceDir, installDir, onProgress) {
     const f = files[i];
     const dest = path.join(installDir, f.rel);
     await fsp.mkdir(path.dirname(dest), { recursive: true });
-    await fsp.copyFile(f.full, dest);
+    await copyFileWithRetry(f.full, dest);
     copiedBytes += f.size;
 
     const pct = Math.min(72, Math.max(5, Math.round((copiedBytes / denom) * 70) + 2));
@@ -138,7 +160,7 @@ async function writeUninstallScript(installDir) {
     'reg delete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop" /f >nul 2>&1',
     'del /q "%USERPROFILE%\\Desktop\\BeamDrop.lnk" >nul 2>&1',
     'del /q "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\BeamDrop.lnk" >nul 2>&1',
-    `start "" cmd /c "timeout /t 1 /nobreak >nul & rmdir /s /q ""${installDir}"""`,
+    `start "" /b cmd /c timeout /t 1 ^>nul ^& rmdir /s /q "${installDir}"`,
     'exit /b 0',
     ''
   ].join('\r\n');
@@ -160,6 +182,16 @@ async function installBeamDrop(opts, hooks = {}) {
 
   const resolvedSrc = path.resolve(sourceDir);
   const resolvedDest = path.resolve(installDir);
+  if (!installDir || !String(installDir).trim()) {
+    throw new Error('Install folder cannot be empty.');
+  }
+  const tail = process.platform === 'win32' ? resolvedDest.replace(/^[A-Za-z]:/, '') : resolvedDest;
+  if (/[<>"|?*]/.test(tail)) {
+    throw new Error('Install folder contains invalid path characters.');
+  }
+  if (resolvedSrc.toLowerCase() === resolvedDest.toLowerCase()) {
+    throw new Error('Install folder cannot be the temporary setup folder.');
+  }
 
   onProgress?.({ pct: 2, status: 'Preparing installation...', logLine: `Target directory: ${resolvedDest}` });
 
