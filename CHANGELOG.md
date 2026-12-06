@@ -2,6 +2,13 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [2.0.1] - 2026-12-06
+
+### Custom Installer, Audit Fixes & CI Packaging
+- **Custom 4-Step Windows Setup Wizard (`BeamDrop Setup 2.0.1.exe`)**: Added Option B dark architectural installer UI (`src/installer/`) with folder picker, Explorer `"Send with BeamDrop"` toggle, Desktop/Start Menu shortcuts, sign-in auto-start, firewall option, progress log, `EBUSY` safe retry, and `Uninstall.cmd`.
+- **Audit & Reliability Fixes**: Fixed Wi-Fi QR persistence across background `event:state` ticks, added `/api/zip?all=1` for mobile `Download All (.ZIP)`, hardened Watch Folder against partial-copy races, updated `docs/beamdrop-promo.mp4` Scene 2 to `v2.0.0` screenshots, and wired CI (`release.yml`) to build the Option B installer on `windows-latest`.
+- **Documentation**: Added custom architectural divider SVG (`docs/divider.svg`) and plain-writing pass in `README.md`.
+
 ## [2.0.0] - 2026-12-05
 
 ### Major Limits & Versatility

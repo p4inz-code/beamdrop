@@ -431,7 +431,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
   try {
     const win = await appInstance.firstWindow();
     await win.waitForSelector('#step-1.active');
-    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 2.0.0'));
+    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 2.0.1'));
 
     await win.click('#btn-secondary'); // Customize
     await win.waitForSelector('#step-2.active');

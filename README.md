@@ -42,7 +42,7 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 | Your system | Download | Notes |
 |---|---|---|
-| **Windows 10 / 11 (Recommended)** | `BeamDrop Setup 2.0.0.exe` | Custom dark 4-step setup wizard with install folder picker, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
+| **Windows 10 / 11 (Recommended)** | `BeamDrop Setup 2.0.1.exe` | Custom dark 4-step setup wizard with install folder picker, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
 | **Windows (Unpacked Zip)** | `BeamDrop-<version>-win.zip` | Unzip anywhere and run `BeamDrop.exe`. Never unpacks itself into `%TEMP%`, so strict antivirus tools and locked-down PCs leave it alone. |
 | **Windows (Portable)** | `BeamDrop.<version>.exe` | Single executable, no install needed. |
 | **macOS** | `BeamDrop-<version>.dmg` | Open and drag to Applications (unsigned CI build; right-click → Open the first time). |
