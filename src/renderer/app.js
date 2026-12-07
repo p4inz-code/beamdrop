@@ -129,7 +129,17 @@ function applyShareLayout(layout) {
 }
 
 function switchView(viewName) {
-  document.querySelectorAll('.nav-item').forEach((n) => n.classList.toggle('active', n.dataset.view === viewName));
+  let activeBtn = null;
+  document.querySelectorAll('.nav-item').forEach((n) => {
+    const isMatch = n.dataset.view === viewName;
+    n.classList.toggle('active', isMatch);
+    if (isMatch) activeBtn = n;
+  });
+  const indicator = $('nav-indicator');
+  if (indicator && activeBtn) {
+    indicator.style.transform = `translateY(${activeBtn.offsetTop}px)`;
+    indicator.style.height = `${activeBtn.offsetHeight}px`;
+  }
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${viewName}`));
 }
 

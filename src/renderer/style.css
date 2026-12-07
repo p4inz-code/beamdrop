@@ -1,10 +1,13 @@
 :root,
 [data-theme="dark"] {
-  --bg: #080809;
-  --surface: #101012;
-  --surface-2: #17171a;
-  --border: #2e2e34;
-  --text: #fafafa;
+  --bg: #09090b;
+  --surface: #0e0e11;
+  --rail: #0b0b0d;
+  --surface-2: rgba(255, 255, 255, 0.045);
+  --surface-solid: #16161a;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f4f4f5;
   --muted: #a1a1aa;
   --accent: #3b82f6;
   --accent-hover: #2563eb;
@@ -12,17 +15,21 @@
   --primary-hover: #e4e4e7;
   --primary-fg: #09090b;
   --danger: #e11d48;
-  --success: #10b981;
+  --success: #22c55e;
   --warn: #f59e0b;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 [data-theme="light"] {
-  --bg: #f4f4f6;
+  --bg: #f4f5f7;
   --surface: #ffffff;
-  --surface-2: #eaecef;
-  --border: #c4c4cc;
+  --rail: #fafafa;
+  --surface-2: rgba(15, 23, 42, 0.04);
+  --surface-solid: #f1f5f9;
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
   --text: #09090b;
-  --muted: #27272a;
+  --muted: #52525b;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --primary-bg: #111113;
@@ -31,6 +38,7 @@
   --danger: #dc2626;
   --success: #059669;
   --warn: #d97706;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 * {
@@ -1583,6 +1591,104 @@ body.window-drag .drag-overlay {
 
 .win-btn.active-privacy {
   color: var(--accent);
+}
+
+/* Minimal SaaS Redesign Layer */
+.nav-rail {
+  background: var(--rail);
+}
+
+.nav-list {
+  position: relative;
+}
+
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36px;
+  background: var(--surface-2);
+  border-radius: 6px;
+  pointer-events: none;
+  transition: transform 220ms var(--ease-out);
+  z-index: 0;
+}
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  border-color: transparent !important;
+  background: transparent !important;
+  transition: color 150ms var(--ease-out);
+}
+
+.nav-item.active {
+  background: transparent !important;
+  color: var(--text);
+}
+
+.drop-bar {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 2px 0 16px;
+}
+
+.drop-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.toolbar {
+  padding-bottom: 10px;
+}
+
+.pill {
+  border-color: transparent;
+  background: transparent;
+  border-radius: 6px;
+}
+
+.pill.active {
+  background: var(--surface-2);
+  border-color: transparent;
+  color: var(--text);
+}
+
+.gallery-card,
+.card,
+.item-row {
+  border-radius: 8px;
+}
+
+.gallery-card:hover {
+  border-color: var(--border-strong);
+}
+
+.btn {
+  border-radius: 6px;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.modal-card {
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-indicator,
+  .view,
+  .btn,
+  .gallery-card {
+    transition: none !important;
+    transform: none !important;
+  }
 }
 
 .drag-overlay-box span {

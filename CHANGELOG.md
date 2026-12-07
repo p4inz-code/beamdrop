@@ -2,6 +2,12 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [2.1.0] - 2026-12-07
+
+### Minimal SaaS Desktop Redesign
+- **Minimal SaaS UI & Tokens (`src/renderer/style.css`, `index.html`)**: Ported the clean Operate-mode SaaS color palette (`#09090b` / `#0e0e11` / `#0b0b0d`), borderless `Shared Files` view header, soft translucent filter pills, `8px` card surfaces, and subtle hover elevation in both Dark and Light themes.
+- **Sliding Sidebar Indicator & Motion (`src/renderer/app.js`)**: Added `#nav-indicator` tracking the active rail item (`220ms cubic-bezier(0.2, 0, 0, 1)`), `0.97` tactile button press scale, and full `@media (prefers-reduced-motion: reduce)` support.
+
 ## [2.0.2] - 2026-12-06
 
 ### Auto-Updater Fallback, Privacy Mode & Expanded Settings
