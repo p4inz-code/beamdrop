@@ -199,6 +199,7 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
           clipboard: []
         }),
         onStateChanged: (cb) => { window.__triggerState = cb; },
+        updateSettings: async (p) => p,
         getWifiQr: async (ssid) => ({ ok: true, dataUrl: `data:image/png;base64,WIFI_${ssid}` }),
         onTransferUpdate: () => {},
         onApprovalRequest: () => {},
@@ -294,7 +295,47 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
     assert.equal(await deskPage.isChecked('#set-hide-ip'), true);
     assert.equal(await deskPage.isChecked('#set-minimize-tray'), false);
     assert.equal(await deskPage.isChecked('#set-notify-complete'), false);
-    await deskPage.click('#btn-close-settings');
+    await deskPage.selectOption('#set-locale', 'ar');
+    await deskPage.check('#set-streamer-mode');
+    await deskPage.click('#btn-save-settings');
+    await deskPage.waitForSelector('#settings-modal', { state: 'hidden' });
+
+    // Trigger RTL + Streamer Safe Mode state
+    await deskPage.evaluate(() => {
+      window.__triggerState?.({
+        url: 'http://192.168.1.10:5050',
+        qrDataUrl: 'data:image/png;base64,BEAMQR_REFRESHED',
+        pin: '1234',
+        disablePin: true,
+        saveDir: 'C:\\Users\\Demo\\Downloads\\BeamDrop',
+        settings: { port: 5050, locale: 'ar', streamerMode: true },
+        interfaces: [],
+        selectedAddress: '192.168.1.10',
+        files: [],
+        sessions: [],
+        trustedDevices: [],
+        clipboard: []
+      });
+    });
+    assert.equal(await deskPage.getAttribute('html', 'dir'), 'rtl');
+    assert.equal(await deskPage.textContent('#pin-code'), 'QR Only');
+    assert.ok((await deskPage.getAttribute('body', 'class')).includes('streamer-mode'));
+    // Reset back to LTR for clean subsequent audits
+    await deskPage.evaluate(() => {
+      window.__triggerState?.({
+        url: 'http://192.168.1.10:5050',
+        qrDataUrl: 'data:image/png;base64,BEAMQR_REFRESHED',
+        pin: '1234',
+        saveDir: 'C:\\Users\\Demo\\Downloads\\BeamDrop',
+        settings: { port: 5050, locale: 'en', streamerMode: false },
+        interfaces: [],
+        selectedAddress: '192.168.1.10',
+        files: [],
+        sessions: [],
+        trustedDevices: [],
+        clipboard: []
+      });
+    });
 
     // Audit 2: Mobile Web UI (390x844)
     const mobCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -457,7 +498,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
   try {
     const win = await appInstance.firstWindow();
     await win.waitForSelector('#step-1.active');
-    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 2.1.0'));
+    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop 3.0.0'));
 
     await win.click('#btn-secondary'); // Customize
     await win.waitForSelector('#step-2.active');

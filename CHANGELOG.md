@@ -2,6 +2,15 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.0.0] - 2026-12-09
+
+### Full 21-Persona Upgrade
+- **Security & Room Controls**: `HttpOnly; SameSite=Strict` cookie-backed media/download URLs (keeping `?token=` fallback for `Open in VLC`), **Read-Only Room Mode** (blocks phone uploads & clipboard writes), **QR-Only Mode** (`disablePin`), **Share Expiry** (`15m` / `60m` / `Never`), **1-Click Ephemeral Session**, **Offline Airgap Mode**, and **Streamer Safe Mode**.
+- **Hardware Transcoding, Clipboard & CLI**: FFmpeg encoder probe (`h264_nvenc` -> `h264_qsv` -> `h264_amf` -> `libx264`) with `Original` | `1080p` | `720p` stream quality selector, global `Ctrl+V` screenshot/image paste beam, and terminal ASCII QR (`beamdrop send <path>`).
+- **Mobile Player & Folder Upgrades**: Audio **Playlist (`Prev`/`Next` + auto-advance)**, **Tap-to-Zoom Photo Lightbox**, and **Upload Folder (`webkitdirectory`)**.
+- **PC-to-PC Radar & Two-Way Watch Sync**: `_beamdrop._tcp` mDNS LAN peer discovery (`Nearby PCs`) + **Two-Way Watch Folder Sync** with `(1)` safe collision renaming.
+- **Accessibility, Performance, i18n & Ecosystem**: Roving arrow-key card navigation, screen-reader live region, **Low-Memory Mode**, Linux `ufw`/`firewalld` hint, `en`/`es`/`hi`/`ar` (`RTL`) i18n, `winget` & `brew` manifests, and headless E2E in CI.
+
 ## [2.1.0] - 2026-12-07
 
 ### Minimal SaaS Desktop Redesign

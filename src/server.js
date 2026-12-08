@@ -117,10 +117,20 @@ function toLongPath(p) {
   return p;
 }
 
-function checkFfmpegAvailable() {
+function detectFfmpegInfo() {
   return new Promise((resolve) => {
-    execFile('ffmpeg', ['-version'], { timeout: 2000 }, (err) => {
-      resolve(!err);
+    execFile('ffmpeg', ['-hide_banner', '-encoders'], { timeout: 2500 }, (err, stdout = '') => {
+      if (err) {
+        return execFile('ffmpeg', ['-version'], { timeout: 2000 }, (vErr) => {
+          resolve({ available: !vErr, hwEncoder: vErr ? null : 'libx264' });
+        });
+      }
+      const out = String(stdout);
+      let hwEncoder = 'libx264';
+      if (/\bh264_nvenc\b/.test(out)) hwEncoder = 'h264_nvenc';
+      else if (/\bh264_qsv\b/.test(out)) hwEncoder = 'h264_qsv';
+      else if (/\bh264_amf\b/.test(out)) hwEncoder = 'h264_amf';
+      resolve({ available: true, hwEncoder });
     });
   });
 }
@@ -152,9 +162,15 @@ class BeamDropServer extends EventEmitter {
     this.logger = options.logger || null;
     this.ffmpegRemux = Boolean(options.ffmpegRemux);
     this.ffmpegAvailable = false;
+    this.ffmpegHwEncoder = null;
     this.maxFileSize = options.maxFileSize ?? 256 * 1024 * 1024 * 1024; // 256 GB
     this.requireApproval = options.requireApproval ?? true;
     this.roomMode = Boolean(options.roomMode);
+    this.readOnlyRoom = Boolean(options.readOnlyRoom);
+    this.disablePin = Boolean(options.disablePin);
+    this.shareExpiryMinutes = Number(options.shareExpiryMinutes) || 0;
+    this.watchDir = options.watchDir || '';
+    this.watchSyncMode = Boolean(options.watchSyncMode);
     this.oneTimeShare = Boolean(options.oneTimeShare);
 
     this.pin = options.pin || generatePin();
@@ -185,8 +201,10 @@ class BeamDropServer extends EventEmitter {
     await fsp.mkdir(this.saveDir, { recursive: true });
     await fsp.mkdir(this.getTempDir(), { recursive: true });
     await this.loadTrustedDevices();
-    this.ffmpegAvailable = await checkFfmpegAvailable();
-    this.logger?.info('Server', `Initialized (ffmpeg=${this.ffmpegAvailable})`);
+    const ffInfo = await detectFfmpegInfo();
+    this.ffmpegAvailable = ffInfo.available;
+    this.ffmpegHwEncoder = ffInfo.hwEncoder;
+    this.logger?.info('Server', `Initialized (ffmpeg=${this.ffmpegAvailable}, encoder=${this.ffmpegHwEncoder || 'none'})`);
     // Clean up orphaned .part files from any previous unclean shutdown
     try {
       const entries = await fsp.readdir(this.getTempDir());
@@ -436,7 +454,8 @@ class BeamDropServer extends EventEmitter {
           mimeType: stat.isDirectory() ? 'inode/directory' : getMimeType(name),
           isDirectory: stat.isDirectory(),
           source,
-          addedAt: Date.now()
+          addedAt: Date.now(),
+          expiresAt: this.shareExpiryMinutes > 0 ? Date.now() + this.shareExpiryMinutes * 60_000 : null
         };
         this.sharedItems.set(id, item);
         this.sharedByPath.set(resolved, id);
@@ -473,9 +492,16 @@ class BeamDropServer extends EventEmitter {
 
   async pruneMissingSharedItems() {
     let changed = false;
+    const now = Date.now();
     const entries = Array.from(this.sharedItems.entries());
     await Promise.all(
       entries.map(async ([id, item]) => {
+        if (item.expiresAt && now >= item.expiresAt) {
+          this.sharedItems.delete(id);
+          this.sharedByPath.delete(item.filePath);
+          changed = true;
+          return;
+        }
         try {
           await fsp.access(toLongPath(item.filePath));
         } catch {
@@ -492,16 +518,42 @@ class BeamDropServer extends EventEmitter {
     return changed;
   }
 
+  setReadOnlyRoom(enabled) {
+    this.readOnlyRoom = Boolean(enabled);
+    this.emit('state:changed');
+  }
+
+  setDisablePin(enabled) {
+    this.disablePin = Boolean(enabled);
+    this.emit('state:changed');
+  }
+
+  setShareExpiryMinutes(mins) {
+    const n = Number(mins);
+    this.shareExpiryMinutes = [0, 15, 60].includes(n) ? n : 0;
+    this.emit('state:changed');
+  }
+
+  setWatchSync(watchDir, enabled) {
+    this.watchDir = watchDir || '';
+    this.watchSyncMode = Boolean(enabled);
+    this.emit('state:changed');
+  }
+
   getPublicFileList() {
-    return Array.from(this.sharedItems.values()).map((item) => ({
-      id: item.id,
-      name: item.name,
-      size: item.size,
-      mimeType: item.mimeType,
-      isDirectory: item.isDirectory,
-      source: item.source,
-      addedAt: item.addedAt
-    }));
+    const now = Date.now();
+    return Array.from(this.sharedItems.values())
+      .filter((item) => !item.expiresAt || item.expiresAt > now)
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        size: item.size,
+        mimeType: item.mimeType,
+        isDirectory: item.isDirectory,
+        source: item.source,
+        addedAt: item.addedAt,
+        expiresAt: item.expiresAt || null
+      }));
   }
 
   addClipboardEntry(text, from = 'PC') {
@@ -564,7 +616,7 @@ class BeamDropServer extends EventEmitter {
     }
     const session = this.sessions.get(token);
     if (!session) return null;
-    if (session.uaHash && req.headers['user-agent'] && session.uaHash !== this.getUaHash(req)) {
+    if (session.uaHash && session.uaHash !== this.getUaHash(req)) {
       return null;
     }
     return session;
@@ -594,11 +646,13 @@ class BeamDropServer extends EventEmitter {
     const clean = sanitizeFilename(filename);
     const ext = path.extname(clean);
     const stem = path.basename(clean, ext);
+    const destRoot = this.watchSyncMode && this.watchDir ? this.watchDir : this.saveDir;
+    await fsp.mkdir(destRoot, { recursive: true });
     let candidate = clean;
     let counter = 1;
 
     while (true) {
-      const target = resolveSafePath(this.saveDir, candidate);
+      const target = resolveSafePath(destRoot, candidate);
       if (!this.reservedPaths.has(target)) {
         try {
           await fsp.access(target);
@@ -631,7 +685,11 @@ class BeamDropServer extends EventEmitter {
     res.setHeader('Referrer-Policy', 'no-referrer');
 
     if (req.method === 'GET' && pathname === '/api/health') {
-      return sendJson(res, 200, { ok: true, ffmpegAvailable: this.ffmpegAvailable });
+      return sendJson(res, 200, {
+        ok: true,
+        ffmpegAvailable: this.ffmpegAvailable,
+        hwEncoder: this.ffmpegHwEncoder
+      });
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD' && !this.validateSameOrigin(req)) {
@@ -666,7 +724,7 @@ class BeamDropServer extends EventEmitter {
         if (!ch) return sendJson(res, 404, { error: 'Challenge not found' });
         if (ch.status === 'approved') {
           const payload = { status: 'approved', token: ch.token, trustKey: ch.trustKey || null };
-          const cookie = `bd_token=${encodeURIComponent(ch.token)}; HttpOnly; SameSite=Strict; Path=/`;
+          const cookie = `bd_token=${encodeURIComponent(ch.token)}; HttpOnly; SameSite=Strict; Path=/${this.tlsOptions ? '; Secure' : ''}`;
           this.challenges.delete(challengeId); // one-time pickup
           return sendJson(res, 200, payload, { 'Set-Cookie': cookie });
         }
@@ -684,7 +742,11 @@ class BeamDropServer extends EventEmitter {
       }
 
       if (req.method === 'GET' && pathname === '/api/files') {
-        return sendJson(res, 200, { files: this.getPublicFileList() });
+        return sendJson(res, 200, {
+          files: this.getPublicFileList(),
+          readOnlyRoom: this.readOnlyRoom,
+          hwEncoder: this.ffmpegHwEncoder
+        });
       }
 
       if (req.method === 'GET' && pathname === '/api/wellbeing') {
@@ -695,7 +757,9 @@ class BeamDropServer extends EventEmitter {
       if (req.method === 'GET' && fileMatch) {
         const [, id, mode] = fileMatch;
         if (mode === 'remux') {
-          return await this.handleFileRemux(req, res, id);
+          const quality = parsedUrl.searchParams.get('quality') || 'orig';
+          const transcode = parsedUrl.searchParams.get('transcode') === '1';
+          return await this.handleFileRemux(req, res, id, quality, transcode);
         }
         if (mode === 'subtitles') {
           return await this.handleFileSubtitles(req, res, id);
@@ -713,6 +777,7 @@ class BeamDropServer extends EventEmitter {
       }
 
       if (req.method === 'POST' && pathname === '/api/upload/init') {
+        if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
         return await this.handleUploadInit(req, res, session);
       }
 
@@ -730,12 +795,14 @@ class BeamDropServer extends EventEmitter {
 
       const chunkMatch = pathname.match(/^\/api\/upload\/chunk\/([a-zA-Z0-9-]+)\/(\d+)$/);
       if (req.method === 'PUT' && chunkMatch) {
+        if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
         const [, uploadId, chunkIdxStr] = chunkMatch;
         return await this.handleUploadChunk(req, res, uploadId, Number(chunkIdxStr));
       }
 
       const completeMatch = pathname.match(/^\/api\/upload\/complete\/([a-zA-Z0-9-]+)$/);
       if (req.method === 'POST' && completeMatch) {
+        if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
         return await this.handleUploadComplete(req, res, completeMatch[1]);
       }
 
@@ -748,6 +815,7 @@ class BeamDropServer extends EventEmitter {
         return sendJson(res, 200, { entries: this.clipboard });
       }
       if (req.method === 'POST' && pathname === '/api/clipboard') {
+        if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
         const body = await readJsonBody(req, 65536);
         const entry = this.addClipboardEntry(body.text, session.deviceName || 'Phone');
         if (!entry) return sendJson(res, 400, { error: 'Empty text' });
@@ -806,14 +874,17 @@ class BeamDropServer extends EventEmitter {
             res,
             200,
             { status: 'approved', token, trusted: true },
-            { 'Set-Cookie': `bd_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/` }
+            { 'Set-Cookie': `bd_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/${this.tlsOptions ? '; Secure' : ''}` }
           );
         }
       }
     }
 
+    if (this.disablePin && !submittedQr && submittedPin) {
+      return sendJson(res, 401, { error: 'PIN pairing is disabled (QR-only mode)' });
+    }
     const qrValid = Boolean(submittedQr) && timingSafeEqualStr(submittedQr, this.qrSecret);
-    const pinValid = Boolean(submittedPin) && timingSafeEqualStr(submittedPin, this.pin);
+    const pinValid = !this.disablePin && Boolean(submittedPin) && timingSafeEqualStr(submittedPin, this.pin);
 
     if (!qrValid && !pinValid) {
       const fail = this.rateLimiter.recordFailure(remoteIp);
@@ -839,7 +910,7 @@ class BeamDropServer extends EventEmitter {
         res,
         200,
         { status: 'approved', token },
-        { 'Set-Cookie': `bd_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/` }
+        { 'Set-Cookie': `bd_token=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/${this.tlsOptions ? '; Secure' : ''}` }
       );
     }
 
@@ -934,6 +1005,7 @@ class BeamDropServer extends EventEmitter {
   async handleFileTransfer(req, res, id, mode, session) {
     const item = this.sharedItems.get(id);
     if (!item) return sendJson(res, 404, { error: 'File not found' });
+    if (item.expiresAt && Date.now() >= item.expiresAt) return sendJson(res, 410, { error: 'Shared item expired' });
 
     let stat;
     const diskPath = toLongPath(item.filePath);
@@ -1086,9 +1158,10 @@ class BeamDropServer extends EventEmitter {
     return res.end(body);
   }
 
-  async handleFileRemux(req, res, id) {
+  async handleFileRemux(req, res, id, quality = 'orig', forceTranscode = false) {
     const item = this.sharedItems.get(id);
     if (!item || item.isDirectory) return sendJson(res, 404, { error: 'File not found' });
+    if (item.expiresAt && Date.now() >= item.expiresAt) return sendJson(res, 410, { error: 'Shared item expired' });
     if (!this.ffmpegAvailable) {
       return sendJson(res, 501, { error: 'FFmpeg not available on PC PATH' });
     }
@@ -1104,15 +1177,23 @@ class BeamDropServer extends EventEmitter {
       'Cache-Control': 'no-store'
     });
 
-    const ff = spawn('ffmpeg', [
-      '-v', 'error',
-      '-i', toLongPath(item.filePath),
-      '-c:v', 'copy',
-      '-c:a', 'aac',
-      '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
-      '-f', 'mp4',
-      'pipe:1'
-    ], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const args = ['-v', 'error', '-i', toLongPath(item.filePath)];
+    const targetHeight = quality === '1080' ? 1080 : quality === '720' ? 720 : 0;
+    if (targetHeight > 0 || forceTranscode) {
+      const enc = this.ffmpegHwEncoder || 'libx264';
+      if (targetHeight > 0) {
+        args.push('-vf', `scale=-2:${targetHeight}`);
+      }
+      args.push('-c:v', enc);
+      if (enc === 'libx264') args.push('-preset', 'veryfast', '-crf', '23');
+      else if (enc === 'h264_nvenc') args.push('-preset', 'p4', '-cq', '24');
+      args.push('-pix_fmt', 'yuv420p');
+    } else {
+      args.push('-c:v', 'copy');
+    }
+    args.push('-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1');
+
+    const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'ignore'] });
 
     ff.stdout.pipe(res);
     ff.on('error', () => {

@@ -27,6 +27,14 @@ const DEFAULT_SETTINGS = {
   notifyOnComplete: true,
   defaultShareLayout: 'grid',
   deviceName: '',
+  readOnlyRoom: false,
+  disablePin: false,
+  shareExpiryMinutes: 0,
+  airgapMode: false,
+  streamerMode: false,
+  watchSyncMode: false,
+  lowMemoryMode: false,
+  locale: 'en',
   windowBounds: { width: 1240, height: 820 }
 };
 
@@ -44,6 +52,9 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const watchDir = rawWatch ? path.resolve(rawWatch) : '';
   const rawDevice = typeof r.deviceName === 'string' ? r.deviceName.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 32) : '';
   const defaultShareLayout = r.defaultShareLayout === 'list' ? 'list' : 'grid';
+  const expiryNum = Number(r.shareExpiryMinutes);
+  const shareExpiryMinutes = [0, 15, 60].includes(expiryNum) ? expiryNum : 0;
+  const locale = ['en', 'es', 'hi', 'ar'].includes(r.locale) ? r.locale : 'en';
 
   const wb = r.windowBounds && typeof r.windowBounds === 'object' ? r.windowBounds : {};
   const w = Number.isInteger(Number(wb.width)) && Number(wb.width) >= 900 ? Number(wb.width) : 1240;
@@ -74,6 +85,14 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     notifyOnComplete: typeof r.notifyOnComplete === 'boolean' ? r.notifyOnComplete : true,
     defaultShareLayout,
     deviceName: rawDevice,
+    readOnlyRoom: Boolean(r.readOnlyRoom),
+    disablePin: Boolean(r.disablePin),
+    shareExpiryMinutes,
+    airgapMode: Boolean(r.airgapMode),
+    streamerMode: Boolean(r.streamerMode),
+    watchSyncMode: Boolean(r.watchSyncMode),
+    lowMemoryMode: Boolean(r.lowMemoryMode),
+    locale,
     windowBounds
   };
 }

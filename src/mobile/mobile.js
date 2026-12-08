@@ -205,11 +205,23 @@ async function loadInitialData(silent = false) {
     }
     const filesData = await filesRes.json();
     const clipData = await clipRes.json();
+    applyReadOnlyRoom(Boolean(filesData.readOnlyRoom));
     renderFiles(filesData.files || []);
     renderClipboard(clipData.entries || []);
   } catch {
     if (!silent) showToast('Could not reach PC');
   }
+}
+
+function applyReadOnlyRoom(readOnly) {
+  const ro = Boolean(readOnly);
+  $('readonly-banner')?.classList.toggle('hidden', !ro);
+  ['btn-send-files', 'btn-send-folder', 'btn-send-camera', 'btn-send-clip'].forEach((id) => {
+    const el = $(id);
+    if (el) el.disabled = ro;
+  });
+  const clipInput = $('clip-input');
+  if (clipInput) clipInput.disabled = ro;
 }
 
 function setConnectionUi(connected) {
@@ -481,8 +493,8 @@ function renderFiles(files, force = false) {
     const isAudio = !file.isDirectory && file.mimeType.startsWith('audio/');
     const isText = !file.isDirectory && (file.mimeType.startsWith('text/') || file.mimeType === 'application/json' || TEXT_EXT_RE.test(file.name));
     const isNonNative = isVideo && /\.(mkv|avi|flv|ts)$/i.test(file.name);
-    const streamUrl = `/api/files/${encodeURIComponent(file.id)}/stream?token=${encodeURIComponent(authToken)}`;
-    const downloadUrl = `/api/files/${encodeURIComponent(file.id)}/download?token=${encodeURIComponent(authToken)}`;
+    const streamUrl = `/api/files/${encodeURIComponent(file.id)}/stream`;
+    const downloadUrl = `/api/files/${encodeURIComponent(file.id)}/download`;
 
     const banner = document.createElement('div');
     banner.className = 'media-banner';
@@ -672,32 +684,48 @@ $('btn-clear-sel').addEventListener('click', () => {
 $('btn-download-zip').addEventListener('click', () => {
   if (selectedIds.size === 0) return;
   const ids = Array.from(selectedIds).join(',');
-  location.href = `/api/zip?ids=${encodeURIComponent(ids)}&token=${encodeURIComponent(authToken)}`;
+  location.href = `/api/zip?ids=${encodeURIComponent(ids)}`;
 });
 
 $('btn-dl-all').addEventListener('click', () => {
   if (filesCache.length === 0) return;
-  location.href = `/api/zip?all=1&token=${encodeURIComponent(authToken)}`;
+  location.href = '/api/zip?all=1';
 });
 
-// Video & Image Modals
-function openVideoModal(file, useRemux = false) {
-  $('video-title').textContent = file.name;
+let currentVideoFile = null;
+let currentVideoRemux = false;
+
+function loadVideoStream() {
+  if (!currentVideoFile) return;
   const player = $('video-player');
   player.querySelectorAll('track').forEach((t) => t.remove());
-  const ep = useRemux ? 'remux' : 'stream';
-  player.src = `/api/files/${encodeURIComponent(file.id)}/${ep}?token=${encodeURIComponent(authToken)}`;
+  const q = $('video-quality')?.value || 'orig';
+  const ep = currentVideoRemux || q !== 'orig' ? 'remux' : 'stream';
+  const qParam = ep === 'remux' ? `?quality=${encodeURIComponent(q)}` : '';
+  player.src = `/api/files/${encodeURIComponent(currentVideoFile.id)}/${ep}${qParam}`;
   const track = document.createElement('track');
   track.kind = 'subtitles';
   track.srclang = 'en';
   track.label = 'Subtitles';
   track.default = true;
-  track.src = `/api/files/${encodeURIComponent(file.id)}/subtitles?token=${encodeURIComponent(authToken)}`;
+  track.src = `/api/files/${encodeURIComponent(currentVideoFile.id)}/subtitles`;
   player.appendChild(track);
+}
+
+// Video & Image Modals
+function openVideoModal(file, useRemux = false) {
+  currentVideoFile = file;
+  currentVideoRemux = useRemux;
+  if ($('video-quality')) $('video-quality').value = 'orig';
+  $('video-title').textContent = file.name;
+  loadVideoStream();
   $('video-modal').classList.remove('hidden');
 }
 
+$('video-quality')?.addEventListener('change', () => loadVideoStream());
+
 $('btn-close-video').addEventListener('click', () => {
+  currentVideoFile = null;
   const player = $('video-player');
   player.pause();
   player.querySelectorAll('track').forEach((t) => t.remove());
@@ -706,24 +734,60 @@ $('btn-close-video').addEventListener('click', () => {
   $('video-modal').classList.add('hidden');
 });
 
+let imageZoomed = false;
 function openImageModal(file) {
+  imageZoomed = false;
+  const img = $('image-preview');
+  img.style.transform = '';
+  img.style.cursor = 'zoom-in';
   $('image-title').textContent = file.name;
-  $('image-preview').src = `/api/files/${encodeURIComponent(file.id)}/stream?token=${encodeURIComponent(authToken)}`;
+  img.src = `/api/files/${encodeURIComponent(file.id)}/stream`;
   $('image-modal').classList.remove('hidden');
 }
 
+$('image-preview').addEventListener('click', () => {
+  imageZoomed = !imageZoomed;
+  const img = $('image-preview');
+  img.style.transform = imageZoomed ? 'scale(1.85)' : '';
+  img.style.transition = 'transform 180ms ease-out';
+  img.style.cursor = imageZoomed ? 'zoom-out' : 'zoom-in';
+});
+
 $('btn-close-image').addEventListener('click', () => {
   $('image-preview').removeAttribute('src');
+  $('image-preview').style.transform = '';
   $('image-modal').classList.add('hidden');
 });
 
+let currentAudioId = null;
+function getAudioQueue() {
+  return filesCache.filter((f) => getFileKind(f) === 'audio');
+}
+
+function stepAudio(delta) {
+  const q = getAudioQueue();
+  if (q.length === 0) return;
+  const idx = q.findIndex((f) => f.id === currentAudioId);
+  const next = q[(idx + delta + q.length) % q.length];
+  if (next) {
+    openAudioModal(next);
+    $('audio-player').play().catch(() => {});
+  }
+}
+
 function openAudioModal(file) {
+  currentAudioId = file.id;
   $('audio-title').textContent = file.name;
-  $('audio-player').src = `/api/files/${encodeURIComponent(file.id)}/stream?token=${encodeURIComponent(authToken)}`;
+  $('audio-player').src = `/api/files/${encodeURIComponent(file.id)}/stream`;
   $('audio-modal').classList.remove('hidden');
 }
 
+$('btn-audio-prev')?.addEventListener('click', () => stepAudio(-1));
+$('btn-audio-next')?.addEventListener('click', () => stepAudio(1));
+$('audio-player').addEventListener('ended', () => stepAudio(1));
+
 $('btn-close-audio').addEventListener('click', () => {
+  currentAudioId = null;
   const player = $('audio-player');
   player.pause();
   player.removeAttribute('src');
@@ -736,7 +800,7 @@ async function openTextModal(file) {
   $('text-preview').textContent = 'Loading preview...';
   $('text-modal').classList.remove('hidden');
   try {
-    const res = await fetch(`/api/files/${encodeURIComponent(file.id)}/stream?token=${encodeURIComponent(authToken)}`, {
+    const res = await fetch(`/api/files/${encodeURIComponent(file.id)}/stream`, {
       headers: { Range: 'bytes=0-2097151' }
     });
     const txt = await res.text();
@@ -763,7 +827,15 @@ document.querySelectorAll('.modal').forEach((modalEl) => {
 
 // Chunked Upload Engine (3x parallel + resume)
 $('btn-send-files').addEventListener('click', () => $('file-picker').click());
+$('btn-send-folder')?.addEventListener('click', () => $('folder-picker').click());
 $('btn-send-camera').addEventListener('click', () => $('camera-picker').click());
+$('folder-picker')?.addEventListener('change', (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  for (const file of files) {
+    startChunkedUpload(file);
+  }
+});
 $('file-picker').addEventListener('change', (e) => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';

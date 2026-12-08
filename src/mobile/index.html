@@ -87,7 +87,9 @@
     <!-- Tab 2: Send to PC -->
     <section id="tab-send" class="tab-panel">
       <input id="file-picker" type="file" multiple class="hidden" />
+      <input id="folder-picker" type="file" webkitdirectory directory multiple class="hidden" />
       <input id="camera-picker" type="file" accept="image/*,video/*" capture="environment" class="hidden" />
+      <div id="readonly-banner" class="hidden" style="padding:10px 12px;border-radius:6px;border:1px solid var(--border);color:var(--muted);font-size:12px;margin-bottom:10px;">Read-only Room Mode is active. Uploads and notes are disabled by host.</div>
       <div class="send-panel-head">
         <div>
           <div class="send-hero-title">Send Files to PC</div>
@@ -95,6 +97,7 @@
         </div>
         <div class="row-actions">
           <button id="btn-send-camera" class="btn btn-sm">Camera</button>
+          <button id="btn-send-folder" class="btn btn-sm">Folder</button>
           <button id="btn-send-files" class="btn btn-primary">Choose Files</button>
         </div>
       </div>
@@ -148,7 +151,14 @@
     <div class="modal-inner">
       <div class="modal-header">
         <span id="video-title" class="truncate"></span>
-        <button id="btn-close-video" class="btn btn-sm">Close</button>
+        <div class="row-actions">
+          <select id="video-quality" class="btn btn-sm" aria-label="Stream Quality">
+            <option value="orig">Original</option>
+            <option value="1080">1080p</option>
+            <option value="720">720p</option>
+          </select>
+          <button id="btn-close-video" class="btn btn-sm">Close</button>
+        </div>
       </div>
       <video id="video-player" controls playsinline preload="metadata"></video>
     </div>
@@ -170,7 +180,11 @@
     <div class="modal-inner">
       <div class="modal-header">
         <span id="audio-title" class="truncate"></span>
-        <button id="btn-close-audio" class="btn btn-sm">Close</button>
+        <div class="row-actions">
+          <button id="btn-audio-prev" class="btn btn-sm">Prev</button>
+          <button id="btn-audio-next" class="btn btn-sm">Next</button>
+          <button id="btn-close-audio" class="btn btn-sm">Close</button>
+        </div>
       </div>
       <audio id="audio-player" controls></audio>
     </div>

@@ -143,6 +143,61 @@ function switchView(viewName) {
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${viewName}`));
 }
 
+const I18N = {
+  en: { share: 'Share', connect: 'Connect', transfers: 'Transfers', clipboard: 'Text & Links', title: 'Shared Files' },
+  es: { share: 'Compartir', connect: 'Conectar', transfers: 'Transferencias', clipboard: 'Texto y Enlaces', title: 'Archivos Compartidos' },
+  hi: { share: 'शेयर', connect: 'कनेक्ट', transfers: 'ट्रांसफर', clipboard: 'टेक्स्ट और लिंक', title: 'साझा फ़ाइलें' },
+  ar: { share: 'مشاركة', connect: 'اتصال', transfers: 'التحويلات', clipboard: 'النصوص والروابط', title: 'الملفات المشتركة' }
+};
+
+function applyLocale(locale = 'en') {
+  const dict = I18N[locale] || I18N.en;
+  document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = locale;
+  const map = { share: dict.share, connect: dict.connect, transfers: dict.transfers, clipboard: dict.clipboard };
+  document.querySelectorAll('.nav-item').forEach((btn) => {
+    const lbl = btn.querySelector('.nav-label');
+    if (lbl && map[btn.dataset.view]) lbl.textContent = map[btn.dataset.view];
+  });
+  const dropTitle = document.querySelector('.drop-title');
+  if (dropTitle) dropTitle.textContent = dict.title;
+}
+
+function announceSr(text) {
+  const el = $('sr-live');
+  if (el) el.textContent = text;
+}
+
+function renderPeers(peers = []) {
+  const wrap = $('peers-wrap');
+  const list = $('peers-list');
+  const count = $('peers-count');
+  if (!wrap || !list) return;
+  if (!peers || peers.length === 0) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  if (count) count.textContent = String(peers.length);
+  list.textContent = '';
+  for (const p of peers) {
+    const li = document.createElement('li');
+    li.className = 'session-item';
+    const label = document.createElement('span');
+    label.className = 'session-name truncate';
+    const ipText = currentState?.settings?.hideIp ? '•••.•••.•••.•••' : p.address;
+    label.textContent = `${p.name} (${ipText}:${p.port})`;
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-sm';
+    btn.textContent = 'Open';
+    const peerUrl = `${p.https ? 'https' : 'http'}://${p.address}:${p.port}`;
+    btn.addEventListener('click', () => window.beamdrop.openPeer?.(peerUrl));
+    li.appendChild(label);
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
+}
+
 function renderState(state) {
   currentState = state;
   currentQrUrl = state.qrUrl || state.url;
@@ -150,6 +205,8 @@ function renderState(state) {
   if (state.settings && state.settings.theme) {
     applyTheme(state.settings.theme);
   }
+  applyLocale(state.settings?.locale || 'en');
+  document.body.classList.toggle('streamer-mode', Boolean(state.settings?.streamerMode));
   const effectiveLayout = state.settings?.defaultShareLayout || shareLayout;
   applyShareLayout(effectiveLayout);
 
@@ -171,10 +228,13 @@ function renderState(state) {
     : state.url;
   $('server-url').textContent = displayUrl;
   $('qr-large-url').textContent = displayUrl;
-  $('pin-code').textContent = state.pin;
+  $('pin-code').textContent = state.disablePin ? 'QR Only' : state.pin;
   $('chk-approval').checked = state.requireApproval;
   $('chk-room-mode').checked = Boolean(state.roomMode);
+  if ($('chk-read-only-room')) $('chk-read-only-room').checked = Boolean(state.readOnlyRoom);
+  if ($('chk-disable-pin')) $('chk-disable-pin').checked = Boolean(state.disablePin);
   $('chk-one-time').checked = Boolean(state.oneTimeShare);
+  if (state.peers) renderPeers(state.peers);
   $('save-dir-path').textContent = state.saveDir;
   $('rail-save-label').textContent = state.saveDir.split(/[/\\]/).pop() || 'Save Folder';
 
@@ -270,6 +330,15 @@ function renderNetworkBanner(state) {
     hsBtn.textContent = 'Hotspot';
     hsBtn.addEventListener('click', () => window.beamdrop.openHotspot());
     actions.appendChild(hsBtn);
+  } else if (state.platform === 'linux' && state.linuxFirewallCmd) {
+    const ufwBtn = document.createElement('button');
+    ufwBtn.className = 'btn btn-primary btn-sm';
+    ufwBtn.textContent = `Copy: ${state.linuxFirewallCmd}`;
+    ufwBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(state.linuxFirewallCmd);
+      showToast('Firewall command copied');
+    });
+    actions.appendChild(ufwBtn);
   }
 
   const dismissBtn = document.createElement('button');
@@ -428,6 +497,7 @@ function renderFiles(files, force = false) {
     if (shareLayout === 'grid') {
       const card = document.createElement('div');
       card.className = 'gallery-card';
+      card.tabIndex = 0;
 
       const thumbBox = document.createElement('div');
       thumbBox.className = 'gallery-thumb-box';
@@ -439,7 +509,7 @@ function renderFiles(files, force = false) {
         img.src = previewStreamUrl(file);
         img.alt = file.name;
         thumbBox.appendChild(img);
-      } else if (kind === 'video' && currentState?.localPreviewToken) {
+      } else if (kind === 'video' && currentState?.localPreviewToken && !currentState?.settings?.lowMemoryMode && files.length <= 30) {
         const vid = document.createElement('video');
         vid.preload = 'metadata';
         vid.muted = true;
@@ -1028,22 +1098,42 @@ $('btn-hide-ip')?.addEventListener('click', async () => {
   showToast(next ? 'IP hidden (Privacy Mode)' : 'IP visible');
 });
 
+$('chk-read-only-room')?.addEventListener('change', (e) => {
+  window.beamdrop.setReadOnlyRoom?.(e.target.checked);
+});
+$('chk-disable-pin')?.addEventListener('change', (e) => {
+  window.beamdrop.setDisablePin?.(e.target.checked);
+});
+$('btn-ephemeral-preset')?.addEventListener('click', async () => {
+  await window.beamdrop.setOneTimeShare(true);
+  await window.beamdrop.updateSettings({ oneTimeShare: true, clearOnQuit: true, shareExpiryMinutes: 15 });
+  if ($('set-clear-quit')) $('set-clear-quit').checked = true;
+  if ($('set-share-expiry')) $('set-share-expiry').value = '15';
+  showToast('Ephemeral Session active (15 min + One-Time + Clear on Quit)');
+});
+
 $('btn-open-settings').addEventListener('click', () => {
   if (currentState && currentState.settings) {
     const s = currentState.settings;
     applyTheme(s.theme || 'dark');
     syncDefaultLayoutSeg(s.defaultShareLayout || 'grid');
     $('set-hide-ip').checked = Boolean(s.hideIp);
+    if ($('set-streamer-mode')) $('set-streamer-mode').checked = Boolean(s.streamerMode);
+    if ($('set-low-memory')) $('set-low-memory').checked = Boolean(s.lowMemoryMode);
+    if ($('set-locale')) $('set-locale').value = s.locale || 'en';
     $('set-device-name').value = s.deviceName || '';
     $('set-port').value = String(s.port);
     $('set-mdns').checked = Boolean(s.enableMdns);
     $('set-https').checked = Boolean(s.useHttps);
+    if ($('set-airgap-mode')) $('set-airgap-mode').checked = Boolean(s.airgapMode);
+    if ($('set-share-expiry')) $('set-share-expiry').value = String(s.shareExpiryMinutes || 0);
     $('set-autoupdate').checked = s.checkUpdatesOnStartup !== false;
     $('set-login').checked = Boolean(s.launchAtLogin);
     $('set-remux').checked = Boolean(s.ffmpegRemux);
     $('set-remux').disabled = !currentState.ffmpegAvailable;
     $('set-clear-quit').checked = Boolean(s.clearOnQuit);
     $('set-context-menu').checked = Boolean(s.contextMenu);
+    if ($('set-watch-sync')) $('set-watch-sync').checked = Boolean(s.watchSyncMode);
     $('set-minimize-tray').checked = s.minimizeToTray !== false;
     $('set-notify-complete').checked = s.notifyOnComplete !== false;
     $('row-context-menu').classList.toggle('hidden', currentState.platform !== 'win32');
@@ -1103,15 +1193,21 @@ $('btn-save-settings').addEventListener('click', async () => {
     theme: selectedTheme,
     defaultShareLayout: selectedDefaultLayout,
     hideIp: $('set-hide-ip').checked,
+    streamerMode: Boolean($('set-streamer-mode')?.checked),
+    lowMemoryMode: Boolean($('set-low-memory')?.checked),
+    locale: $('set-locale')?.value || 'en',
     deviceName: $('set-device-name').value.trim(),
     port,
     enableMdns: $('set-mdns').checked,
     useHttps: $('set-https').checked,
+    airgapMode: Boolean($('set-airgap-mode')?.checked),
+    shareExpiryMinutes: Number($('set-share-expiry')?.value || 0),
     checkUpdatesOnStartup: $('set-autoupdate').checked,
     launchAtLogin: $('set-login').checked,
     ffmpegRemux: $('set-remux').checked,
     clearOnQuit: $('set-clear-quit').checked,
     contextMenu: $('set-context-menu').checked,
+    watchSyncMode: Boolean($('set-watch-sync')?.checked),
     minimizeToTray: $('set-minimize-tray').checked,
     notifyOnComplete: $('set-notify-complete').checked
   });
@@ -1343,7 +1439,29 @@ window.beamdrop.onUpdaterProgress((pr) => {
   $('updater-progress-meta').textContent = `${pr.percent}% · ${dlMb} / ${totMb} MB · ${mbps} MB/s${eta}`;
 });
 
-// Keyboard shortcuts
+// Keyboard shortcuts, Roving Gallery Navigation, & Ctrl+V Image Clipboard Beam
+window.beamdrop.onPeersChanged?.((peers) => renderPeers(peers));
+
+document.addEventListener('paste', async (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const res = await window.beamdrop.pasteImageClipboard?.();
+  if (res?.ok) {
+    showToast('Clipboard screenshot staged for sharing');
+    announceSr('Clipboard screenshot staged for sharing');
+  }
+});
+
+$('files-container').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const cards = Array.from($('files-container').querySelectorAll('.gallery-card, .list-row'));
+  const idx = cards.indexOf(document.activeElement);
+  if (idx === -1) return;
+  e.preventDefault();
+  const next = cards[(idx + (e.key === 'ArrowRight' ? 1 : -1) + cards.length) % cards.length];
+  next?.focus();
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     $('media-modal').classList.add('hidden');

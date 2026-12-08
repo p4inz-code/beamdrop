@@ -28,7 +28,13 @@ jobs:
           node --check src/settings.js
           node --check src/logger.js
           node --check src/cli.js
+          node --check src/updater.js
+          node --check src/installer/engine.js
+          node --check src/installer/preload.js
           node --check src/renderer/app.js
           node --check src/mobile/mobile.js
           node --check tests/server.test.js
       - run: npm test
+      - name: Run Playwright & Electron E2E Suite
+        if: matrix.os == 'windows-latest'
+        run: npm run test:e2e

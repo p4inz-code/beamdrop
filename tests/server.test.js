@@ -823,3 +823,200 @@ test('v1.5.0: Room Mode auto-approve, SRT-to-VTT subtitle endpoint, and USB teth
   }
   assert.equal(srv.clipboard.length, 200);
 });
+
+test('v3.0.0: Read-Only Room, Disable PIN, HttpOnly cookie media auth, Two-Way Watch Sync, & Expiry', async (t) => {
+  const { BeamDropServer } = require('../src/server');
+  const { sanitizeSettings } = require('../src/settings');
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-v3-'));
+  const saveDir = path.join(tmpRoot, 'save');
+  const watchDir = path.join(tmpRoot, 'watch');
+  await fsp.mkdir(saveDir, { recursive: true });
+  await fsp.mkdir(watchDir, { recursive: true });
+
+  t.after(async () => {
+    await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  });
+
+  const srv = new BeamDropServer({
+    port: 0,
+    saveDir,
+    watchDir,
+    watchSyncMode: true,
+    requireApproval: false,
+    roomMode: true,
+    readOnlyRoom: true,
+    disablePin: true
+  });
+  const port = await srv.start();
+  t.after(async () => srv.stop());
+  const base = `http://127.0.0.1:${port}`;
+
+  // 1. Disable PIN rejects PIN pairing, allows QR secret + sets HttpOnly cookie
+  const pinRes = await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'V3Mobile/1.0' },
+    body: JSON.stringify({ pin: srv.pin, deviceName: 'Phone' })
+  });
+  assert.equal(pinRes.status, 401);
+
+  const qrRes = await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'V3Mobile/1.0' },
+    body: JSON.stringify({ qrSecret: srv.qrSecret, deviceName: 'Phone' })
+  });
+  assert.equal(qrRes.status, 200);
+  const setCookie = qrRes.headers.get('set-cookie') || '';
+  assert.ok(setCookie.includes('bd_token='));
+  assert.ok(setCookie.includes('HttpOnly'));
+  const cookiePair = setCookie.split(';')[0];
+
+  // 2. Cookie-authenticated file access without ?token= or Authorization header
+  const testFile = path.join(tmpRoot, 'cookie-test.txt');
+  await fsp.writeFile(testFile, 'COOKIE_AUTH_OK');
+  const [item] = await srv.addSharedPaths([testFile], 'pc');
+  const dlRes = await fetch(`${base}/api/files/${item.id}/download`, {
+    headers: { Cookie: cookiePair, 'User-Agent': 'V3Mobile/1.0' }
+  });
+  assert.equal(dlRes.status, 200);
+  assert.equal(await dlRes.text(), 'COOKIE_AUTH_OK');
+
+  // 3. Read-Only Room blocks upload/init and POST /api/clipboard with 403
+  const roUpload = await fetch(`${base}/api/upload/init`, {
+    method: 'POST',
+    headers: { Cookie: cookiePair, 'User-Agent': 'V3Mobile/1.0', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename: 'spam.txt', totalSize: 4, chunkSize: 1024, sha256: '0'.repeat(64) })
+  });
+  assert.equal(roUpload.status, 403);
+
+  const roClip = await fetch(`${base}/api/clipboard`, {
+    method: 'POST',
+    headers: { Cookie: cookiePair, 'User-Agent': 'V3Mobile/1.0', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'spam' })
+  });
+  assert.equal(roClip.status, 403);
+
+  // 4. Two-Way Watch Sync routes destination into watchDir with (1) safe collision rename
+  await fsp.writeFile(path.join(watchDir, 'photo.png'), 'existing');
+  const destInfo = await srv.resolveUniqueDestination('photo.png');
+  assert.equal(destInfo.filename, 'photo (1).png');
+  assert.equal(path.dirname(destInfo.fullPath), path.resolve(watchDir));
+
+  // 5. Expiry pruning
+  srv.setShareExpiryMinutes(15);
+  const expFile = path.join(tmpRoot, 'exp.txt');
+  await fsp.writeFile(expFile, 'temp');
+  const [expItem] = await srv.addSharedPaths([expFile], 'pc');
+  assert.ok(expItem.expiresAt > Date.now());
+  expItem.expiresAt = Date.now() - 1000;
+  const pruned = await srv.pruneMissingSharedItems();
+  assert.equal(pruned, true);
+  assert.equal(srv.sharedItems.has(expItem.id), false);
+
+  // 6. Settings v3.0.0 sanitization
+  const vs = sanitizeSettings({
+    readOnlyRoom: true,
+    disablePin: true,
+    shareExpiryMinutes: 60,
+    airgapMode: true,
+    streamerMode: true,
+    watchSyncMode: true,
+    lowMemoryMode: true,
+    locale: 'ar'
+  }, saveDir);
+  assert.equal(vs.readOnlyRoom, true);
+  assert.equal(vs.disablePin, true);
+  assert.equal(vs.shareExpiryMinutes, 60);
+  assert.equal(vs.airgapMode, true);
+  assert.equal(vs.streamerMode, true);
+  assert.equal(vs.watchSyncMode, true);
+  assert.equal(vs.lowMemoryMode, true);
+  assert.equal(vs.locale, 'ar');
+});
+
+test('Red/Blue Team Security Suite: CSRF, WS origin, UA-omission bypass, preview-token scope, & XFF spoofing', async (t) => {
+  const { BeamDropServer } = require('../src/server');
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-redteam-'));
+  t.after(async () => fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {}));
+
+  const srv = new BeamDropServer({
+    port: 0,
+    saveDir: tmpRoot,
+    requireApproval: false,
+    roomMode: true
+  });
+  const port = await srv.start();
+  t.after(async () => srv.stop());
+  const base = `http://127.0.0.1:${port}`;
+
+  // Pair legitimate client
+  const pairRes = await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'LegitSafari/1.0' },
+    body: JSON.stringify({ pin: srv.pin, deviceName: 'iPhone' })
+  });
+  assert.equal(pairRes.status, 200);
+  const { token } = await pairRes.json();
+
+  // 1. Red Team CSRF: Cross-origin POST & WS upgrade blocked (403)
+  const csrfPair = await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', 'User-Agent': 'Evil/1.0' },
+    body: JSON.stringify({ pin: srv.pin })
+  });
+  assert.equal(csrfPair.status, 403);
+
+  const csrfClip = await fetch(`${base}/api/clipboard`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'LegitSafari/1.0', Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'pwned' })
+  });
+  assert.equal(csrfClip.status, 403);
+
+  // 2. Red Team Session Hijack: Empty/omitted User-Agent must NOT bypass uaHash check
+  const net = require('node:net');
+  const omittedUaStatus = await new Promise((resolve, reject) => {
+    const s = net.connect(port, '127.0.0.1', () => {
+      s.write(`GET /api/files HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nAuthorization: Bearer ${token}\r\nConnection: close\r\n\r\n`);
+    });
+    let data = '';
+    s.on('data', (c) => { data += c.toString('utf8'); });
+    s.on('end', () => resolve(Number((/^HTTP\/\S+\s+(\d+)/.exec(data) || [])[1] || 0)));
+    s.on('error', reject);
+  });
+  assert.equal(omittedUaStatus, 401);
+
+  // 3. Red Team Privilege Escalation: localPreviewToken cannot access /api/files or /api/clipboard
+  const privFiles = await fetch(`${base}/api/files`, {
+    headers: { Authorization: `Bearer ${srv.localPreviewToken}` }
+  });
+  assert.equal(privFiles.status, 401);
+
+  // 4. Red Team Brute-Force + X-Forwarded-For IP Spoofing
+  for (let i = 0; i < 6; i++) {
+    const bf = await fetch(`${base}/api/auth/pair`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `10.0.0.${i + 1}`, 'User-Agent': 'Attacker/1.0' },
+      body: JSON.stringify({ pin: '0000' })
+    });
+    assert.ok(bf.status === 401 || bf.status === 429);
+    if (i === 5) {
+      assert.equal(bf.status, 429);
+      const msg = await bf.json();
+      assert.ok(msg.error.includes('Too many failed attempts'), `Expected IP lockout despite XFF rotation, got: ${msg.error}`);
+    }
+  }
+
+  // 5. Red Team Oversized JSON (>64KB) -> rejected or dropped cleanly
+  let hugeRejected = false;
+  try {
+    const hugeRes = await fetch(`${base}/api/clipboard`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'LegitSafari/1.0', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'A'.repeat(70000) })
+    });
+    hugeRejected = !hugeRes.ok;
+  } catch {
+    hugeRejected = true;
+  }
+  assert.equal(hugeRejected, true);
+});

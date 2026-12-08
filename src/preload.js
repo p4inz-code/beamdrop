@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('beamdrop', {
   regeneratePin: () => ipcRenderer.invoke('app:regenerate-pin'),
   setRequireApproval: (enabled) => ipcRenderer.invoke('app:set-approval', enabled),
   setRoomMode: (enabled) => ipcRenderer.invoke('app:set-room-mode', enabled),
+  setReadOnlyRoom: (enabled) => ipcRenderer.invoke('app:set-read-only-room', enabled),
+  setDisablePin: (enabled) => ipcRenderer.invoke('app:set-disable-pin', enabled),
   setOneTimeShare: (enabled) => ipcRenderer.invoke('app:set-one-time-share', enabled),
   updateSettings: (patch) => ipcRenderer.invoke('app:update-settings', patch),
   resetSettings: () => ipcRenderer.invoke('app:reset-settings'),
@@ -37,6 +39,8 @@ contextBridge.exposeInMainWorld('beamdrop', {
   clearSharedItems: () => ipcRenderer.invoke('app:clear-shared'),
   sendClipboard: (text) => ipcRenderer.invoke('app:send-clipboard', text),
   pasteAndSendClipboard: () => ipcRenderer.invoke('app:paste-send-clipboard'),
+  pasteImageClipboard: () => ipcRenderer.invoke('app:paste-image'),
+  openPeer: (peerUrl) => ipcRenderer.invoke('app:open-peer', peerUrl),
   getDroppedFilePath: (file) => webUtils.getPathForFile(file),
 
   checkUpdates: () => ipcRenderer.invoke('updater:check'),
@@ -51,6 +55,7 @@ contextBridge.exposeInMainWorld('beamdrop', {
   onTransferUpdate: (cb) => ipcRenderer.on('event:transfer', (_e, transfer) => cb(transfer)),
   onAuthChallenge: (cb) => ipcRenderer.on('event:challenge', (_e, ch) => cb(ch)),
   onSessionsChanged: (cb) => ipcRenderer.on('event:sessions', (_e, sessions) => cb(sessions)),
+  onPeersChanged: (cb) => ipcRenderer.on('event:peers', (_e, peers) => cb(peers)),
   onClipboardChanged: (cb) => ipcRenderer.on('event:clipboard', (_e, entries) => cb(entries)),
   onUpdaterStatus: (cb) => ipcRenderer.on('event:updater-status', (_e, st) => cb(st)),
   onUpdaterProgress: (cb) => ipcRenderer.on('event:updater-progress', (_e, pr) => cb(pr))

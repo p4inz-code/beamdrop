@@ -23,7 +23,8 @@ const {
   getNetworkInterfaces,
   probeLanReachability,
   MdnsAdvertiser,
-  getOrCreateLocalCert
+  getOrCreateLocalCert,
+  getLinuxFirewallCommand
 } = require('./network');
 const { SettingsStore } = require('./settings');
 const { DiagnosticsLogger } = require('./logger');
@@ -186,11 +187,16 @@ async function buildAppState() {
     vpnDetected: net.vpnDetected,
     vpnNames: net.vpnNames,
     ffmpegAvailable: server.ffmpegAvailable,
+    ffmpegHwEncoder: server.ffmpegHwEncoder,
+    linuxFirewallCmd: getLinuxFirewallCommand(server.port),
     settings,
     platform: process.platform,
     requireApproval: server.requireApproval,
     roomMode: server.roomMode,
+    readOnlyRoom: server.readOnlyRoom,
+    disablePin: server.disablePin,
     oneTimeShare: server.oneTimeShare,
+    peers: mdns?.getPeers() || [],
     saveDir: server.saveDir,
     interfaces: net.interfaces,
     selectedAddress: activeAddr,
@@ -306,6 +312,11 @@ async function startServerFromSettings() {
     ffmpegRemux: settings.ffmpegRemux,
     requireApproval: settings.requireApproval,
     roomMode: settings.roomMode,
+    readOnlyRoom: settings.readOnlyRoom,
+    disablePin: settings.disablePin,
+    shareExpiryMinutes: settings.shareExpiryMinutes,
+    watchDir: settings.watchDir,
+    watchSyncMode: settings.watchSyncMode,
     oneTimeShare: settings.oneTimeShare
   });
 
@@ -339,8 +350,13 @@ async function startServerFromSettings() {
   });
 
   await server.start();
-  if (settings.enableMdns) {
-    mdns.start({ port: server.port, useHttps: settings.useHttps });
+  if (settings.enableMdns && !settings.airgapMode) {
+    mdns.start({
+      port: server.port,
+      useHttps: settings.useHttps,
+      deviceName: settings.deviceName || 'BeamDrop PC',
+      onPeersChanged: (peers) => sendToRenderer('event:peers', peers)
+    });
   } else {
     mdns.stop();
   }
@@ -403,6 +419,22 @@ function registerIpc() {
     return state;
   });
 
+  ipcMain.handle('app:set-read-only-room', async (_e, enabled) => {
+    server.setReadOnlyRoom(enabled);
+    await settingsStore.update({ readOnlyRoom: Boolean(enabled) });
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
+  ipcMain.handle('app:set-disable-pin', async (_e, enabled) => {
+    server.setDisablePin(enabled);
+    await settingsStore.update({ disablePin: Boolean(enabled) });
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
   ipcMain.handle('app:set-one-time-share', async (_e, enabled) => {
     server.setOneTimeShare(enabled);
     await settingsStore.update({ oneTimeShare: Boolean(enabled) });
@@ -427,14 +459,24 @@ function registerIpc() {
       setWindowsContextMenu(next.contextMenu);
     }
     server.ffmpegRemux = next.ffmpegRemux;
+    server.setShareExpiryMinutes(next.shareExpiryMinutes);
+    server.setWatchSync(next.watchDir, next.watchSyncMode);
 
     const needsRestart = prev.port !== next.port || prev.useHttps !== next.useHttps;
     if (needsRestart) {
       await server.stop();
       await startServerFromSettings();
-    } else if (prev.enableMdns !== next.enableMdns) {
-      if (next.enableMdns) mdns.start({ port: server.port, useHttps: next.useHttps });
-      else mdns.stop();
+    } else if (prev.enableMdns !== next.enableMdns || prev.airgapMode !== next.airgapMode) {
+      if (next.enableMdns && !next.airgapMode) {
+        mdns.start({
+          port: server.port,
+          useHttps: next.useHttps,
+          deviceName: next.deviceName || 'BeamDrop PC',
+          onPeersChanged: (peers) => sendToRenderer('event:peers', peers)
+        });
+      } else {
+        mdns.stop();
+      }
     }
     const state = await buildAppState();
     sendToRenderer('event:state', state);
@@ -594,9 +636,44 @@ function registerIpc() {
     return server.addClipboardEntry(text, sender);
   });
 
+  ipcMain.handle('app:paste-image', async () => {
+    if (!server) return { ok: false, reason: 'no-server' };
+    const img = clipboard.readImage();
+    if (!img || img.isEmpty()) return { ok: false, reason: 'empty' };
+    const pngBuf = img.toPNG();
+    const { fullPath } = await server.resolveUniqueDestination(`clipboard-${Date.now()}.png`);
+    try {
+      await fs.promises.writeFile(fullPath, pngBuf);
+    } finally {
+      server.reservedPaths.delete(fullPath);
+    }
+    const added = await server.addSharedPaths([fullPath], 'pc');
+    return { ok: added.length > 0, count: added.length };
+  });
+
+  ipcMain.handle('app:open-peer', (_e, peerUrl) => {
+    if (typeof peerUrl !== 'string' || !/^https?:\/\//i.test(peerUrl)) return false;
+    const known = (mdns?.getPeers() || []).some((p) => {
+      const expected = `${p.https ? 'https' : 'http'}://${p.address}:${p.port}`;
+      return expected === peerUrl;
+    });
+    if (!known) return false;
+    return shell.openExternal(peerUrl);
+  });
+
   // Auto-Updater IPC
-  ipcMain.handle('updater:check', () => updater.checkForUpdates());
-  ipcMain.handle('updater:download', () => updater.downloadUpdate());
+  ipcMain.handle('updater:check', () => {
+    if (settingsStore?.get().airgapMode) {
+      throw new Error('Blocked: Offline Airgap Mode is enabled');
+    }
+    return updater.checkForUpdates();
+  });
+  ipcMain.handle('updater:download', () => {
+    if (settingsStore?.get().airgapMode) {
+      throw new Error('Blocked: Offline Airgap Mode is enabled');
+    }
+    return updater.downloadUpdate();
+  });
   ipcMain.handle('updater:cancel', () => {
     updater.cancelDownload();
     return true;
@@ -771,7 +848,7 @@ app.whenReady().then(async () => {
   createTray();
   await createWindow();
 
-  if (settingsStore.get().checkUpdatesOnStartup) {
+  if (settingsStore.get().checkUpdatesOnStartup && !settingsStore.get().airgapMode) {
     setTimeout(() => {
       updater.checkForUpdates().catch(() => {});
     }, 3500);

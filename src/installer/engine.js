@@ -135,8 +135,8 @@ async function applyWindowsRegistry(installDir, opts, skipRegistry = false) {
 
   const uninstCmd = path.join(installDir, 'Uninstall.cmd');
   const uninstKey = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop';
-  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'BeamDrop 2.1.0', '/f']);
-  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', '2.1.0', '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayName', '/t', 'REG_SZ', '/d', 'BeamDrop 3.0.0', '/f']);
+  await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayVersion', '/t', 'REG_SZ', '/d', '3.0.0', '/f']);
   await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'Publisher', '/t', 'REG_SZ', '/d', 'Atharva Patil (p4inz-code)', '/f']);
   await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'InstallLocation', '/t', 'REG_SZ', '/d', installDir, '/f']);
   await execFileAsync('reg.exe', ['add', uninstKey, '/v', 'DisplayIcon', '/t', 'REG_SZ', '/d', exePath, '/f']);
@@ -234,7 +234,7 @@ async function installBeamDrop(opts, hooks = {}) {
     });
   }
 
-  onProgress?.({ pct: 100, status: 'Finalizing installation...', logLine: 'BeamDrop 2.1.0 installation complete.' });
+  onProgress?.({ pct: 100, status: 'Finalizing installation...', logLine: 'BeamDrop 3.0.0 installation complete.' });
   return { ok: true, installDir: resolvedDest, fileCount, totalBytes };
 }
 

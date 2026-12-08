@@ -195,6 +195,14 @@
                   <span>Room Mode (PIN auto-accept · 128 devices)</span>
                   <input type="checkbox" id="chk-room-mode" class="switch" />
                 </label>
+                <label class="toggle-row" for="chk-read-only-room">
+                  <span>Read-Only Room (block phone uploads)</span>
+                  <input type="checkbox" id="chk-read-only-room" class="switch" />
+                </label>
+                <label class="toggle-row" for="chk-disable-pin">
+                  <span>QR-Only Mode (disable 4-digit PIN)</span>
+                  <input type="checkbox" id="chk-disable-pin" class="switch" />
+                </label>
                 <label class="toggle-row" for="chk-one-time">
                   <span>One-Time Share (Remove after download)</span>
                   <input type="checkbox" id="chk-one-time" class="switch" />
@@ -219,6 +227,12 @@
                   <button id="btn-revoke" class="btn-link danger">Disconnect All</button>
                 </div>
                 <ul id="sessions-list" class="sessions-list"></ul>
+                <div id="peers-wrap" class="trusted-wrap hidden">
+                  <div class="card-header" style="margin-top:10px;">
+                    <span>Nearby PCs (<span id="peers-count">0</span>)</span>
+                  </div>
+                  <ul id="peers-list" class="sessions-list"></ul>
+                </div>
                 <div id="trusted-wrap" class="trusted-wrap hidden">
                   <div class="card-header" style="margin-top:10px;">
                     <span>Remembered (<span id="trusted-count">0</span>)</span>
@@ -369,6 +383,23 @@
           <span>Hide IP (Privacy Mode)</span>
           <input id="set-hide-ip" type="checkbox" class="switch" />
         </label>
+        <label class="setting-row">
+          <span>Streamer Safe Mode (blur file &amp; device names)</span>
+          <input id="set-streamer-mode" type="checkbox" class="switch" />
+        </label>
+        <label class="setting-row">
+          <span>Low-Memory Mode (skip video preloads)</span>
+          <input id="set-low-memory" type="checkbox" class="switch" />
+        </label>
+        <div class="setting-row">
+          <span>Language</span>
+          <select id="set-locale" class="search-input" style="max-width:170px;height:30px;">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ar">العربية (RTL)</option>
+          </select>
+        </div>
         <div class="setting-row">
           <span>PC Display Name</span>
           <input id="set-device-name" type="text" maxlength="32" placeholder="PC (default)" class="search-input" style="max-width:170px;height:30px;" />
@@ -391,6 +422,22 @@
           <span>Encrypted Connection (HTTPS)</span>
           <input id="set-https" type="checkbox" class="switch" />
         </label>
+        <label class="setting-row">
+          <span>Offline Airgap Mode (disable mDNS &amp; updates)</span>
+          <input id="set-airgap-mode" type="checkbox" class="switch" />
+        </label>
+        <div class="setting-row">
+          <span>Share Expiry</span>
+          <select id="set-share-expiry" class="search-input" style="max-width:130px;height:30px;">
+            <option value="0">Never</option>
+            <option value="15">15 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <span>1-Click Ephemeral Session</span>
+          <button id="btn-ephemeral-preset" type="button" class="btn btn-sm">Activate</button>
+        </div>
 
         <div class="settings-group-label">Transfers &amp; Watch Folder</div>
         <label class="setting-row">
@@ -415,6 +462,10 @@
             <button id="btn-clear-watch" type="button" class="btn btn-sm">Clear</button>
           </div>
         </div>
+        <label class="setting-row">
+          <span>Two-Way Watch Folder Sync (save uploads there)</span>
+          <input id="set-watch-sync" type="checkbox" class="switch" />
+        </label>
 
         <div class="settings-group-label">System &amp; Updates</div>
         <label class="setting-row">
@@ -496,7 +547,7 @@
           <div class="shortcut-row"><span>Close Active Modal</span><kbd>Esc</kbd></div>
         </div>
         <div class="about-box">
-          <div><strong>BeamDrop v2.1.0</strong> · GNU GPL-3.0-or-later</div>
+          <div><strong>BeamDrop v3.0.0</strong> · GNU GPL-3.0-or-later</div>
           <div class="about-sub">Copyright &copy; 2026 Atharva Patil · P4inz Interactive Labs (<code>p4inz-code</code>)</div>
           <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
           <div class="about-links">
@@ -521,6 +572,7 @@
     </div>
   </div>
 
+  <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <div id="toast" class="toast hidden"></div>
   <script src="app.js"></script>
 </body>

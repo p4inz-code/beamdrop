@@ -116,10 +116,16 @@ class MdnsAdvertiser {
   constructor() {
     this.bonjour = null;
     this.service = null;
+    this.peerService = null;
+    this.browser = null;
+    this.peers = new Map();
+    this.instanceId = Math.random().toString(36).slice(2, 10);
+    this.onPeersChanged = null;
   }
 
-  start({ port, useHttps = false }) {
+  start({ port, useHttps = false, deviceName = 'BeamDrop PC', onPeersChanged = null }) {
     this.stop();
+    this.onPeersChanged = onPeersChanged;
     try {
       const { Bonjour } = require('bonjour-service');
       this.bonjour = new Bonjour();
@@ -130,13 +136,57 @@ class MdnsAdvertiser {
         host: 'beamdrop.local'
       });
       this.service.on('error', () => {});
+
+      this.peerService = this.bonjour.publish({
+        name: `${deviceName} (${this.instanceId})`,
+        type: 'beamdrop',
+        port,
+        txt: {
+          id: this.instanceId,
+          device: deviceName,
+          https: useHttps ? '1' : '0'
+        }
+      });
+      this.peerService.on('error', () => {});
+
+      this.browser = this.bonjour.find({ type: 'beamdrop' });
+      this.browser.on('up', (svc) => {
+        const pid = svc.txt?.id;
+        if (!pid || pid === this.instanceId) return;
+        const addr = (svc.addresses || []).find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a)) || svc.referer?.address;
+        if (!addr) return;
+        this.peers.set(pid, {
+          id: pid,
+          name: svc.txt?.device || svc.name || 'BeamDrop PC',
+          address: addr,
+          port: svc.port || 5050,
+          https: svc.txt?.https === '1'
+        });
+        this.onPeersChanged?.(this.getPeers());
+      });
+      this.browser.on('down', (svc) => {
+        const pid = svc.txt?.id;
+        if (pid && this.peers.delete(pid)) {
+          this.onPeersChanged?.(this.getPeers());
+        }
+      });
     } catch {
       // mDNS optional; ignore if UDP 5353 is unavailable
     }
   }
 
+  getPeers() {
+    return Array.from(this.peers.values());
+  }
+
   stop() {
     try {
+      if (this.browser && typeof this.browser.stop === 'function') {
+        this.browser.stop();
+      }
+      if (this.peerService && typeof this.peerService.stop === 'function') {
+        this.peerService.stop();
+      }
       if (this.service && typeof this.service.stop === 'function') {
         this.service.stop();
       }
@@ -146,9 +196,23 @@ class MdnsAdvertiser {
     } catch {
       // ignore
     }
+    this.browser = null;
+    this.peerService = null;
     this.service = null;
     this.bonjour = null;
+    this.peers.clear();
   }
+}
+
+function getLinuxFirewallCommand(port = 5050) {
+  if (process.platform !== 'linux') return '';
+  if (fs.existsSync('/usr/sbin/ufw') || fs.existsSync('/sbin/ufw')) {
+    return `sudo ufw allow ${port}/tcp`;
+  }
+  if (fs.existsSync('/usr/bin/firewall-cmd')) {
+    return `sudo firewall-cmd --add-port=${port}/tcp --permanent && sudo firewall-cmd --reload`;
+  }
+  return `sudo ufw allow ${port}/tcp`;
 }
 
 async function getOrCreateLocalCert(certDir, ipAddresses = []) {
@@ -196,5 +260,6 @@ module.exports = {
   scoreInterface,
   probeLanReachability,
   MdnsAdvertiser,
-  getOrCreateLocalCert
+  getOrCreateLocalCert,
+  getLinuxFirewallCommand
 };
