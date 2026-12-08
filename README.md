@@ -63,10 +63,12 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 ## Built for real-world files
 
 - **Large files without choking RAM**: Zero-copy 8 MB chunks, `1 MB` disk streams, and up to **32** concurrent upload streams handle files up to **256 GB** while keeping memory around 40 to 60 MB.
-- **Play and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, plus optional FFmpeg remux or `Open in VLC` for MKV/AVI), view photos, listen to audio (MP3, WAV, FLAC, M4A, OGG), and read text/code/logs (up to **2 MB** preview cap) on both PC and phone.
-- **One-to-many, one-time, & 1-tap ZIP**: Flip on **Room Mode** under **Connect** to let up to **128** phones or laptops join with one 4-digit PIN, toggle **Wi-Fi Join QR** so guests join your hotspot fast, enable **One-Time Share** to auto-remove a file once downloaded, or tap **Download All (.ZIP)** on mobile.
-- **Mobile quick camera upload & full filters**: Snap a photo or video straight to your PC from the phone browser, and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
-- **Strict Wi-Fi & USB tethering**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces a 1-click **Fix Firewall** / **Hotspot** banner if Windows blocks your LAN port.
+- **Play, transcode, and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, live `Original` / `1080p` / `720p` hardware-accelerated FFmpeg transcoding via `NVENC`/`QuickSync`/`AMF`, or `Open in VLC`), pinch/tap-zoom photos, play continuous audio playlists (`Prev`/`Next`), and read text/code/logs (up to **2 MB** preview cap).
+- **One-to-many, Read-Only Room, QR-Only & 1-tap ZIP**: Flip on **Room Mode** under **Connect** for up to **128** devices, lock rooms with **Read-Only Room** (block guest uploads), switch to **QR-Only Mode** (disable 4-digit PIN), share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Download All (.ZIP)** on mobile.
+- **PC-to-PC Radar, Watch Sync, `Ctrl+V` & CLI QR**: Auto-discover nearby BeamDrop PCs over mDNS, sync uploads into your **Two-Way Watch Folder**, press `Ctrl+V` to beam clipboard screenshots as PNG, or run `node src/cli.js send <path>` for a terminal ASCII QR code.
+- **Mobile quick camera & folder upload**: Snap a photo or video, upload an entire folder (`webkitdirectory`), and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
+- **Privacy, Accessibility & i18n**: Toggle **Hide IP**, **Streamer Safe Mode**, **Offline Airgap Mode**, **Low-Memory Mode**, arrow-key card navigation, and `English`, `Español`, `हिन्दी`, or `العربية (RTL)`.
+- **Strict Wi-Fi, USB tethering & Linux firewall hints**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces Windows **Fix Firewall** / **Hotspot** or Linux `ufw`/`firewalld` commands.
 - **Two-way text & links**: Press `Enter` on your PC or phone to send links, snippets, or notes back and forth immediately.
 
 <p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
@@ -84,7 +86,7 @@ Read the full interactive guide at [docs/index.html](docs/index.html) (or `https
 
 ## Private by design
 
-BeamDrop makes no internet requests except the optional GitHub Releases update check (which you can turn off in Settings). Every session uses a rotating 128-bit QR secret or rate-limited 4-digit PIN, `User-Agent`-bound tokens, optional local HTTPS (`TLSv1.2+`), and an optional **Clear Shared List on Quit** setting.
+BeamDrop makes no internet requests except the optional GitHub Releases update check (which you can turn off in Settings or block completely with **Offline Airgap Mode**). Every session uses a rotating 128-bit QR secret or rate-limited 4-digit PIN, `User-Agent`-bound `HttpOnly; SameSite=Strict` cookies/tokens, optional local HTTPS (`TLSv1.2+`), **Hide IP** / **Streamer Safe Mode**, and **Ephemeral Session** auto-cleanup.
 
 Read [PRIVACY.md](PRIVACY.md) and [AUDIT_REPORT.md](AUDIT_REPORT.md) for the full details.
 

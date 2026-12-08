@@ -42,6 +42,10 @@
 - [x] **Wi-Fi Join QR & Windows Explorer Context Menu (`Send with BeamDrop`)**
 - [x] **Mobile 1-Tap `Download All (.ZIP)` & Glass/Floating UI Polish + 30s Promo Video**
 
-## v2.1.0+ (Future)
-- [ ] Optional hardware-accelerated video transcoding (NVENC / QuickSync) for MKV/HEVC playback on older phones
-- [ ] Two-way watched folder sync
+## v2.1.0 – v3.0.0 (Shipped)
+- [x] **Minimal SaaS Desktop Redesign & Custom Option B 4-Step Windows Installer**
+- [x] **Hardware-Accelerated Video Transcoding (`NVENC`/`QuickSync`/`AMF`) + Quality Selector (`Original`/`1080p`/`720p`)**
+- [x] **Two-Way Watch Folder Sync & PC-to-PC LAN Radar (`_beamdrop._tcp` mDNS)**
+- [x] **Read-Only Room Mode, QR-Only Mode, `HttpOnly` Cookie Auth, Share Expiry, Ephemeral Session, Airgap & Streamer Modes**
+- [x] **`Ctrl+V` Screenshot Paste, Terminal CLI ASCII QR (`src/cli.js send`), Audio Playlist, Tap-to-Zoom & Folder Upload**
+- [x] **Accessibility (Roving Arrows + Screen-Reader Live Region), Low-Memory Mode, Linux Firewall Hints, `en/es/hi/ar` (`RTL`) i18n, & `winget`/`brew` Manifests**
