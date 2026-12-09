@@ -1,0 +1,34 @@
+# BeamDrop
+
+> Free, 100% offline local Wi-Fi and USB file transfer app for Windows, macOS, Linux, and any phone browser. No cloud upload, no cables, and no phone app required.
+
+Latest shipped version: v3.1.6
+License: GNU GPL-3.0-or-later
+Author: Atharva Patil (p4inz-code)
+Source: https://github.com/p4inz-code/beamdrop
+Releases: https://github.com/p4inz-code/beamdrop/releases/latest
+Guide: https://p4inz-code.github.io/beamdrop/
+
+## Core Capabilities
+- Single files up to 256 GB streamed directly from disk with minimal RAM usage
+- HTTP 206 byte-range 4K video seeking in mobile Safari and Chrome with automatic .srt and .vtt subtitle loading
+- Zero-compression STORE ZIP streaming for folders and multi-file downloads
+- Room Mode supporting up to 64 simultaneous guest browsers with optional Read-Only Room lock
+- 4-digit rotating PIN + 1-click PC approval + Trusted Devices list
+- Privacy Eye, Auto-Mask on Blur, Panic Lock, Executable Caution badges, and Burn 60s self-destructing clipboard secrets
+- Airgap Mode to block all outbound internet requests
+- Global hotkey Ctrl+Shift+B for quick clipboard beaming and ?instant=1 QR auto-open
+- WebSocket to 3-second HTTP polling auto-fallback, 3-tier FFmpeg video transcode fallback, sequential port fallback (5050 to 5059), and adaptive chunk uploads (4x 8 MB stepping down to 1x 2 MB)
+- In-app Software Update with version picker, SHA-256 verification, and Windows Setup Auto-Repair
+
+## Downloads
+- Windows Setup (Recommended): BeamDrop.Setup.<ver>.exe (custom setup UI, auto-repairs older installs, Start Menu and Explorer context menu)
+- Windows Portable / Unpacked: BeamDrop.<ver>.exe or BeamDrop-<ver>-win.zip
+- macOS (Apple Silicon): BeamDrop-<ver>-arm64.dmg
+- Linux: BeamDrop-<ver>.AppImage or beamdrop_<ver>_amd64.deb
+
+## Documentation Files
+- Visual Guide: https://p4inz-code.github.io/beamdrop/
+- Feature Comparison: https://github.com/p4inz-code/beamdrop/blob/main/docs/COMPARISON.md
+- Known Issues: https://github.com/p4inz-code/beamdrop/blob/main/docs/KNOWN_ISSUES.md
+- Security Policy: https://p4inz-code.github.io/beamdrop/security.txt

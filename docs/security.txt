@@ -1,0 +1,6 @@
+Contact: https://github.com/p4inz-code/beamdrop/security/advisories/new
+Source: https://github.com/p4inz-code/beamdrop
+Canonical: https://p4inz-code.github.io/beamdrop/security.txt
+Policy: https://github.com/p4inz-code/beamdrop/blob/main/SECURITY.md
+Preferred-Languages: en
+Expires: 2027-12-31T23:59:59.000Z

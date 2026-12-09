@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://p4inz-code.github.io/beamdrop/sitemap.xml
+Llms-Txt: https://p4inz-code.github.io/beamdrop/llms.txt
