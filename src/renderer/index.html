@@ -409,12 +409,16 @@
         </label>
         <div class="setting-row">
           <span>Language</span>
-          <select id="set-locale" class="search-input" style="max-width:170px;height:30px;">
-            <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="hi">हिन्दी</option>
-            <option value="ar">العربية (RTL)</option>
-          </select>
+          <input type="hidden" id="set-locale" value="en" />
+          <div class="custom-select custom-select-sm" id="dd-locale">
+            <button type="button" class="custom-select-trigger"><span class="dd-label">English</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="custom-select-menu hidden">
+              <button type="button" class="custom-select-opt active" data-val="en">English</button>
+              <button type="button" class="custom-select-opt" data-val="es">Español</button>
+              <button type="button" class="custom-select-opt" data-val="hi">हिन्दी</button>
+              <button type="button" class="custom-select-opt" data-val="ar">العربية (RTL)</button>
+            </div>
+          </div>
         </div>
         <div class="setting-row">
           <span>PC Display Name</span>
@@ -444,11 +448,15 @@
         </label>
         <div class="setting-row">
           <span>Auto-Expire Links</span>
-          <select id="set-share-expiry" class="search-input" style="max-width:130px;height:30px;">
-            <option value="0">Never</option>
-            <option value="15">15 min</option>
-            <option value="60">60 min</option>
-          </select>
+          <input type="hidden" id="set-share-expiry" value="0" />
+          <div class="custom-select custom-select-sm" id="dd-share-expiry">
+            <button type="button" class="custom-select-trigger"><span class="dd-label">Never</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="custom-select-menu hidden">
+              <button type="button" class="custom-select-opt active" data-val="0">Never</button>
+              <button type="button" class="custom-select-opt" data-val="15">15 min</button>
+              <button type="button" class="custom-select-opt" data-val="60">60 min</button>
+            </div>
+          </div>
         </div>
         <div class="setting-row">
           <span>Temporary Private Session</span>
@@ -484,11 +492,15 @@
         </label>
         <div class="setting-row">
           <span>Duplicate Upload Policy</span>
-          <select id="set-duplicate-policy" class="input-sm select-sm">
-            <option value="rename">Keep Both (Rename)</option>
-            <option value="skip">Skip Identical (SHA-256)</option>
-            <option value="overwrite">Overwrite Existing</option>
-          </select>
+          <input type="hidden" id="set-duplicate-policy" value="rename" />
+          <div class="custom-select custom-select-sm" id="dd-duplicate-policy">
+            <button type="button" class="custom-select-trigger"><span class="dd-label">Keep Both (Rename)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="custom-select-menu hidden">
+              <button type="button" class="custom-select-opt active" data-val="rename">Keep Both (Rename)</button>
+              <button type="button" class="custom-select-opt" data-val="skip">Skip Identical (SHA-256)</button>
+              <button type="button" class="custom-select-opt" data-val="overwrite">Overwrite Existing</button>
+            </div>
+          </div>
         </div>
         <label class="setting-row">
           <span>Instant Open Single-File QR</span>

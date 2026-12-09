@@ -781,12 +781,19 @@ function openVideoModal(file, useRemux = false) {
   currentVideoFile = file;
   currentVideoRemux = useRemux;
   if ($('video-quality')) $('video-quality').value = 'orig';
+  document.querySelectorAll('#video-quality-seg .q-seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.q === 'orig'));
   $('video-title').textContent = file.name;
   loadVideoStream();
   $('video-modal').classList.remove('hidden');
 }
 
-$('video-quality')?.addEventListener('change', () => loadVideoStream());
+document.querySelectorAll('#video-quality-seg .q-seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if ($('video-quality')) $('video-quality').value = btn.dataset.q;
+    document.querySelectorAll('#video-quality-seg .q-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    loadVideoStream();
+  });
+});
 
 $('btn-close-video').addEventListener('click', () => {
   currentVideoFile = null;

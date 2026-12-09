@@ -1201,13 +1201,13 @@ $('btn-open-settings').addEventListener('click', () => {
     $('set-hide-ip').checked = Boolean(s.hideIp);
     if ($('set-streamer-mode')) $('set-streamer-mode').checked = Boolean(s.streamerMode);
     if ($('set-low-memory')) $('set-low-memory').checked = Boolean(s.lowMemoryMode);
-    if ($('set-locale')) $('set-locale').value = s.locale || 'en';
+    if ($('set-locale')) syncCustomSelect?.('dd-locale', 'set-locale', s.locale || 'en');
     $('set-device-name').value = s.deviceName || '';
     $('set-port').value = String(s.port);
     $('set-mdns').checked = Boolean(s.enableMdns);
     $('set-https').checked = Boolean(s.useHttps);
     if ($('set-airgap-mode')) $('set-airgap-mode').checked = Boolean(s.airgapMode);
-    if ($('set-share-expiry')) $('set-share-expiry').value = String(s.shareExpiryMinutes || 0);
+    if ($('set-share-expiry')) syncCustomSelect?.('dd-share-expiry', 'set-share-expiry', String(s.shareExpiryMinutes || 0));
     $('set-autoupdate').checked = s.checkUpdatesOnStartup !== false;
     $('set-login').checked = Boolean(s.launchAtLogin);
     $('set-remux').checked = Boolean(s.ffmpegRemux);
@@ -1215,7 +1215,7 @@ $('btn-open-settings').addEventListener('click', () => {
     $('set-clear-quit').checked = Boolean(s.clearOnQuit);
     $('set-context-menu').checked = Boolean(s.contextMenu);
     if ($('set-watch-sync')) $('set-watch-sync').checked = Boolean(s.watchSyncMode);
-    if ($('set-duplicate-policy')) $('set-duplicate-policy').value = s.duplicatePolicy || 'rename';
+    if ($('set-duplicate-policy')) syncCustomSelect?.('dd-duplicate-policy', 'set-duplicate-policy', s.duplicatePolicy || 'rename');
     if ($('set-instant-open')) $('set-instant-open').checked = Boolean(s.instantOpen);
     if ($('set-global-hotkey')) $('set-global-hotkey').checked = s.globalHotkey !== false;
     if ($('set-auto-mask')) $('set-auto-mask').checked = Boolean(s.autoMaskOnBlur);
@@ -1581,10 +1581,10 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Events
-window.beamdrop.onStateChanged(renderState);
-window.beamdrop.onFilesChanged((files) => renderFiles(files));
-window.beamdrop.onSessionsChanged(renderSessions);
-window.beamdrop.onClipboardChanged(renderClipboard);
+window.beamdrop.onStateChanged?.(renderState);
+window.beamdrop.onFilesChanged?.((files) => renderFiles(files));
+window.beamdrop.onSessionsChanged?.(renderSessions);
+window.beamdrop.onClipboardChanged?.(renderClipboard);
 let transferRenderTimer = null;
 function scheduleRenderTransfers() {
   if (transferRenderTimer) return;
@@ -1622,7 +1622,7 @@ function showDesktopSpeedReceipt(t) {
   el.classList.remove('hidden');
 }
 
-window.beamdrop.onTransferUpdate((t) => {
+window.beamdrop.onTransferUpdate?.((t) => {
   transfers.set(t.id, { ...t, _updatedAt: Date.now() });
   if (transfers.size > 100) {
     const oldest = transfers.keys().next().value;
@@ -1639,9 +1639,82 @@ window.beamdrop.onTransferUpdate((t) => {
     scheduleRenderTransfers();
   }
 });
-window.beamdrop.onAuthChallenge((ch) => {
+window.beamdrop.onAuthChallenge?.((ch) => {
   pendingChallenges.push(ch);
   renderApprovalBanner();
 });
 
 window.beamdrop.getState().then(renderState);
+
+
+// P4INZ_RULES: Custom Dropdowns & Custom Non-OS Hover Tooltips
+function syncCustomSelect(ddId, inputId, val) {
+  const input = $(inputId);
+  const dd = $(ddId);
+  if (!input || !dd) return;
+  input.value = String(val);
+  const label = dd.querySelector('.dd-label');
+  dd.querySelectorAll('.custom-select-opt').forEach((opt) => {
+    const active = opt.dataset.val === String(val);
+    opt.classList.toggle('active', active);
+    if (active && label) label.textContent = opt.textContent;
+  });
+}
+
+[
+  ['dd-locale', 'set-locale'],
+  ['dd-share-expiry', 'set-share-expiry'],
+  ['dd-duplicate-policy', 'set-duplicate-policy']
+].forEach(([ddId, inputId]) => {
+  const dd = $(ddId);
+  if (!dd) return;
+  const trigger = dd.querySelector('.custom-select-trigger');
+  const menu = dd.querySelector('.custom-select-menu');
+  trigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.custom-select-menu').forEach((m) => {
+      if (m !== menu) m.classList.add('hidden');
+    });
+    menu?.classList.toggle('hidden');
+  });
+  dd.querySelectorAll('.custom-select-opt').forEach((opt) => {
+    opt.addEventListener('click', () => {
+      syncCustomSelect(ddId, inputId, opt.dataset.val);
+      menu?.classList.add('hidden');
+    });
+  });
+  document.addEventListener('click', () => menu?.classList.add('hidden'));
+});
+
+(function initCustomTooltips() {
+  const tip = document.createElement('div');
+  tip.className = 'bd-tooltip';
+  document.body.appendChild(tip);
+
+  const upgradeTitles = () => {
+    document.querySelectorAll('[title]').forEach((el) => {
+      const t = el.getAttribute('title');
+      if (t) {
+        el.setAttribute('data-tip', t);
+        el.removeAttribute('title');
+      }
+    });
+  };
+  upgradeTitles();
+  new MutationObserver(upgradeTitles).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['title'] });
+
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target.closest?.('[data-tip]');
+    if (!target) return;
+    const text = target.getAttribute('data-tip');
+    if (!text) return;
+    tip.textContent = text;
+    const rect = target.getBoundingClientRect();
+    tip.style.left = `${Math.max(8, Math.min(window.innerWidth - 200, rect.left))}px`;
+    tip.style.top = `${rect.bottom + 6}px`;
+    tip.classList.add('show');
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (e.target.closest?.('[data-tip]')) tip.classList.remove('show');
+  });
+})();

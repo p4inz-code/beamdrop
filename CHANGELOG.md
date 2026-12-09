@@ -2,6 +2,13 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.1] - 2026-12-10
+
+### Custom Non-OS Controls & Bug Bounty Fixes
+- **Zero OS-Native Form Controls (`P4INZ_RULES.md`)**: Replaced all native `<select>` menus on Desktop (`#dd-locale`, `#dd-share-expiry`, `#dd-duplicate-policy`) and Mobile (`#video-quality-seg`) with custom BeamDrop controls.
+- **Custom Checkboxes & Hover Tooltips**: Styled every checkbox (`appearance: none`) across Desktop, Mobile, and the Windows installer, and added a custom `.bd-tooltip` layer that replaces native browser `title` hover hints.
+- **CSP & Menu Overlap Fixes**: Moved remaining inline mobile banner styles into `src/mobile/mobile.css` and ensured opening one custom dropdown closes any other open menu.
+
 ## [3.1.0] - 2026-12-10
 
 ### Resilience, Fallbacks, Safety & SaaS Polish

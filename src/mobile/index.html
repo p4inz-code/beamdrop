@@ -162,11 +162,12 @@
       <div class="modal-header">
         <span id="video-title" class="truncate"></span>
         <div class="row-actions">
-          <select id="video-quality" class="btn btn-sm" aria-label="Stream Quality">
-            <option value="orig">Original</option>
-            <option value="1080">1080p</option>
-            <option value="720">720p</option>
-          </select>
+          <input type="hidden" id="video-quality" value="orig" />
+          <div class="quality-seg" id="video-quality-seg" role="group" aria-label="Stream Quality">
+            <button type="button" class="q-seg-btn active" data-q="orig">Original</button>
+            <button type="button" class="q-seg-btn" data-q="1080">1080p</button>
+            <button type="button" class="q-seg-btn" data-q="720">720p</button>
+          </div>
           <button id="btn-close-video" class="btn btn-sm">Close</button>
         </div>
       </div>

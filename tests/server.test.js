@@ -1126,3 +1126,17 @@ test('v3.1.0: Sequential port fallback, /api/thumb, /api/upload/single DoS & dup
   assert.equal(thumbRes.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(thumbRes.headers.get('content-type'), 'image/png');
 });
+
+test('P4INZ_RULES & Bug Bounty Gate: Zero native <select> elements and custom CSS checkboxes across UI', async () => {
+  const desktopHtml = await fsp.readFile(path.join(__dirname, '..', 'src', 'renderer', 'index.html'), 'utf8');
+  const mobileHtml = await fsp.readFile(path.join(__dirname, '..', 'src', 'mobile', 'index.html'), 'utf8');
+  const desktopCss = await fsp.readFile(path.join(__dirname, '..', 'src', 'renderer', 'style.css'), 'utf8');
+  const mobileCss = await fsp.readFile(path.join(__dirname, '..', 'src', 'mobile', 'mobile.css'), 'utf8');
+  const installerHtml = await fsp.readFile(path.join(__dirname, '..', 'src', 'installer', 'index.html'), 'utf8');
+
+  assert.equal(/<select\b/i.test(desktopHtml), false, 'Desktop UI must not use native OS <select>');
+  assert.equal(/<select\b/i.test(mobileHtml), false, 'Mobile UI must not use native OS <select>');
+  assert.ok(desktopCss.includes('appearance: none'), 'Desktop checkboxes must use custom appearance');
+  assert.ok(mobileCss.includes('appearance: none'), 'Mobile checkboxes must use custom appearance');
+  assert.ok(installerHtml.includes('appearance: none'), 'Installer checkboxes must use custom appearance');
+});

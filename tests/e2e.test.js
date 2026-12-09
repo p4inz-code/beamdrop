@@ -295,7 +295,8 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
     assert.equal(await deskPage.isChecked('#set-hide-ip'), true);
     assert.equal(await deskPage.isChecked('#set-minimize-tray'), false);
     assert.equal(await deskPage.isChecked('#set-notify-complete'), false);
-    await deskPage.selectOption('#set-locale', 'ar');
+    await deskPage.click('#dd-locale .custom-select-trigger');
+    await deskPage.click('#dd-locale .custom-select-opt[data-val="ar"]');
     await deskPage.check('#set-streamer-mode');
     await deskPage.click('#btn-save-settings');
     await deskPage.waitForSelector('#settings-modal', { state: 'hidden' });
