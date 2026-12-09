@@ -112,7 +112,7 @@ npm run test:e2e
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Known Issues](docs/KNOWN_ISSUES.md)
+- [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Competitor Comparison](docs/COMPARISON.md)
 - [Audit Report](AUDIT_REPORT.md) · [Privacy Policy](PRIVACY.md) · [Security Policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 
