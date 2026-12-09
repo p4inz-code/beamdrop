@@ -2,6 +2,11 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.5] - 2026-12-10
+
+### Fixed
+- **Fixed: Release workflow changelog parsing and Windows Setup `.exe` black screen.** Passed `VER` cleanly into the Node release-notes extractor in `.github/workflows/release.yml` alongside the software-GPU compositing fix for Windows `--installer-mode`.
+
 ## [3.1.4] - 2026-12-10
 
 ### Fixed

@@ -35,10 +35,9 @@ jobs:
       - name: Build Release Title & Notes (Kanvaz Style)
         shell: bash
         run: |
-          VER="${GITHUB_REF_NAME#v}"
-          node -e '
+          VER="${GITHUB_REF_NAME#v}" node -e '
             const fs = require("fs");
-            const ver = process.env.VER;
+            const ver = (process.env.VER || process.env.GITHUB_REF_NAME || "").replace(/^v/i, "");
             const md = fs.readFileSync("CHANGELOG.md", "utf8");
             const re = new RegExp(`## \\\\[${ver.replace(/\./g, "\\\\.")}\\\\]([^\\n]*)\\n([\\s\\S]*?)(?=\\n## \\\\[|$)`);
             const m = re.exec(md);
@@ -70,7 +69,7 @@ jobs:
               ""
             ].join("\n");
             fs.writeFileSync("release_notes.md", out, "utf8");
-          ' VER="$VER"
+          '
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         with:
