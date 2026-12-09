@@ -90,7 +90,7 @@
       <input id="file-picker" type="file" multiple class="hidden" />
       <input id="folder-picker" type="file" webkitdirectory directory multiple class="hidden" />
       <input id="camera-picker" type="file" accept="image/*,video/*" capture="environment" class="hidden" />
-      <div id="readonly-banner" class="hidden" style="padding:10px 12px;border-radius:6px;border:1px solid var(--border);color:var(--muted);font-size:12px;margin-bottom:10px;">Read-only Room Mode is active. Uploads and notes are disabled by host.</div>
+      <div id="readonly-banner" class="readonly-banner hidden">Read-only Room Mode is active. Uploads and notes are disabled by host.</div>
       <div class="send-panel-head">
         <div>
           <div class="send-hero-title">Send Files to PC</div>
@@ -115,8 +115,8 @@
     <section id="tab-clipboard" class="tab-panel">
       <div class="clip-box">
         <textarea id="clip-input" placeholder="Paste text or link to send to PC..."></textarea>
-        <div class="row-actions" style="justify-content:space-between;align-items:center;">
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+        <div class="clip-burn-bar">
+          <label class="clip-burn-opt">
             <input type="checkbox" id="chk-mob-burn" />
             <span>Burn after 60s</span>
           </label>
