@@ -2,6 +2,12 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.3] - 2026-12-10
+
+### Auto-Updater Button & Installer Auto-Repair Fixes
+- **Updater Fallback Asset Promotion (`src/updater.js`, `src/renderer/app.js`)**: Promoted `buildFallbackAssets()` into `release.installer` when a GitHub Release exists before CI attaches binary assets, ensuring **Download Update** stays visible and functional.
+- **Custom Installer Auto-Repair & Update (`src/installer/engine.js`, `src/installer/index.html`, `src/main.js`)**: Added `detectExistingInstall()` to automatically detect older versions (`v3.0.0`, etc.), close running `BeamDrop.exe` instances cleanly, preserve user settings, and switch the setup wizard to **Repair & Update** mode.
+
 ## [3.1.2] - 2026-12-10
 
 ### Red Team Security & Live Claim-Proof Hardening

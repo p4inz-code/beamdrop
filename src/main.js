@@ -18,7 +18,7 @@ const {
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
-const { installBeamDrop } = require('./installer/engine');
+const { installBeamDrop, detectExistingInstall } = require('./installer/engine');
 const { BeamDropServer } = require('./server');
 const { resolveSafePath } = require('./security');
 const {
@@ -858,7 +858,11 @@ async function runInstallerWindow() {
   const sourceDir = process.env.BEAMDROP_INSTALL_SOURCE || (app.isPackaged ? path.dirname(process.execPath) : path.join(__dirname, '..', 'dist', 'win-unpacked'));
   const skipRegistry = process.env.BEAMDROP_INSTALL_SANDBOX === '1';
 
-  ipcMain.handle('installer:get-defaults', () => ({ defaultInstallDir }));
+  ipcMain.handle('installer:get-defaults', async () => ({
+    defaultInstallDir,
+    appVersion: app.getVersion(),
+    existingInstall: await detectExistingInstall(defaultInstallDir)
+  }));
   ipcMain.handle('installer:browse-dir', async (_e, currentDir) => {
     const res = await dialog.showOpenDialog(win, {
       title: 'Choose BeamDrop Install Folder',

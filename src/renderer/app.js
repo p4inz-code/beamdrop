@@ -1504,7 +1504,7 @@ window.beamdrop.onUpdaterStatus((st) => {
       $('updater-notes').textContent = st.release.notes;
       $('updater-notes').classList.remove('hidden');
     }
-    if (st.release.installer) {
+    if (st.release.installer || (st.release.fallbackInstallers && st.release.fallbackInstallers.length > 0)) {
       $('btn-updater-download').classList.remove('hidden');
     }
   } else if (st.state === 'up-to-date' && st.release) {

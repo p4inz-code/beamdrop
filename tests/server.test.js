@@ -1140,3 +1140,36 @@ test('P4INZ_RULES & Bug Bounty Gate: Zero native <select> elements and custom CS
   assert.ok(mobileCss.includes('appearance: none'), 'Mobile checkboxes must use custom appearance');
   assert.ok(installerHtml.includes('appearance: none'), 'Installer checkboxes must use custom appearance');
 });
+
+test('Installer Auto-Repair & Updater Fallback Asset Promotion', async (t) => {
+  const { detectExistingInstall, installBeamDrop } = require('../src/installer/engine');
+  const { buildFallbackAssets, selectAssetForPlatform } = require('../src/updater');
+
+  // 1. Empty GitHub release assets -> buildFallbackAssets provides valid Windows/macOS/Linux installers
+  const emptyPick = selectAssetForPlatform([], 'win32', 'x64');
+  assert.equal(emptyPick.installer, null);
+  const fallbacks = buildFallbackAssets('p4inz-code/beamdrop', '3.1.2', 'win32', 'x64');
+  assert.ok(fallbacks.length >= 2 && /Setup\.3\.1\.2\.exe$/.test(fallbacks[0].name));
+
+  // 2. Existing install detection + Auto-Repair & Update
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-repair-'));
+  t.after(() => fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {}));
+
+  const srcDir = path.join(tmpRoot, 'src');
+  const destDir = path.join(tmpRoot, 'installed');
+  await fsp.mkdir(path.join(srcDir, 'resources', 'app'), { recursive: true });
+  await fsp.mkdir(path.join(destDir, 'resources', 'app'), { recursive: true });
+  await fsp.writeFile(path.join(srcDir, 'BeamDrop.exe'), 'NEW-312-BIN');
+  await fsp.writeFile(path.join(srcDir, 'resources', 'app', 'package.json'), JSON.stringify({ version: '3.1.2' }));
+  await fsp.writeFile(path.join(destDir, 'BeamDrop.exe'), 'OLD-300-BIN');
+  await fsp.writeFile(path.join(destDir, 'resources', 'app', 'package.json'), JSON.stringify({ version: '3.0.0' }));
+
+  const detected = await detectExistingInstall(destDir);
+  assert.equal(detected.found, true);
+  assert.equal(detected.version, '3.0.0');
+
+  const res = await installBeamDrop({ sourceDir: srcDir, installDir: destDir, skipRegistry: true });
+  assert.equal(res.ok, true);
+  assert.equal(res.repaired, true);
+  assert.equal(await fsp.readFile(path.join(destDir, 'BeamDrop.exe'), 'utf8'), 'NEW-312-BIN');
+});

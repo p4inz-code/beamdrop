@@ -168,6 +168,26 @@ async function writeUninstallScript(installDir) {
   return scriptPath;
 }
 
+async function detectExistingInstall(installDir) {
+  if (!installDir) return { found: false, installDir: '', version: null };
+  const resolved = path.resolve(installDir);
+  const exePath = path.join(resolved, 'BeamDrop.exe');
+  if (!fs.existsSync(exePath)) {
+    return { found: false, installDir: resolved, version: null };
+  }
+  let version = null;
+  try {
+    const pkgPath = path.join(resolved, 'resources', 'app', 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(await fsp.readFile(pkgPath, 'utf8'));
+      version = pkg?.version || null;
+    }
+  } catch {
+    // ignore missing unpacked pkg
+  }
+  return { found: true, installDir: resolved, version };
+}
+
 async function installBeamDrop(opts, hooks = {}) {
   const {
     sourceDir,
@@ -193,7 +213,20 @@ async function installBeamDrop(opts, hooks = {}) {
     throw new Error('Install folder cannot be the temporary setup folder.');
   }
 
-  onProgress?.({ pct: 2, status: 'Preparing installation...', logLine: `Target directory: ${resolvedDest}` });
+  const existing = await detectExistingInstall(resolvedDest);
+  if (existing.found) {
+    onProgress?.({
+      pct: 1,
+      status: 'Existing install detected — repairing & updating...',
+      logLine: `Auto-Repair: Existing BeamDrop${existing.version ? ` v${existing.version}` : ''} found in ${resolvedDest}`
+    });
+    if (process.platform === 'win32' && !skipRegistry) {
+      await execFileAsync('taskkill', ['/F', '/IM', 'BeamDrop.exe']).catch(() => {});
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }
+
+  onProgress?.({ pct: 2, status: existing.found ? 'Repairing & updating files...' : 'Preparing installation...', logLine: `Target directory: ${resolvedDest}` });
 
   const { fileCount, totalBytes } = await copyPayloadWithProgress(resolvedSrc, resolvedDest, onProgress);
 
@@ -234,13 +267,14 @@ async function installBeamDrop(opts, hooks = {}) {
     });
   }
 
-  onProgress?.({ pct: 100, status: 'Finalizing installation...', logLine: 'BeamDrop 3.0.0 installation complete.' });
-  return { ok: true, installDir: resolvedDest, fileCount, totalBytes };
+  onProgress?.({ pct: 100, status: 'Finalizing installation...', logLine: existing.found ? 'BeamDrop auto-repair & update complete.' : 'BeamDrop installation complete.' });
+  return { ok: true, installDir: resolvedDest, fileCount, totalBytes, repaired: existing.found };
 }
 
 module.exports = {
   collectFiles,
   copyPayloadWithProgress,
   writeUninstallScript,
+  detectExistingInstall,
   installBeamDrop
 };

@@ -187,6 +187,12 @@ class AppUpdater extends EventEmitter {
         fallbackInstallers = buildFallbackAssets(this.repo, latestVersion).filter(
           (a) => !installer || normalizeAssetName(a.name) !== normalizeAssetName(installer.name)
         );
+        if (!installer && fallbackInstallers.length > 0) {
+          installer = fallbackInstallers.shift();
+          if (!checksums && installer?.checksumUrl) {
+            checksums = { name: path.basename(installer.checksumUrl), browser_download_url: installer.checksumUrl };
+          }
+        }
       }
     } catch {
       const tag = await fetchRedirectTag(`https://github.com/${this.repo}/releases/latest`);
@@ -230,14 +236,18 @@ class AppUpdater extends EventEmitter {
   }
 
   async downloadUpdate() {
-    if (!this.latestRelease || !this.latestRelease.installer) {
+    const candidates = [
+      this.latestRelease?.installer,
+      ...(Array.isArray(this.latestRelease?.fallbackInstallers) ? this.latestRelease.fallbackInstallers : [])
+    ].filter(Boolean);
+    if (!this.latestRelease || candidates.length === 0) {
       throw new Error('No downloadable installer found for this OS');
     }
 
     this.cancelled = false;
     await fsp.mkdir(this.downloadDir, { recursive: true });
-    const asset = this.latestRelease.installer;
-    const destPath = path.join(this.downloadDir, path.basename(asset.name));
+    const primaryAsset = candidates[0];
+    const destPath = path.join(this.downloadDir, path.basename(primaryAsset.name));
     const partPath = `${destPath}.part`;
 
     let sumText = null;
@@ -248,11 +258,6 @@ class AppUpdater extends EventEmitter {
         // checksum file optional if unavailable
       }
     }
-
-    const candidates = [
-      this.latestRelease.installer,
-      ...(Array.isArray(this.latestRelease.fallbackInstallers) ? this.latestRelease.fallbackInstallers : [])
-    ].filter(Boolean);
 
     let lastErr = null;
     for (const candidate of candidates) {
@@ -269,6 +274,9 @@ class AppUpdater extends EventEmitter {
           throw err;
         }
       }
+    }
+    if (lastErr && /HTTP 404/i.test(lastErr.message)) {
+      throw new Error('Installer asset is still building on GitHub Releases — retry shortly or open Releases.');
     }
     throw lastErr || new Error('All update download mirrors failed');
   }

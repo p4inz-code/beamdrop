@@ -335,8 +335,8 @@
             <span>Ready</span>
           </div>
         </div>
-        <div class="rail-meta">
-          BeamDrop v3.0.0<br>
+        <div class="rail-meta" id="rail-meta">
+          BeamDrop Setup<br>
           Windows x64 (User)<br>
           GNU GPL-3.0
         </div>
@@ -362,6 +362,7 @@
             </p>
             <div class="summary-list">
               <div class="summary-row"><span>Install Scope</span><span>Current User (no admin required)</span></div>
+              <div class="summary-row"><span>Mode</span><span id="meta-mode">Fresh Install</span></div>
               <div class="summary-row"><span>Disk Space Required</span><span id="meta-size">~180 MB</span></div>
               <div class="summary-row"><span>Integrity</span><span>Verified release build</span></div>
             </div>
@@ -490,6 +491,8 @@
     }
   }
 
+  let repairMode = false;
+
   function updateUI() {
     $('step-indicator').style.transform = `translateY(${(step - 1) * 40}px)`;
     document.querySelectorAll('.step-item').forEach((el, idx) => {
@@ -510,14 +513,14 @@
       sec.textContent = 'Customize';
       pri.style.display = 'inline-flex';
       pri.disabled = false;
-      pri.textContent = 'Quick Install';
+      pri.textContent = repairMode ? 'Repair & Update' : 'Quick Install';
     } else if (step === 2) {
       back.style.visibility = 'visible';
       back.disabled = false;
       sec.style.display = 'none';
       pri.style.display = 'inline-flex';
       pri.disabled = false;
-      pri.textContent = 'Install';
+      pri.textContent = repairMode ? 'Repair & Update' : 'Install';
     } else if (step === 3) {
       back.style.visibility = 'hidden';
       sec.style.display = 'none';
@@ -643,6 +646,21 @@
       window.installerApi.onProgress(applyProgress);
       const defaults = await window.installerApi.getDefaults();
       if (defaults?.defaultInstallDir) $('install-dir').value = defaults.defaultInstallDir;
+      const ver = defaults?.appVersion || '3.1.2';
+      $('rail-meta').textContent = '';
+      $('rail-meta').appendChild(document.createTextNode(`BeamDrop v${ver}`));
+      $('rail-meta').appendChild(document.createElement('br'));
+      $('rail-meta').appendChild(document.createTextNode('Windows x64 (User)'));
+      $('rail-meta').appendChild(document.createElement('br'));
+      $('rail-meta').appendChild(document.createTextNode('GNU GPL-3.0'));
+      if (defaults?.existingInstall?.found) {
+        repairMode = true;
+        const oldVer = defaults.existingInstall.version ? `v${defaults.existingInstall.version}` : 'previous version';
+        $('meta-mode').textContent = `Auto-Repair & Update (${oldVer} detected)`;
+        $('h-step-1').textContent = `Update & Repair BeamDrop ${ver}`;
+      } else {
+        $('h-step-1').textContent = `Install BeamDrop ${ver}`;
+      }
     }
     updateUI();
   })();
