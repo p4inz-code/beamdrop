@@ -107,6 +107,9 @@
 - [ ] **Client-Side WebCrypto SHA-256 Verification**: In-browser integrity verification with clear plain-HTTP fallback notice
 - [ ] **True Portable Mode (`--portable`)**: Self-contained `./data` settings, trusted devices, and logs next to the executable
 
+### Creator Brand & "Powered by BeamDrop by p4inz-code" Growth
+- [ ] **Custom Room Label & Branded Guest Footer**: Optional host-defined Room/Event title on the mobile page paired with a clean `Powered by BeamDrop by p4inz-code` attribution footer linking to `p4inz-code` projects and releases
+
 ### v3.2.0 Verification Gate
 - [ ] **Full Audit & E2E**: Sandbox installer upgrade/repair/`EBUSY`/self-kill tests, capture-protection & Panic Lock security tests, QoS & `.meta.json` resume tests, Playwright 12-language + `ar` RTL E2E, and `dist:dir` smoke launch
 
