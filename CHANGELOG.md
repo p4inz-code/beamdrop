@@ -2,6 +2,11 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.4] - 2026-12-10
+
+### Fixed
+- **Fixed: Windows Setup `.exe` could open to a solid black screen (`src/main.js`).** When launching the custom setup wizard from a temporary NSIS extraction directory, Chromium's hardware GPU surface could stall before the first paint. Installer mode now disables hardware GPU acceleration before `app.whenReady()`, keeps the window hidden until `ready-to-show` (with a 1.2s fallback reveal), and retries `loadFile` if initial load fails.
+
 ## [3.1.3] - 2026-12-10
 
 ### Auto-Updater Button & Installer Auto-Repair Fixes

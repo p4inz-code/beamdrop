@@ -818,6 +818,10 @@ function extractCliFilePaths(argv = []) {
 }
 
 const isInstallerMode = process.argv.includes('--installer-mode');
+if (isInstallerMode) {
+  // Prevent Windows D3D11/ANGLE GPU black screens when launching from transient NSIS temp directories
+  app.disableHardwareAcceleration();
+}
 const gotSingleInstanceLock =
   (process.env.BEAMDROP_PORT !== undefined || isInstallerMode) ? true : app.requestSingleInstanceLock();
 
@@ -841,6 +845,7 @@ async function runInstallerWindow() {
   const win = new BrowserWindow({
     width: 780,
     height: 528,
+    show: false,
     resizable: false,
     frame: false,
     backgroundColor: '#101012',
@@ -851,6 +856,21 @@ async function runInstallerWindow() {
       nodeIntegration: false,
       sandbox: true
     }
+  });
+  let shown = false;
+  const revealInstaller = () => {
+    if (!shown && !win.isDestroyed()) {
+      shown = true;
+      win.show();
+      win.focus();
+    }
+  };
+  win.once('ready-to-show', revealInstaller);
+  setTimeout(revealInstaller, 1200).unref();
+  win.webContents.on('did-fail-load', () => {
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.loadFile(path.join(__dirname, 'installer', 'index.html')).catch(() => {});
+    }, 250);
   });
 
   const localAppData = process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local');
