@@ -32,9 +32,35 @@ jobs:
         run: |
           cd dist
           sha256sum *.exe *.zip *.dmg *.AppImage *.deb 2>/dev/null > "SHA256SUMS-${{ matrix.os }}.txt" || true
+      - name: Extract Release Notes from CHANGELOG.md
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node -e '
+            const fs = require("fs");
+            const ver = process.env.VER;
+            const md = fs.readFileSync("CHANGELOG.md", "utf8");
+            const re = new RegExp(`## \\\\[${ver.replace(/\./g, "\\\\.")}\\\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\\\[|$)`);
+            const m = re.exec(md);
+            const section = m ? m[1].trim() : "Maintenance release and quality improvements.";
+            const out = [
+              `# BeamDrop v${ver}`,
+              "",
+              section,
+              "",
+              "## Downloads & Integrity",
+              "- **Windows**: Run `BeamDrop.Setup." + ver + ".exe` (supports automatic repair & update) or unpack the portable `.zip`.",
+              "- **macOS / Linux**: Download `.dmg`, `.AppImage`, or `.deb` below.",
+              "- **Verify**: Checksums are published in `SHA256SUMS-*.txt` alongside every build.",
+              ""
+            ].join("\n");
+            fs.writeFileSync("release_notes.md", out, "utf8");
+          ' VER="$VER"
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         with:
+          name: "BeamDrop ${{ github.ref_name }}"
+          body_path: release_notes.md
           generate_release_notes: true
           files: |
             dist/*.exe
