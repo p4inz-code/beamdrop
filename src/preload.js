@@ -46,7 +46,8 @@ contextBridge.exposeInMainWorld('beamdrop', {
   getDroppedFilePath: (file) => webUtils.getPathForFile(file),
 
   checkUpdates: () => ipcRenderer.invoke('updater:check'),
-  downloadUpdate: () => ipcRenderer.invoke('updater:download'),
+  downloadUpdate: (targetVersion = '') => ipcRenderer.invoke('updater:download', targetVersion),
+  openVisualGuide: () => ipcRenderer.invoke('app:open-guide'),
   cancelUpdate: () => ipcRenderer.invoke('updater:cancel'),
   installUpdateNow: () => ipcRenderer.invoke('updater:install-now'),
   installUpdateOnQuit: () => ipcRenderer.invoke('updater:install-on-quit'),

@@ -764,11 +764,19 @@ function registerIpc() {
     }
     return updater.checkForUpdates();
   });
-  ipcMain.handle('updater:download', () => {
+  ipcMain.handle('updater:download', (_e, targetVersion = '') => {
     if (settingsStore?.get().airgapMode) {
       throw new Error('Blocked: Offline Airgap Mode is enabled');
     }
-    return updater.downloadUpdate();
+    return updater.downloadUpdate(targetVersion);
+  });
+  ipcMain.handle('app:open-guide', async () => {
+    const localGuide = path.join(__dirname, '..', 'docs', 'index.html');
+    if (fs.existsSync(localGuide)) {
+      await shell.openPath(localGuide);
+      return true;
+    }
+    return shell.openExternal('https://p4inz-code.github.io/beamdrop/');
   });
   ipcMain.handle('updater:cancel', () => {
     updater.cancelDownload();

@@ -2,6 +2,12 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.6] - 2026-12-10
+
+### Added & Fixed
+- **Added: Target Version Picker in Software Update (`src/updater.js`, `src/renderer/`).** Choose **Next Step** or any newer release version directly inside the update dialog instead of jumping only to latest.
+- **Fixed: Visual Guide opens reliably offline and online (`docs/index.html`, `src/main.js`).** Enabled GitHub Pages on `/docs`, bundled `docs/index.html` into the app so **Visual Guide** works offline via `app:open-guide`, and redesigned the guide in a clean editorial layout with system download instructions.
+
 ## [3.1.5] - 2026-12-10
 
 ### Fixed

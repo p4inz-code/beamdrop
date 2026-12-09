@@ -334,6 +334,13 @@
         <span id="updater-size-pill" class="updater-pill hidden"></span>
         <span id="updater-verify-pill" class="updater-pill verified hidden">SHA-256 Verified</span>
       </div>
+      <div class="custom-select hidden" id="dd-updater-version" style="margin-bottom:8px;">
+        <button type="button" id="dd-updater-trigger" class="custom-select-trigger">
+          <span id="updater-version-label" class="truncate">Latest Release</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="updater-version-menu" class="custom-select-menu hidden"></div>
+      </div>
       <div id="updater-status-text" class="muted-text">Checking GitHub Releases...</div>
       <div id="updater-checked-at" class="item-sub hidden"></div>
       <div id="updater-notes" class="updater-notes hidden"></div>
@@ -600,7 +607,7 @@
           <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
           <div class="about-links">
             <a href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener noreferrer" class="btn btn-sm">GitHub</a>
-            <a href="https://p4inz-code.github.io/beamdrop/" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Visual Guide</a>
+            <button type="button" id="btn-visual-guide" class="btn btn-sm">Visual Guide</button>
             <a href="https://atharvapatil.tech" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Developer</a>
             <a href="https://discord.gg/8UKt8s5FbW" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Discord</a>
             <a href="https://github.com/p4inz-code/beamdrop/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" class="btn btn-sm">Privacy</a>

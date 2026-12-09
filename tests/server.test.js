@@ -1173,3 +1173,18 @@ test('Installer Auto-Repair & Updater Fallback Asset Promotion', async (t) => {
   assert.equal(res.repaired, true);
   assert.equal(await fsp.readFile(path.join(destDir, 'BeamDrop.exe'), 'utf8'), 'NEW-312-BIN');
 });
+
+test('v3.1.6 Gate: Updater multi-release picker sorting & offline Visual Guide', async () => {
+  const { AppUpdater } = require('../src/updater');
+  const up = new AppUpdater({ repo: 'p4inz-code/beamdrop', currentVersion: '3.0.0', downloadDir: os.tmpdir() });
+  const r1 = up._normalizeRelease({ tag_name: 'v3.1.0', name: 'v3.1.0', assets: [] });
+  const r2 = up._normalizeRelease({ tag_name: 'v3.1.5', name: 'v3.1.5', assets: [] });
+  const rOld = up._normalizeRelease({ tag_name: 'v2.0.0', name: 'v2.0.0', assets: [] });
+  assert.equal(r1.available, true);
+  assert.equal(r2.available, true);
+  assert.equal(rOld.available, false);
+  assert.ok(r1.installer && /3\.1\.0/.test(r1.installer.name));
+
+  const guideHtml = await fsp.readFile(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
+  assert.ok(guideHtml.includes('Your files,') && guideHtml.includes('Which file should I download?'));
+});

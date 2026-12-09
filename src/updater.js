@@ -156,72 +156,92 @@ class AppUpdater extends EventEmitter {
     this.currentVersion = currentVersion;
     this.downloadDir = downloadDir;
     this.latestRelease = null;
+    this.availableReleases = [];
     this.downloadedPath = null;
     this.pendingInstallOnQuit = false;
     this.activeReq = null;
     this.cancelled = false;
   }
 
-  async checkForUpdates() {
-    const apiUrl = `https://api.github.com/repos/${this.repo}/releases/latest`;
-    let latestVersion = '';
-    let name = '';
-    let notes = '';
-    let htmlUrl = `https://github.com/${this.repo}/releases/latest`;
-    let installer = null;
-    let checksums = null;
+  _normalizeRelease(data, usedFallback = false) {
+    const version = String(data.tag_name || '').replace(/^v/i, '');
+    const name = data.name || `v${version}`;
+    const notes = data.body || '';
+    const htmlUrl = data.html_url || `https://github.com/${this.repo}/releases/tag/v${version}`;
+    const selected = selectAssetForPlatform(data.assets || []);
+    let installer = selected.installer;
+    let checksums = selected.checksums;
     let fallbackInstallers = [];
-    let usedFallback = false;
-
-    try {
-      const raw = await fetchText(apiUrl);
-      const data = JSON.parse(raw);
-      latestVersion = String(data.tag_name || '').replace(/^v/i, '');
-      name = data.name || `v${latestVersion}`;
-      notes = data.body || '';
-      htmlUrl = data.html_url || htmlUrl;
-      const selected = selectAssetForPlatform(data.assets || []);
-      installer = selected.installer;
-      checksums = selected.checksums;
-      if (latestVersion) {
-        fallbackInstallers = buildFallbackAssets(this.repo, latestVersion).filter(
-          (a) => !installer || normalizeAssetName(a.name) !== normalizeAssetName(installer.name)
-        );
-        if (!installer && fallbackInstallers.length > 0) {
-          installer = fallbackInstallers.shift();
-          if (!checksums && installer?.checksumUrl) {
-            checksums = { name: path.basename(installer.checksumUrl), browser_download_url: installer.checksumUrl };
-          }
+    if (version) {
+      fallbackInstallers = buildFallbackAssets(this.repo, version).filter(
+        (a) => !installer || normalizeAssetName(a.name) !== normalizeAssetName(installer.name)
+      );
+      if (!installer && fallbackInstallers.length > 0) {
+        installer = fallbackInstallers.shift();
+        if (!checksums && installer?.checksumUrl) {
+          checksums = { name: path.basename(installer.checksumUrl), browser_download_url: installer.checksumUrl };
         }
       }
-    } catch {
-      const tag = await fetchRedirectTag(`https://github.com/${this.repo}/releases/latest`);
-      latestVersion = String(tag || '').replace(/^v/i, '');
-      name = `v${latestVersion}`;
-      htmlUrl = `https://github.com/${this.repo}/releases/tag/v${latestVersion}`;
-      const built = buildFallbackAssets(this.repo, latestVersion);
-      installer = built[0] || null;
-      fallbackInstallers = built.slice(1);
-      if (installer?.checksumUrl) {
-        checksums = { name: path.basename(installer.checksumUrl), browser_download_url: installer.checksumUrl };
-      }
-      usedFallback = true;
     }
-
-    const available = Boolean(latestVersion) && isNewerVersion(latestVersion, this.currentVersion);
-    this.latestRelease = {
-      available,
-      currentVersion: this.currentVersion,
-      latestVersion,
+    return {
+      version,
+      latestVersion: version,
       name,
       notes,
       htmlUrl,
       installer,
       checksums,
       fallbackInstallers,
-      usedFallback
+      usedFallback,
+      available: Boolean(version) && isNewerVersion(version, this.currentVersion),
+      currentVersion: this.currentVersion
     };
+  }
 
+  async checkForUpdates() {
+    const listUrl = `https://api.github.com/repos/${this.repo}/releases?per_page=15`;
+    let releases = [];
+
+    try {
+      const rawList = await fetchText(listUrl);
+      const parsed = JSON.parse(rawList);
+      if (Array.isArray(parsed)) {
+        releases = parsed
+          .filter((r) => r && !r.draft && !r.prerelease)
+          .map((r) => this._normalizeRelease(r, false))
+          .filter((r) => r.version && isNewerVersion(r.version, this.currentVersion));
+        releases.sort((a, b) => (isNewerVersion(a.version, b.version) ? 1 : -1));
+      }
+    } catch {
+      // fallback to latest
+    }
+
+    if (releases.length === 0) {
+      try {
+        const raw = await fetchText(`https://api.github.com/repos/${this.repo}/releases/latest`);
+        const single = this._normalizeRelease(JSON.parse(raw), false);
+        if (single.available) releases = [single];
+        else this.latestRelease = { ...single, availableReleases: [] };
+      } catch {
+        const tag = await fetchRedirectTag(`https://github.com/${this.repo}/releases/latest`);
+        const ver = String(tag || '').replace(/^v/i, '');
+        const single = this._normalizeRelease({ tag_name: `v${ver}`, name: `v${ver}`, assets: [] }, true);
+        if (single.available) releases = [single];
+        else this.latestRelease = { ...single, availableReleases: [] };
+      }
+    }
+
+    this.availableReleases = releases;
+    if (releases.length > 0) {
+      const newest = releases[releases.length - 1];
+      this.latestRelease = {
+        ...newest,
+        nextVersion: releases[0].version,
+        availableReleases: releases
+      };
+    }
+
+    const available = Boolean(this.latestRelease?.available);
     this.emit('status', { state: available ? 'available' : 'up-to-date', release: this.latestRelease });
     return this.latestRelease;
   }
@@ -235,12 +255,14 @@ class AppUpdater extends EventEmitter {
     this.emit('status', { state: 'cancelled' });
   }
 
-  async downloadUpdate() {
+  async downloadUpdate(targetVersion = '') {
+    const cleanTarget = String(targetVersion || '').replace(/^v/i, '').trim();
+    const chosen = (cleanTarget && this.availableReleases.find((r) => r.version === cleanTarget)) || this.latestRelease;
     const candidates = [
-      this.latestRelease?.installer,
-      ...(Array.isArray(this.latestRelease?.fallbackInstallers) ? this.latestRelease.fallbackInstallers : [])
+      chosen?.installer,
+      ...(Array.isArray(chosen?.fallbackInstallers) ? chosen.fallbackInstallers : [])
     ].filter(Boolean);
-    if (!this.latestRelease || candidates.length === 0) {
+    if (!chosen || candidates.length === 0) {
       throw new Error('No downloadable installer found for this OS');
     }
 
@@ -251,9 +273,9 @@ class AppUpdater extends EventEmitter {
     const partPath = `${destPath}.part`;
 
     let sumText = null;
-    if (this.latestRelease.checksums) {
+    if (chosen.checksums) {
       try {
-        sumText = await fetchText(this.latestRelease.checksums.browser_download_url);
+        sumText = await fetchText(chosen.checksums.browser_download_url);
       } catch {
         // checksum file optional if unavailable
       }

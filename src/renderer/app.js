@@ -1456,6 +1456,42 @@ $('btn-open-updater').addEventListener('click', () => {
 $('btn-close-updater').addEventListener('click', () => $('updater-modal').classList.add('hidden'));
 $('btn-updater-check').addEventListener('click', runUpdateCheck);
 
+let selectedTargetVersion = '';
+let updaterAvailableList = [];
+
+function applyUpdaterTargetRelease(rel, currentVer) {
+  if (!rel) return;
+  selectedTargetVersion = rel.version || rel.latestVersion || '';
+  $('updater-version-pill').textContent = `v${currentVer} → v${selectedTargetVersion}`;
+  if (rel.installer?.size) {
+    $('updater-size-pill').textContent = formatBytes(rel.installer.size);
+    $('updater-size-pill').classList.remove('hidden');
+  } else {
+    $('updater-size-pill').classList.add('hidden');
+  }
+  $('updater-status-text').textContent = `BeamDrop v${selectedTargetVersion} is ready to download.`;
+  if (rel.notes) {
+    $('updater-notes').textContent = rel.notes;
+    $('updater-notes').classList.remove('hidden');
+  }
+  if (rel.installer || (rel.fallbackInstallers && rel.fallbackInstallers.length > 0)) {
+    $('btn-updater-download').classList.remove('hidden');
+  }
+}
+
+$('dd-updater-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const menu = $('updater-version-menu');
+  document.querySelectorAll('.custom-select-menu').forEach((m) => {
+    if (m !== menu) m.classList.add('hidden');
+  });
+  menu?.classList.toggle('hidden');
+});
+
+$('btn-visual-guide')?.addEventListener('click', () => {
+  window.beamdrop.openVisualGuide?.();
+});
+
 $('btn-updater-download').addEventListener('click', async () => {
   $('btn-updater-download').classList.add('hidden');
   $('btn-updater-check').disabled = true;
@@ -1464,7 +1500,7 @@ $('btn-updater-download').addEventListener('click', async () => {
   $('updater-progress-fill').style.width = '0%';
   $('updater-status-text').textContent = 'Downloading update package...';
   try {
-    await window.beamdrop.downloadUpdate();
+    await window.beamdrop.downloadUpdate(selectedTargetVersion);
   } catch (err) {
     $('updater-status-text').textContent = `Auto-download failed (${err.message}). You can open the release page to download manually.`;
     $('btn-updater-cancel').classList.add('hidden');
@@ -1491,22 +1527,40 @@ window.beamdrop.onUpdaterStatus((st) => {
   if (st.state === 'available' && st.release) {
     $('updater-dot').classList.remove('hidden');
     $('updater-rail-label').textContent = `Update v${st.release.latestVersion}`;
-    $('updater-version-pill').textContent = `v${st.release.currentVersion} → v${st.release.latestVersion}`;
-    if (st.release.installer?.size) {
-      $('updater-size-pill').textContent = formatBytes(st.release.installer.size);
-      $('updater-size-pill').classList.remove('hidden');
-    } else {
-      $('updater-size-pill').classList.add('hidden');
-    }
     $('updater-meta-row').classList.remove('hidden');
-    $('updater-status-text').textContent = `BeamDrop v${st.release.latestVersion} is ready to download.`;
-    if (st.release.notes) {
-      $('updater-notes').textContent = st.release.notes;
-      $('updater-notes').classList.remove('hidden');
+    const list = Array.isArray(st.release.availableReleases) && st.release.availableReleases.length > 0
+      ? st.release.availableReleases
+      : [st.release];
+    updaterAvailableList = list;
+    const dd = $('dd-updater-version');
+    const menu = $('updater-version-menu');
+    const lbl = $('updater-version-label');
+    if (dd && menu && lbl) {
+      menu.textContent = '';
+      // Show newest at top, plus mark Next Step vs Latest
+      const newestVer = list[list.length - 1].version || st.release.latestVersion;
+      const nextVer = list[0].version;
+      const ordered = [...list].reverse();
+      ordered.forEach((rel) => {
+        const ver = rel.version || rel.latestVersion;
+        const tag = ver === newestVer && list.length > 1 ? ' (Latest)' : (ver === nextVer && list.length > 1 ? ' (Next Step)' : '');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `custom-select-opt${ver === newestVer ? ' active' : ''}`;
+        btn.textContent = `v${ver}${tag}`;
+        btn.addEventListener('click', () => {
+          menu.querySelectorAll('.custom-select-opt').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          lbl.textContent = `Target: v${ver}${tag}`;
+          menu.classList.add('hidden');
+          applyUpdaterTargetRelease(rel, st.release.currentVersion);
+        });
+        menu.appendChild(btn);
+      });
+      lbl.textContent = `Target: v${newestVer}${list.length > 1 ? ' (Latest)' : ''}`;
+      dd.classList.remove('hidden');
     }
-    if (st.release.installer || (st.release.fallbackInstallers && st.release.fallbackInstallers.length > 0)) {
-      $('btn-updater-download').classList.remove('hidden');
-    }
+    applyUpdaterTargetRelease(list[list.length - 1], st.release.currentVersion);
   } else if (st.state === 'up-to-date' && st.release) {
     $('updater-dot').classList.add('hidden');
     $('updater-rail-label').textContent = 'Up to Date';

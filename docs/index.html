@@ -4,124 +4,267 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BeamDrop — Visual Guide &amp; Architecture</title>
-  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/p4inz-code/beamdrop/main/build/icon.png" />
   <style>
     :root {
-      --bg: #080809;
-      --surface: #101012;
-      --border: #26262c;
+      --bg: #0c0c0e;
+      --surface: #131316;
+      --surface-2: #1a1a1f;
+      --border: #27272e;
       --text: #fafafa;
       --muted: #a1a1aa;
       --accent: #3b82f6;
-      --ok: #10b981;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f6f4;
+        --surface: #ffffff;
+        --surface-2: #efefe9;
+        --border: #dfded6;
+        --text: #161614;
+        --muted: #5e5e57;
+        --accent: #2563eb;
+      }
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
-      padding: 40px 20px 80px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 960px; margin: 0 auto; }
-    .hero { text-align: center; padding: 24px 0 40px; border-bottom: 1px solid var(--border); }
-    .hero img.logo { width: 64px; height: 64px; margin-bottom: 14px; }
-    h1 { font-size: 40px; letter-spacing: -0.025em; margin-bottom: 10px; }
-    .subtitle { color: var(--muted); font-size: 17px; max-width: 640px; margin: 0 auto 22px; }
-    .cta-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-    .btn {
-      display: inline-block; padding: 10px 18px; border-radius: 3px; font-size: 13px; font-weight: 600;
-      text-decoration: none; border: 1px solid var(--border); color: var(--text); background: var(--surface);
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      gap: 16px;
+      flex-wrap: wrap;
     }
-    .btn.primary { background: #fafafa; color: #09090b; border-color: #fafafa; }
-    .section { padding: 36px 0; border-bottom: 1px solid var(--border); }
-    h2 { font-size: 22px; margin-bottom: 14px; letter-spacing: -0.015em; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 18px;
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -0.02em; }
+    .nav-links { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: var(--text); }
+
+    /* Hero matching Kanvaz clean editorial left-right layout */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 40px;
+      padding: 48px 0 44px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
     }
-    .card strong { display: block; font-size: 14px; margin-bottom: 6px; }
-    .card p { font-size: 13px; color: var(--muted); }
-    .flow {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px;
+    .kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
     }
-    .step-num { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.08em; margin-bottom: 4px; }
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px; background: #16161a; border: 1px solid var(--border); padding: 2px 6px; border-radius: 2px;
+    h1 {
+      font-size: clamp(30px, 4.5vw, 44px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 16px;
     }
-    .shot { width: 100%; border-radius: 4px; border: 1px solid var(--border); margin-top: 16px; }
-    footer { text-align: center; padding-top: 28px; color: var(--muted); font-size: 13px; }
-    footer a { color: var(--text); }
+    .wire { color: var(--accent); }
+    .lead { font-size: 15.5px; color: var(--muted); max-width: 480px; margin-bottom: 22px; }
+    .cta-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn-dl {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--text);
+      color: var(--bg);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 6px;
+    }
+    .btn-sec {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .fine { font-size: 12.5px; color: var(--muted); }
+    .fine a { color: var(--text); text-decoration: underline; }
+
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .step-row {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .step-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .step-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      width: 32px; height: 28px;
+      display: grid; place-items: center;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .step-title { font-size: 14px; font-weight: 600; }
+    .step-desc { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+    .section { padding: 38px 0; border-bottom: 1px solid var(--border); }
+    .section:last-of-type { border-bottom: none; }
+    h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .guide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .guide-card strong { display: block; font-size: 14px; margin-bottom: 5px; }
+    .guide-card p { font-size: 13px; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: var(--surface-2); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+    @media (max-width: 820px) {
+      .hero, .grid-2 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header class="hero">
-      <img class="logo" src="https://raw.githubusercontent.com/p4inz-code/beamdrop/main/build/icon.png" alt="BeamDrop Icon" />
-      <h1>BeamDrop</h1>
-      <p class="subtitle">Send up to 256 GB videos, folders, audio, and links between your PC and any phone browser over local Wi-Fi or USB tethering. No cloud. No cables. No phone app.</p>
-      <div class="cta-row">
-        <a class="btn primary" href="https://github.com/p4inz-code/beamdrop/releases/latest">Download Latest Release</a>
-        <a class="btn" href="https://github.com/p4inz-code/beamdrop">Source on GitHub</a>
+    <header class="topbar">
+      <div class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 18V6M5 9l3-3 3 3"/><path d="M16 6v12m-3-3 3 3 3-3" stroke="var(--accent)"/>
+        </svg>
+        <span>BeamDrop</span>
       </div>
+      <nav class="nav-links">
+        <a href="#workflow">How it works</a>
+        <a href="#safety">Safety &amp; Fallbacks</a>
+        <a href="#download">Downloads</a>
+        <a href="https://github.com/p4inz-code/beamdrop">GitHub</a>
+      </nav>
     </header>
 
-    <section class="section">
-      <h2>How It Works</h2>
-      <div class="flow">
-        <div class="card">
-          <div class="step-num">STEP 01</div>
-          <strong>Stage Files on PC</strong>
-          <p>Drop videos, photos, audio, or folders onto BeamDrop. They stay on your disk until a phone connects.</p>
+    <section class="hero">
+      <div>
+        <p class="kicker">local transfer / free / offline / GPL-3.0</p>
+        <h1>Your files,<br><span class="wire">beamed locally.</span></h1>
+        <p class="lead">Move up to 256 GB between Windows, macOS, Linux and any phone browser over your Wi-Fi or USB cable. No phone app, no cloud, no account.</p>
+        <div class="cta-row">
+          <a class="btn-dl" href="https://github.com/p4inz-code/beamdrop/releases/latest">Download BeamDrop</a>
+          <a class="btn-sec" href="#workflow">Read the guide &rarr;</a>
         </div>
-        <div class="card">
-          <div class="step-num">STEP 02</div>
-          <strong>Scan QR or Enter PIN</strong>
-          <p>Point your phone camera at the QR code. Safari or Chrome opens the local web app directly—zero install.</p>
-        </div>
-        <div class="card">
-          <div class="step-num">STEP 03</div>
-          <strong>Click Allow &amp; Stream</strong>
-          <p>Approve on PC (or flip on <b>Room Mode</b> for up to 128 devices) and stream or download at full LAN speed.</p>
-        </div>
+        <p class="fine">no cloud, no cables, no catch · <a href="#download">Which file should I download?</a></p>
       </div>
-      <video class="shot" controls autoplay muted loop playsinline poster="https://raw.githubusercontent.com/p4inz-code/beamdrop/main/docs/screenshots/desktop.png" src="beamdrop-promo.mp4" aria-label="BeamDrop v2.0.0 30-second promo video"></video>
-    </section>
 
-    <section class="section">
-      <h2>Why Engineers &amp; Creators Use It</h2>
-      <div class="grid-3">
-        <div class="card">
-          <strong>256 GB Parallel Chunk Engine</strong>
-          <p>Up to 32 concurrent upload streams with fingerprint resume and 1 MB disk streams keep RAM flat (~40–60 MB).</p>
+      <div class="diagram-box" id="workflow">
+        <div class="step-row">
+          <div class="step-num">01</div>
+          <div>
+            <div class="step-title">Stage files or folders on your PC</div>
+            <div class="step-desc">Drop files anywhere on BeamDrop, use Ctrl+Shift+B to quick-beam clipboard secrets, or connect a Two-Way Watch Folder.</div>
+          </div>
         </div>
-        <div class="card">
-          <strong>In-App Universal Viewer</strong>
-          <p>Scrub MP4/MOV/WebM with auto-attached <code>.srt</code>/<code>.vtt</code> subtitles, listen to FLAC/MP3, view photos, or read code logs.</p>
+        <div class="step-row">
+          <div class="step-num">02</div>
+          <div>
+            <div class="step-title">Scan once in Safari or Chrome</div>
+            <div class="step-desc">No phone app required. Stream 4K videos immediately with HTTP 206 seeking, .srt/.vtt subtitles, and 3-tier FFmpeg fallback.</div>
+          </div>
         </div>
-        <div class="card">
-          <strong>128-Device Room Mode &amp; Wi-Fi QR</strong>
-          <p>Broadcast files to an entire studio or classroom on one PIN, share a <b>Wi-Fi Join QR</b>, or enable <b>One-Time Share</b>.</p>
-        </div>
-        <div class="card">
-          <strong>USB Tethering &amp; Firewall Recovery</strong>
-          <p>Automatically ranks Android/iPhone USB tethering above Wi-Fi for Gigabit wired browser transfers, with 1-click <b>Fix Firewall</b>.</p>
-        </div>
-        <div class="card">
-          <strong>Auto-Beam Watch Folder &amp; .ZIP</strong>
-          <p>Point BeamDrop at a local watch folder or right-click <b>Send with BeamDrop</b> in Explorer, plus 1-tap mobile <b>Download All (.ZIP)</b>.</p>
-        </div>
-        <div class="card">
-          <strong>Private &amp; Verifiable</strong>
-          <p>Rotating 128-bit QR secret, monotonic PIN rate limiter, <code>User-Agent</code>-bound tokens, optional HTTPS, and SHA-256 releases.</p>
+        <div class="step-row">
+          <div class="step-num">03</div>
+          <div>
+            <div class="step-title">Share via Android Share Sheet or Drag-Out</div>
+            <div class="step-desc">Add the mobile page to your Android home screen to beam straight from Photos, or drag received files straight into desktop apps.</div>
+          </div>
         </div>
       </div>
     </section>
 
-    <footer>
-      Built by <a href="https://atharvapatil.tech">Atharva Patil</a> (<code>p4inz-code</code>) · Licensed under GNU GPL-3.0-or-later
-    </footer>
+    <section class="section" id="safety">
+      <h2>Safety, Privacy &amp; Zero-Dead-End Fallbacks</h2>
+      <div class="grid-2">
+        <div class="guide-card">
+          <strong>Privacy Eye &amp; Panic Lock</strong>
+          <p>Mask PIN, IP, QR, and clipboard secrets with one click (or auto-mask when leaving the window). Panic Lock disconnects every guest and rotates credentials immediately.</p>
+        </div>
+        <div class="guide-card">
+          <strong>WS &rarr; 3s Polling &amp; Adaptive Upload Retry</strong>
+          <p>If strict Wi-Fi drops WebSockets, mobile sync switches to 3-second polling automatically. Flaky uploads step down from 4x 8 MB chunks to 1x 2 MB with 1-tap retry.</p>
+        </div>
+        <div class="guide-card">
+          <strong>Executable Caution &amp; 60s Burn Secrets</strong>
+          <p>Scripts and executables carry a caution badge. Sensitive passwords or OTPs sent with Burn 60s erase themselves across PC and phone after 60 seconds.</p>
+        </div>
+        <div class="guide-card">
+          <strong>Pick Any Newer Update</strong>
+          <p>Step to the next version or jump straight to latest inside Software Update, with automatic SHA-256 verification and installer auto-repair.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <h2>Which file should I download?</h2>
+      <table>
+        <thead>
+          <tr><th>Your system</th><th>Download</th><th>You can ignore</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Windows</strong></td>
+            <td><code>BeamDrop.Setup.&lt;ver&gt;.exe</code> (recommended: custom setup window, auto-repairs older installs, Start Menu &amp; Explorer menu). Or <code>BeamDrop.&lt;ver&gt;.exe</code> portable / <code>BeamDrop-&lt;ver&gt;-win.zip</code> unpacked folder.</td>
+            <td><code>*.blockmap</code>, <code>latest.yml</code></td>
+          </tr>
+          <tr>
+            <td><strong>macOS</strong></td>
+            <td><code>BeamDrop-&lt;ver&gt;-arm64.dmg</code> for Apple Silicon Macs. Drag into Applications. First run: right-click &rarr; Open.</td>
+            <td><code>latest-mac.yml</code></td>
+          </tr>
+          <tr>
+            <td><strong>Linux</strong></td>
+            <td><code>BeamDrop-&lt;ver&gt;.AppImage</code> (<code>chmod +x</code> and run) or <code>beamdrop_&lt;ver&gt;_amd64.deb</code> for Ubuntu/Debian.</td>
+            <td><code>latest-linux.yml</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
   </div>
 </body>
 </html>
