@@ -49,3 +49,51 @@
 - [x] **Read-Only Room Mode, QR-Only Mode, `HttpOnly` Cookie Auth, Share Expiry, Ephemeral Session, Airgap & Streamer Modes**
 - [x] **`Ctrl+V` Screenshot Paste, Terminal CLI ASCII QR (`src/cli.js send`), Audio Playlist, Tap-to-Zoom & Folder Upload**
 - [x] **Accessibility (Roving Arrows + Screen-Reader Live Region), Low-Memory Mode, Linux Firewall Hints, `en/es/hi/ar` (`RTL`) i18n, & `winget`/`brew` Manifests**
+
+---
+
+## v3.1.0 (Shipped — Resilience, Fallbacks, Security & UI Polish)
+
+### Security Hardening (Priority Gate)
+- [x] **Thumbnail Endpoint Security (`/api/thumb/:id`)**: Enforce `requireAuth`, expiry/one-time checks, `lstat` symlink rejection + path confinement, `X-Content-Type-Options: nosniff`, bounded FFmpeg frame-extract timeout (`3s`) + stderr kill guard, and `~8 MB` LRU RAM cap
+- [x] **Single-POST Upload Hardening (`/api/upload/single`)**: Enforce `requireAuth`, `readOnlyRoom` block, byte-level `10 MB` stream abort cap, `sanitizeFilename()` + `resolveSafePath()`, and active-upload rate limiting
+- [x] **Defense-in-Depth Headers & CSRF/Origin Lock**: Strict `Content-Security-Policy`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `SameSite=Strict` + `HttpOnly` auth cookie, and `Origin`/`Host` validation
+- [x] **Subprocess & Protocol Injection Hardening**: `spawn`/`execFile` argument arrays only, safe HTTP URL checks (`isSafeHttpUrl`), and prototype-pollution guards in JSON/settings
+- [x] **PWA Service Worker (`sw.js`) Auth Boundary**: Strictly `network-only` for `/api/*` and `/ws`; `share_target` queues files in origin IndexedDB until PIN/QR auth completes
+- [x] **`startDrag` IPC & `?instant=1` Guards**: Validate dragged paths against active `saveDir`/transfer records (`lstat` non-symlink check); `?instant=1` executes strictly post-auth
+
+### Safety, Privacy & Shoulder-Surf Protection
+- [x] **Master Privacy Eye + Per-Field Reveal (`PIN`, `IP/URL`, `QR`, `Clipboard`)**: Toggle mask/unmask on sensitive info when screensharing or in public
+- [x] **Auto-Mask on Window Blur**: Optional automatic mask of PIN & QR when switching away from BeamDrop
+- [x] **Panic Session Lock (`Revoke & Rotate`)**: 1-click emergency disconnect + cryptographic PIN/QR secret rotation
+- [x] **Executable Upload Caution Metadata (`isRisky`)**: Non-blocking risk tagging on executable/script uploads
+- [x] **Sensitive Clipboard Auto-Burn (`Burn 60s`)**: Timed secret expiration synced across PC and phone
+
+### UI / UX Proper Attention (Desktop & Mobile)
+- [x] **Desktop SaaS Polish & Quiet Updater (`src/renderer/`)**: Network Doctor + Multi-IP Switcher pills, outbound `startDrag`, Speed Receipt cards, animated progress sheen, and quiet in-rail updater state
+- [x] **Mobile Gallery & Adaptive Upload UI (`src/mobile/`)**: `Live` / `Polling (3s)` status pill, lazy `/api/thumb/:id` previews, `Retry` upload recovery, accessible zoom viewport, and guest footer
+
+### Fallbacks & Resilience
+- [x] **WebSocket -> HTTP Polling Auto-Fallback**
+- [x] **FFmpeg 3-Tier Video Playback Engine** (`HW` -> `libx264` -> `copy` -> `502` VLC)
+- [x] **Adaptive Chunk Upload (`4x 8MB` -> `1x 2MB`) + `POST /api/upload/single` + 1-Tap Retry**
+- [x] **Sequential Port Fallback** (`port + 1 .. port + 9`)
+
+### Everyday Convenience & Hype
+- [x] **Global System Hotkey (`Ctrl+Shift+B`)**, **`?instant=1` QR Auto-Open**, **SHA-256 Duplicate Guard**, **Speed Receipt**, & **Guest Attribution Footer**
+
+---
+
+## v3.2.0 (Planned — Category-Defining Power Features)
+- [ ] **ADB USB Wired Turbo Mode**: 1-click `adb reverse tcp:5050 tcp:5050` for Airplane-Mode Gigabit wired Android transfers
+- [ ] **Reboot-Proof Persistent Upload Resume**: Sidecar `.meta.json` checkpoints next to `.part` files so multi-GB transfers resume even after PC restart
+- [ ] **True Portable Mode (`--portable`)**: Self-contained settings & logs next to executable for USB-stick / locked-down lab usage
+- [ ] **Wi-Fi QoS Speed Limiter**: `Unlimited` / `25 MB/s` / `10 MB/s` throttle slider to keep shared routers responsive
+- [ ] **Host "Push Now" Room Broadcast**: Push any file or link as a live banner to all connected Room Mode phones
+- [ ] **Client-Side WebCrypto SHA-256 Verification**: In-browser cryptographic integrity verification over plain LAN HTTP
+
+## v4.0.0 (Horizon — Ecosystem & Cross-Network)
+- [ ] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: Lightweight container for Unraid, Synology, TrueNAS & Raspberry Pi
+- [ ] **Optional Lite Mobile Receiver Companion**: Native iOS/Android receiver for pure offline phone-to-phone transfers with no PC
+- [ ] **Opt-In P2P Internet Tunnel (`WebRTC` / `TURN`)**: Cross-network transfers when off-LAN (disabled in `Airgap Mode`)
+- [ ] **Verified macOS & Linux Parity**: Real-hardware macOS Finder Quick Action & Linux `.desktop`/Wayland/firewall parity

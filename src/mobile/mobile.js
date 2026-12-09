@@ -19,8 +19,22 @@ let wakeLock = null;
 let toastTimer = null;
 let lastFilesSig = '';
 let lastClipSig = '';
+let pollingTimer = null;
+let wsDownTimer = null;
+let instantHandled = false;
 const selectedIds = new Set();
 const activeUploads = new Map();
+
+const urlParams = new URLSearchParams(location.search);
+const qrSecretParam = urlParams.get('q');
+const instantOpenParam = urlParams.get('instant') === '1';
+if (qrSecretParam || instantOpenParam) {
+  history.replaceState({}, '', '/');
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 
 document.documentElement.setAttribute('data-theme', currentTheme);
 
@@ -169,16 +183,50 @@ async function apiFetch(url, options = {}) {
   return res;
 }
 
+function setSyncPill(mode) {
+  const pill = $('sync-pill');
+  if (!pill) return;
+  if (mode === 'polling') {
+    pill.textContent = 'Polling (3s)';
+    pill.classList.add('polling');
+  } else {
+    pill.textContent = 'Live';
+    pill.classList.remove('polling');
+  }
+}
+
+function stopPollingFallback() {
+  clearTimeout(wsDownTimer);
+  clearInterval(pollingTimer);
+  pollingTimer = null;
+  setSyncPill('live');
+}
+
+function startPollingFallback() {
+  if (!isLoggedIn || pollingTimer) return;
+  setSyncPill('polling');
+  pollingTimer = setInterval(() => {
+    if (isLoggedIn && !document.hidden) loadInitialData(true);
+  }, 3000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && isLoggedIn && pollingTimer) {
+    loadInitialData(true);
+  }
+});
+
 function showApp() {
   isLoggedIn = true;
   $('auth-screen').classList.add('hidden');
   $('app-screen').classList.remove('hidden');
   connectWebSocket();
   loadInitialData();
+  drainPendingShares();
   clearInterval(syncTimer);
   syncTimer = setInterval(() => {
-    if (isLoggedIn) loadInitialData(true);
-  }, 5000);
+    if (isLoggedIn && !document.hidden && !pollingTimer) loadInitialData(true);
+  }, 8000);
 }
 
 function logout() {
@@ -187,6 +235,7 @@ function logout() {
   localStorage.removeItem('bd_token');
   clearTimeout(reconnectTimer);
   clearInterval(syncTimer);
+  stopPollingFallback();
   if (ws) ws.close();
   $('app-screen').classList.add('hidden');
   $('auth-screen').classList.remove('hidden');
@@ -244,6 +293,7 @@ function connectWebSocket() {
 
   ws.onopen = () => {
     reconnectDelay = 1000;
+    stopPollingFallback();
     setConnectionUi(true);
   };
 
@@ -252,6 +302,7 @@ function connectWebSocket() {
     if (msg.type === 'init') {
       renderFiles(msg.payload.files || []);
       renderClipboard(msg.payload.clipboard || []);
+      maybeTriggerInstantOpen(msg.payload.files || []);
     } else if (msg.type === 'files:updated') {
       renderFiles(msg.payload || []);
     } else if (msg.type === 'clipboard:updated') {
@@ -265,6 +316,12 @@ function connectWebSocket() {
   ws.onclose = () => {
     if (!isLoggedIn) return;
     setConnectionUi(false);
+    clearTimeout(wsDownTimer);
+    wsDownTimer = setTimeout(() => {
+      if (isLoggedIn && (!ws || ws.readyState !== WebSocket.OPEN)) {
+        startPollingFallback();
+      }
+    }, 4000);
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {
       reconnectDelay = Math.min(reconnectDelay * 1.5, 8000);
@@ -522,24 +579,31 @@ function renderFiles(files, force = false) {
     if (isImage) {
       const thumb = document.createElement('img');
       thumb.loading = 'lazy';
-      thumb.src = streamUrl;
+      thumb.src = file.size > 512 * 1024 ? `/api/thumb/${encodeURIComponent(file.id)}` : streamUrl;
       thumb.alt = file.name;
+      thumb.onerror = () => {
+        if (!thumb.dataset.fellback && thumb.src.includes('/api/thumb/')) {
+          thumb.dataset.fellback = '1';
+          thumb.src = streamUrl;
+        }
+      };
       banner.appendChild(thumb);
       banner.addEventListener('click', () => openImageModal(file));
     } else if (isVideo) {
-      if (!isNonNative) {
-        const vid = document.createElement('video');
-        vid.preload = 'metadata';
-        vid.muted = true;
-        vid.playsInline = true;
-        vid.src = `${streamUrl}#t=0.5`;
-        banner.appendChild(vid);
-      } else {
-        const holder = document.createElement('div');
-        holder.className = 'media-banner-placeholder';
-        holder.appendChild(createSvgIcon('video'));
-        banner.appendChild(holder);
-      }
+      const thumb = document.createElement('img');
+      thumb.loading = 'lazy';
+      thumb.src = `/api/thumb/${encodeURIComponent(file.id)}`;
+      thumb.alt = file.name;
+      thumb.onerror = () => {
+        thumb.remove();
+        if (!banner.querySelector('.media-banner-placeholder')) {
+          const holder = document.createElement('div');
+          holder.className = 'media-banner-placeholder';
+          holder.appendChild(createSvgIcon('video'));
+          banner.insertBefore(holder, banner.querySelector('.media-play-badge'));
+        }
+      };
+      banner.appendChild(thumb);
       const playBadge = document.createElement('div');
       playBadge.className = 'media-play-badge';
       const svgNS = 'http://www.w3.org/2000/svg';
@@ -894,7 +958,9 @@ async function startChunkedUpload(file) {
     }
 
     let cursor = 0;
-    const CONCURRENCY = Math.min(4, Math.max(1, pendingIndices.length));
+    let chunkErrorCount = 0;
+    let steppedDown = false;
+    let concurrency = Math.min(4, Math.max(1, pendingIndices.length));
 
     const worker = async () => {
       while (cursor < pendingIndices.length) {
@@ -904,6 +970,11 @@ async function startChunkedUpload(file) {
           await new Promise((r) => setTimeout(r, 300));
         }
         if (state.cancelled) return;
+        if (steppedDown && concurrency > 1) {
+          // Extra workers yield cleanly once stepped down to 1x safe mode
+          concurrency = 1;
+          return;
+        }
 
         const pos = cursor++;
         if (pos >= pendingIndices.length) return;
@@ -920,14 +991,37 @@ async function startChunkedUpload(file) {
               method: 'PUT',
               body: blob
             });
+            if ((chunkRes.status === 403 || chunkRes.status === 405) && file.size <= 10 * 1024 * 1024) {
+              const singleRes = await apiFetch('/api/upload/single', {
+                method: 'POST',
+                headers: {
+                  'x-filename': encodeURIComponent(file.name),
+                  'x-file-size': String(file.size)
+                },
+                body: file
+              });
+              if (!singleRes.ok) throw new Error('Single-POST fallback failed');
+              state.status = 'Done (Safe POST)';
+              state.percent = 100;
+              state.failed = false;
+              renderUploads();
+              showToast(`Sent ${file.name}`);
+              return;
+            }
             if (!chunkRes.ok) throw new Error('Part failed');
             break;
           } catch (err) {
             attempt += 1;
+            chunkErrorCount += 1;
+            if (chunkErrorCount >= 2 && !steppedDown) {
+              steppedDown = true;
+              state.status = 'Stepping down to 1x Safe Mode...';
+              renderUploads();
+            }
             if (attempt >= 4) throw err;
             state.status = `Retrying (${attempt}/3)...`;
             renderUploads();
-            await new Promise((r) => setTimeout(r, 600 * attempt));
+            await new Promise((r) => setTimeout(r, (steppedDown ? 1400 : 600) * attempt));
           }
         }
 
@@ -935,23 +1029,34 @@ async function startChunkedUpload(file) {
         const elapsed = Math.max(0.1, (Date.now() - startedAt) / 1000);
         state.speedBps = uploadedBytes / elapsed;
         state.percent = file.size === 0 ? 100 : Math.round((uploadedBytes / file.size) * 100);
-        state.status = `${state.percent}% · ${(state.speedBps / (1024 * 1024)).toFixed(1)} MB/s`;
+        state.status = `${state.percent}% · ${(state.speedBps / (1024 * 1024)).toFixed(1)} MB/s${steppedDown ? ' · 1x Safe' : ''}`;
         renderUploads();
       }
     };
 
     if (pendingIndices.length > 0) {
-      await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+      // If workers exited early on step-down, finish remaining chunks sequentially
+      if (cursor < pendingIndices.length && !state.cancelled) {
+        steppedDown = false;
+        await worker();
+      }
     }
-    if (state.cancelled) return;
+    if (state.cancelled || state.percent === 100 && state.status.startsWith('Done')) return;
 
     const compRes = await apiFetch(`/api/upload/complete/${state.uploadId}`, { method: 'POST' });
-    if (!compRes.ok) throw new Error('Could not finish upload');
-    state.status = 'Done';
+    const compData = await compRes.json().catch(() => ({}));
+    if (!compRes.ok) throw new Error(compData.error || 'Could not finish upload');
+    state.status = compData.skipped ? 'Skipped (Identical SHA-256)' : 'Done';
     state.percent = 100;
+    state.failed = false;
     renderUploads();
-    showToast(`Sent ${file.name}`);
+    showToast(compData.skipped ? `${file.name} already exists (SHA-256 match)` : `Sent ${file.name}`);
+    if (file.size >= 500 * 1024 * 1024 && !compData.skipped) {
+      showSpeedReceipt(file.size, state.speedBps || 0);
+    }
   } catch (err) {
+    state.failed = true;
     state.status = `Error: ${err.message}`;
     renderUploads();
   } finally {
@@ -1010,13 +1115,25 @@ function renderUploads() {
       const actions = document.createElement('div');
       actions.className = 'row-actions';
 
-      const pauseBtn = document.createElement('button');
-      pauseBtn.className = 'btn btn-sm';
-      pauseBtn.textContent = u.paused ? 'Resume' : 'Pause';
-      pauseBtn.addEventListener('click', () => {
-        u.paused = !u.paused;
-        renderUploads();
-      });
+      if (u.failed) {
+        const retryBtn = document.createElement('button');
+        retryBtn.className = 'btn btn-sm btn-primary';
+        retryBtn.textContent = 'Retry';
+        retryBtn.addEventListener('click', () => {
+          activeUploads.delete(u.localId);
+          uploadSingleFile(u.file);
+        });
+        actions.appendChild(retryBtn);
+      } else {
+        const pauseBtn = document.createElement('button');
+        pauseBtn.className = 'btn btn-sm';
+        pauseBtn.textContent = u.paused ? 'Resume' : 'Pause';
+        pauseBtn.addEventListener('click', () => {
+          u.paused = !u.paused;
+          renderUploads();
+        });
+        actions.appendChild(pauseBtn);
+      }
 
       const cancelBtn = document.createElement('button');
       cancelBtn.className = 'btn btn-sm';
@@ -1031,7 +1148,6 @@ function renderUploads() {
         releaseWakeLockIfIdle();
       });
 
-      actions.appendChild(pauseBtn);
       actions.appendChild(cancelBtn);
       card.appendChild(actions);
     }
@@ -1054,14 +1170,28 @@ function renderClipboard(entries) {
     const text = document.createElement('div');
     text.className = 'row-title';
     text.style.whiteSpace = 'pre-wrap';
-    text.textContent = entry.text;
+    let revealed = !entry.expiresAt;
+    const syncText = () => {
+      text.textContent = revealed ? entry.text : '•••••••••••• (Protected)';
+    };
+    syncText();
 
     const sub = document.createElement('div');
     sub.className = 'row-sub';
-    sub.textContent = `From ${entry.from}`;
+    sub.textContent = `From ${entry.from}${entry.expiresAt ? ' · Burn 60s' : ''}`;
 
     const actions = document.createElement('div');
     actions.className = 'row-actions';
+
+    const eyeBtn = document.createElement('button');
+    eyeBtn.className = 'btn btn-sm';
+    eyeBtn.textContent = revealed ? 'Hide' : 'Reveal';
+    eyeBtn.addEventListener('click', () => {
+      revealed = !revealed;
+      eyeBtn.textContent = revealed ? 'Hide' : 'Reveal';
+      syncText();
+    });
+    actions.appendChild(eyeBtn);
 
     if (isSafeHttpUrl(entry.text)) {
       const openLink = document.createElement('a');
@@ -1092,13 +1222,14 @@ function renderClipboard(entries) {
 const sendMobileClip = async () => {
   const text = $('clip-input').value.trim();
   if (!text) return;
+  const burnAfterSec = $('chk-mob-burn')?.checked ? 60 : 0;
   await apiFetch('/api/clipboard', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text })
+    body: JSON.stringify({ text, burnAfterSec })
   });
   $('clip-input').value = '';
-  showToast('Sent to PC');
+  showToast(burnAfterSec ? 'Sent to PC (burns in 60s)' : 'Sent to PC');
 };
 $('btn-send-clip').addEventListener('click', sendMobileClip);
 $('clip-input').addEventListener('keydown', (e) => {
@@ -1125,10 +1256,82 @@ if (isEmbeddedWebView()) {
 }
 $('btn-dismiss-wv').addEventListener('click', () => $('webview-banner').classList.add('hidden'));
 
-const urlParams = new URLSearchParams(location.search);
-const qrSecretParam = urlParams.get('q');
-if (qrSecretParam) {
-  history.replaceState({}, '', '/');
+function maybeTriggerInstantOpen(files) {
+  if (!instantOpenParam || instantHandled || !Array.isArray(files) || files.length !== 1) return;
+  instantHandled = true;
+  const file = files[0];
+  if (file.isDirectory) return;
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (['mp4', 'mov', 'm4v', 'webm', 'mkv', 'avi', 'flv', 'wmv', 'ts', '3gp'].includes(ext)) {
+    const isNonNative = ['mkv', 'avi', 'flv', 'wmv', 'ts', '3gp'].includes(ext);
+    openVideoModal(file, isNonNative && ffmpegAvailable);
+  } else if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext)) {
+    openImageModal(file);
+  } else if (['mp3', 'wav', 'flac', 'aac', 'm4a', 'ogg', 'opus'].includes(ext)) {
+    openAudioModal(file);
+  } else if (['txt', 'md', 'json', 'js', 'ts', 'py', 'html', 'css', 'log', 'csv', 'xml', 'yaml', 'yml'].includes(ext)) {
+    openTextModal(file);
+  }
+}
+
+function showSpeedReceipt(bytes, bps) {
+  const el = $('mobile-speed-receipt');
+  if (!el) return;
+  const mbps = (bps / (1024 * 1024)).toFixed(1);
+  const text = `Beamed ${formatBytes(bytes)} at ${mbps} MB/s · 0 bytes to cloud`;
+  el.textContent = '';
+  const span = document.createElement('span');
+  span.textContent = text;
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'btn btn-sm';
+  copyBtn.textContent = 'Copy';
+  copyBtn.addEventListener('click', () => {
+    copyTextFallback(text);
+    showToast('Speed receipt copied');
+  });
+  el.appendChild(span);
+  el.appendChild(copyBtn);
+  el.classList.remove('hidden');
+}
+
+async function drainPendingShares() {
+  if (!('indexedDB' in window)) return;
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('beamdrop-share-queue', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('pendingShares')) {
+          req.result.createObjectStore('pendingShares', { autoIncrement: true });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const records = await new Promise((resolve) => {
+      const tx = db.transaction('pendingShares', 'readwrite');
+      const store = tx.objectStore('pendingShares');
+      const getAll = store.getAll();
+      getAll.onsuccess = () => {
+        store.clear();
+        resolve(getAll.result || []);
+      };
+      getAll.onerror = () => resolve([]);
+    });
+    for (const rec of records) {
+      if (rec.files && rec.files.length > 0) {
+        uploadFiles(rec.files);
+      }
+      if (rec.text) {
+        await apiFetch('/api/clipboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: rec.text })
+        }).catch(() => {});
+      }
+    }
+  } catch {
+    // ignore missing share queue
+  }
 }
 
 const fallbackConnect = () => {

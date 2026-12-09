@@ -223,12 +223,29 @@ function renderState(state) {
     $('qr-large-img').src = state.qrDataUrl;
   }
 
+let pinMasked = false;
+let qrMasked = false;
+
+function applyMaskUi() {
+  const pinEl = $('pin-code');
+  const pinBtn = $('btn-pin-eye');
+  if (pinEl && currentState) {
+    pinEl.textContent = currentState.disablePin ? 'QR Only' : (pinMasked ? '••••' : currentState.pin);
+  }
+  if (pinBtn) pinBtn.setAttribute('aria-pressed', String(pinMasked));
+
+  const qrImg = $('qr-img');
+  const qrBtn = $('btn-qr-eye');
+  if (qrImg) qrImg.classList.toggle('qr-blurred', qrMasked);
+  if (qrBtn) qrBtn.setAttribute('aria-pressed', String(qrMasked));
+}
+
   const displayUrl = hideIp
     ? String(state.url || '').replace(/\/\/[^:/]+/, '//•••.•••.•••.•••')
     : state.url;
   $('server-url').textContent = displayUrl;
   $('qr-large-url').textContent = displayUrl;
-  $('pin-code').textContent = state.disablePin ? 'QR Only' : state.pin;
+  applyMaskUi();
   $('chk-approval').checked = state.requireApproval;
   $('chk-room-mode').checked = Boolean(state.roomMode);
   if ($('chk-read-only-room')) $('chk-read-only-room').checked = Boolean(state.readOnlyRoom);
@@ -298,7 +315,11 @@ let networkBannerDismissed = false;
 function renderNetworkBanner(state) {
   const banner = $('network-alert-banner');
   if (!banner) return;
-  if (state.lanReachable || networkBannerDismissed) {
+  const altIface = Array.isArray(state.interfaces)
+    ? state.interfaces.find((i) => i.address !== state.selectedAddress && i.score > 0)
+    : null;
+  const vpnWarn = Boolean(state.vpnDetected);
+  if ((state.lanReachable && !vpnWarn) || networkBannerDismissed) {
     banner.classList.add('hidden');
     banner.textContent = '';
     return;
@@ -307,12 +328,25 @@ function renderNetworkBanner(state) {
   banner.textContent = '';
 
   const msg = document.createElement('span');
-  msg.textContent = state.platform === 'win32'
-    ? `Local Wi-Fi port ${state.port} looks blocked. Phones may not connect until Firewall or Hotspot is enabled.`
-    : `Local Wi-Fi port ${state.port} looks unreachable. Allow port ${state.port} in your firewall or switch adapters in Connect.`;
+  if (!state.lanReachable) {
+    msg.textContent = state.platform === 'win32'
+      ? `Local Wi-Fi port ${state.port} looks blocked. Phones may not connect until Firewall or Hotspot is enabled.`
+      : `Local Wi-Fi port ${state.port} looks unreachable. Allow port ${state.port} in your firewall or switch adapters.`;
+  } else {
+    const vpnLabel = (state.vpnNames && state.vpnNames[0]) || 'VPN';
+    msg.textContent = `VPN adapter (${vpnLabel}) detected. Switch to local Wi-Fi/USB IP if phones time out.`;
+  }
 
   const actions = document.createElement('div');
   actions.className = 'btn-row';
+
+  if (altIface) {
+    const swBtn = document.createElement('button');
+    swBtn.className = 'btn btn-primary btn-sm';
+    swBtn.textContent = `Switch to ${altIface.isUsbTether ? 'USB' : altIface.name}`;
+    swBtn.addEventListener('click', () => window.beamdrop.selectInterface(altIface.address));
+    actions.appendChild(swBtn);
+  }
 
   if (state.platform === 'win32') {
     const fwBtn = document.createElement('button');
@@ -562,10 +596,24 @@ function renderFiles(files, force = false) {
       body.appendChild(actions);
       card.appendChild(thumbBox);
       card.appendChild(body);
+      if (!file.isDirectory && file.filePath && window.beamdrop.dragOutFile) {
+        card.draggable = true;
+        card.addEventListener('dragstart', (ev) => {
+          ev.preventDefault();
+          window.beamdrop.dragOutFile(file.filePath);
+        });
+      }
       container.appendChild(card);
     } else {
       const row = document.createElement('div');
       row.className = 'item-row';
+      if (!file.isDirectory && file.filePath && window.beamdrop.dragOutFile) {
+        row.draggable = true;
+        row.addEventListener('dragstart', (ev) => {
+          ev.preventDefault();
+          window.beamdrop.dragOutFile(file.filePath);
+        });
+      }
       row.appendChild(chk);
       row.appendChild(createSvgIcon(kind));
 
@@ -771,15 +819,28 @@ function renderClipboard(entries) {
     meta.className = 'item-meta';
     const textEl = document.createElement('div');
     textEl.className = 'item-name';
-    textEl.textContent = entry.text;
+    let revealed = !entry.expiresAt;
+    const syncClipText = () => {
+      textEl.textContent = revealed ? entry.text : '•••••••••••• (Protected secret)';
+    };
+    syncClipText();
     const subEl = document.createElement('div');
     subEl.className = 'item-sub';
-    subEl.textContent = `From ${entry.from} · ${new Date(entry.timestamp).toLocaleTimeString()}`;
+    subEl.textContent = `From ${entry.from} · ${new Date(entry.timestamp).toLocaleTimeString()}${entry.expiresAt ? ' · Burn 60s' : ''}`;
     meta.appendChild(textEl);
     meta.appendChild(subEl);
 
     const btns = document.createElement('div');
     btns.className = 'btn-row';
+    const eyeBtn = document.createElement('button');
+    eyeBtn.className = 'btn btn-sm';
+    eyeBtn.textContent = revealed ? 'Hide' : 'Reveal';
+    eyeBtn.addEventListener('click', () => {
+      revealed = !revealed;
+      eyeBtn.textContent = revealed ? 'Hide' : 'Reveal';
+      syncClipText();
+    });
+    btns.appendChild(eyeBtn);
     if (isSafeHttpUrl(entry.text)) {
       const openLink = document.createElement('a');
       openLink.className = 'btn btn-sm';
@@ -942,6 +1003,25 @@ $('btn-regen-pin').addEventListener('click', () => {
   window.beamdrop.regeneratePin();
   showToast('New PIN generated');
 });
+$('btn-pin-eye')?.addEventListener('click', () => {
+  pinMasked = !pinMasked;
+  applyMaskUi();
+});
+$('btn-qr-eye')?.addEventListener('click', () => {
+  qrMasked = !qrMasked;
+  applyMaskUi();
+});
+$('btn-panic-lock')?.addEventListener('click', async () => {
+  if (window.beamdrop.panicLock) {
+    await window.beamdrop.panicLock();
+    showToast('Panic Lock: All guests disconnected, PIN & QR rotated');
+  }
+});
+window.beamdrop.onWindowBlur?.(() => {
+  pinMasked = true;
+  qrMasked = true;
+  applyMaskUi();
+});
 $('chk-approval').addEventListener('change', (e) => window.beamdrop.setRequireApproval(e.target.checked));
 $('chk-room-mode').addEventListener('change', (e) => window.beamdrop.setRoomMode(e.target.checked));
 $('chk-one-time').addEventListener('change', (e) => window.beamdrop.setOneTimeShare(e.target.checked));
@@ -982,9 +1062,10 @@ $('btn-paste-send').addEventListener('click', async () => {
 const sendClipboardText = async () => {
   const val = $('clip-input').value.trim();
   if (!val) return;
-  await window.beamdrop.sendClipboard(val);
+  const burnAfterSec = $('chk-burn-clip')?.checked ? 60 : 0;
+  await window.beamdrop.sendClipboard(val, burnAfterSec);
   $('clip-input').value = '';
-  showToast('Sent');
+  showToast(burnAfterSec ? 'Sent (auto-burns in 60s)' : 'Sent');
 };
 $('btn-send-clip').addEventListener('click', sendClipboardText);
 $('clip-input').addEventListener('keydown', (e) => {
@@ -1134,6 +1215,10 @@ $('btn-open-settings').addEventListener('click', () => {
     $('set-clear-quit').checked = Boolean(s.clearOnQuit);
     $('set-context-menu').checked = Boolean(s.contextMenu);
     if ($('set-watch-sync')) $('set-watch-sync').checked = Boolean(s.watchSyncMode);
+    if ($('set-duplicate-policy')) $('set-duplicate-policy').value = s.duplicatePolicy || 'rename';
+    if ($('set-instant-open')) $('set-instant-open').checked = Boolean(s.instantOpen);
+    if ($('set-global-hotkey')) $('set-global-hotkey').checked = s.globalHotkey !== false;
+    if ($('set-auto-mask')) $('set-auto-mask').checked = Boolean(s.autoMaskOnBlur);
     $('set-minimize-tray').checked = s.minimizeToTray !== false;
     $('set-notify-complete').checked = s.notifyOnComplete !== false;
     $('row-context-menu').classList.toggle('hidden', currentState.platform !== 'win32');
@@ -1208,6 +1293,10 @@ $('btn-save-settings').addEventListener('click', async () => {
     clearOnQuit: $('set-clear-quit').checked,
     contextMenu: $('set-context-menu').checked,
     watchSyncMode: Boolean($('set-watch-sync')?.checked),
+    duplicatePolicy: $('set-duplicate-policy')?.value || 'rename',
+    instantOpen: Boolean($('set-instant-open')?.checked),
+    globalHotkey: Boolean($('set-global-hotkey')?.checked),
+    autoMaskOnBlur: Boolean($('set-auto-mask')?.checked),
     minimizeToTray: $('set-minimize-tray').checked,
     notifyOnComplete: $('set-notify-complete').checked
   });
@@ -1418,9 +1507,12 @@ window.beamdrop.onUpdaterStatus((st) => {
     $('btn-updater-now').classList.remove('hidden');
     $('btn-updater-quit').classList.remove('hidden');
     if (st.sha256Verified) $('updater-verify-pill').classList.remove('hidden');
+    $('updater-dot')?.classList.remove('hidden');
+    $('updater-rail-label').textContent = 'Ready · Apply on Quit';
+    $('btn-open-updater')?.classList.add('update-ready');
     $('updater-status-text').textContent = st.sha256Verified
-      ? 'Download complete and SHA-256 verified. Ready to install.'
-      : 'Download complete. Ready to install.';
+      ? 'Download complete and SHA-256 verified. Staged quietly for quit.'
+      : 'Download complete. Staged quietly for quit.';
   } else if (st.state === 'cancelled') {
     $('btn-updater-cancel').classList.add('hidden');
     $('btn-updater-download').classList.remove('hidden');
@@ -1502,11 +1594,42 @@ function scheduleRenderTransfers() {
   }, 120);
 }
 
+function showDesktopSpeedReceipt(t) {
+  const el = $('desktop-speed-receipt');
+  if (!el) return;
+  const mbps = t.speedBps ? `${(t.speedBps / (1024 * 1024)).toFixed(1)} MB/s` : 'LAN speed';
+  const text = `Beamed ${formatBytes(t.totalSize)} at ${mbps} · 0 bytes touched the cloud`;
+  el.textContent = '';
+  const span = document.createElement('span');
+  span.textContent = text;
+  const actions = document.createElement('div');
+  actions.className = 'btn-row';
+  const copyBtn = document.createElement('button');
+  copyBtn.className = 'btn btn-primary btn-sm';
+  copyBtn.textContent = 'Copy Flex Stats';
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard?.writeText(text);
+    showToast('Speed receipt copied');
+  });
+  const hideBtn = document.createElement('button');
+  hideBtn.className = 'btn btn-sm';
+  hideBtn.textContent = 'Dismiss';
+  hideBtn.addEventListener('click', () => el.classList.add('hidden'));
+  actions.appendChild(copyBtn);
+  actions.appendChild(hideBtn);
+  el.appendChild(span);
+  el.appendChild(actions);
+  el.classList.remove('hidden');
+}
+
 window.beamdrop.onTransferUpdate((t) => {
   transfers.set(t.id, { ...t, _updatedAt: Date.now() });
   if (transfers.size > 100) {
     const oldest = transfers.keys().next().value;
     if (oldest) transfers.delete(oldest);
+  }
+  if (t.status === 'completed' && t.totalSize >= 500 * 1024 * 1024) {
+    showDesktopSpeedReceipt(t);
   }
   if (t.status !== 'active') {
     clearTimeout(transferRenderTimer);

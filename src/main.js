@@ -12,13 +12,15 @@ const {
   nativeImage,
   powerSaveBlocker,
   clipboard,
-  Notification
+  Notification,
+  globalShortcut
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const { installBeamDrop } = require('./installer/engine');
 const { BeamDropServer } = require('./server');
+const { resolveSafePath } = require('./security');
 const {
   getNetworkInterfaces,
   probeLanReachability,
@@ -158,7 +160,7 @@ async function buildAppState() {
   const proto = settings.useHttps ? 'https' : 'http';
   const url = `${proto}://${activeAddr}:${server.port}`;
   const mdnsUrl = settings.enableMdns ? `${proto}://beamdrop.local:${server.port}` : null;
-  const qrUrl = `${url}/?q=${encodeURIComponent(server.qrSecret)}`;
+  const qrUrl = `${url}/?q=${encodeURIComponent(server.qrSecret)}${settings.instantOpen ? '&instant=1' : ''}`;
   if (qrUrl !== cachedQrUrl) {
     cachedQrUrl = qrUrl;
     cachedQrDataUrl = await server.getQrDataUrl(qrUrl);
@@ -186,6 +188,7 @@ async function buildAppState() {
     },
     vpnDetected: net.vpnDetected,
     vpnNames: net.vpnNames,
+    interfaces: net.interfaces,
     ffmpegAvailable: server.ffmpegAvailable,
     ffmpegHwEncoder: server.ffmpegHwEncoder,
     linuxFirewallCmd: getLinuxFirewallCommand(server.port),
@@ -245,6 +248,11 @@ async function createWindow() {
     }, 400);
   };
   mainWindow.on('resize', saveBounds);
+  mainWindow.on('blur', () => {
+    if (settingsStore?.get().autoMaskOnBlur) {
+      sendToRenderer('event:window-blur', true);
+    }
+  });
   mainWindow.on('move', saveBounds);
 
   mainWindow.webContents.on('will-navigate', (e, url) => {
@@ -317,7 +325,10 @@ async function startServerFromSettings() {
     shareExpiryMinutes: settings.shareExpiryMinutes,
     watchDir: settings.watchDir,
     watchSyncMode: settings.watchSyncMode,
-    oneTimeShare: settings.oneTimeShare
+    oneTimeShare: settings.oneTimeShare,
+    duplicatePolicy: settings.duplicatePolicy,
+    instantOpen: settings.instantOpen,
+    lowMemoryMode: settings.lowMemoryMode
   });
 
   server.on('files:changed', (files) => sendToRenderer('event:files', files));
@@ -359,6 +370,47 @@ async function startServerFromSettings() {
     });
   } else {
     mdns.stop();
+  }
+}
+
+function syncGlobalHotkey(enabled) {
+  try {
+    globalShortcut.unregister('CommandOrControl+Shift+B');
+    if (!enabled) return;
+    globalShortcut.register('CommandOrControl+Shift+B', async () => {
+      if (!server) return;
+      try {
+        const img = clipboard.readImage();
+        if (!img.isEmpty()) {
+          const png = img.toPNG();
+          const outName = `BeamDrop-Clip-${Date.now()}.png`;
+          const outPath = resolveSafePath(server.saveDir, outName);
+          await fs.promises.mkdir(server.saveDir, { recursive: true });
+          await fs.promises.writeFile(outPath, png);
+          await server.addSharedPaths([outPath], 'pc');
+          if (Notification.isSupported()) {
+            new Notification({ title: 'BeamDrop Quick Beam', body: `Shared screenshot ${outName}` }).show();
+          }
+          return;
+        }
+        const text = clipboard.readText().trim();
+        if (text) {
+          server.addClipboardEntry(text, 'PC Hotkey');
+          if (Notification.isSupported()) {
+            new Notification({ title: 'BeamDrop Quick Beam', body: 'Beamed clipboard text to connected devices' }).show();
+          }
+          return;
+        }
+        if (mainWindow) {
+          if (!mainWindow.isVisible()) mainWindow.show();
+          mainWindow.focus();
+        }
+      } catch (err) {
+        logger?.warn('Hotkey', `Ctrl+Shift+B error: ${err.message}`);
+      }
+    });
+  } catch {
+    // ignore hotkey registration conflict on host OS
   }
 }
 
@@ -459,8 +511,14 @@ function registerIpc() {
       setWindowsContextMenu(next.contextMenu);
     }
     server.ffmpegRemux = next.ffmpegRemux;
+    server.duplicatePolicy = next.duplicatePolicy;
+    server.instantOpen = next.instantOpen;
+    server.lowMemoryMode = next.lowMemoryMode;
     server.setShareExpiryMinutes(next.shareExpiryMinutes);
     server.setWatchSync(next.watchDir, next.watchSyncMode);
+    if (prev.globalHotkey !== next.globalHotkey) {
+      syncGlobalHotkey(next.globalHotkey);
+    }
 
     const needsRestart = prev.port !== next.port || prev.useHttps !== next.useHttps;
     if (needsRestart) {
@@ -493,6 +551,10 @@ function registerIpc() {
     server.setRoomMode(next.roomMode);
     server.setOneTimeShare(next.oneTimeShare);
     server.ffmpegRemux = next.ffmpegRemux;
+    server.duplicatePolicy = next.duplicatePolicy;
+    server.instantOpen = next.instantOpen;
+    server.lowMemoryMode = next.lowMemoryMode;
+    syncGlobalHotkey(next.globalHotkey);
     stopWatchFolder();
     setWindowsContextMenu(false);
     const state = await buildAppState();
@@ -508,6 +570,30 @@ function registerIpc() {
   ipcMain.handle('app:clear-shared', () => {
     server.clearSharedItems();
     return true;
+  });
+
+  ipcMain.on('app:drag-out', (event, rawPath) => {
+    if (typeof rawPath !== 'string' || !rawPath.trim() || !server) return;
+    try {
+      const target = path.resolve(rawPath);
+      const inSaveDir = (() => {
+        try {
+          resolveSafePath(server.saveDir, path.relative(server.saveDir, target));
+          return target !== path.resolve(server.saveDir);
+        } catch {
+          return false;
+        }
+      })();
+      const isShared = server.sharedByPath?.has(target);
+      if (!inSaveDir && !isShared) return;
+      const st = fs.lstatSync(target);
+      if (st.isSymbolicLink() || !st.isFile()) return;
+      const iconPath = path.join(__dirname, '..', 'build', 'icon.png');
+      const icon = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 }) : nativeImage.createEmpty();
+      event.sender.startDrag({ file: target, icon });
+    } catch {
+      // ignore invalid drag-out
+    }
   });
 
   ipcMain.handle('app:pick-watch-dir', async () => {
@@ -558,6 +644,14 @@ function registerIpc() {
   ipcMain.handle('app:revoke-sessions', () => {
     server.revokeAllSessions();
     return true;
+  });
+
+  ipcMain.handle('app:panic-lock', async () => {
+    cachedQrUrl = '';
+    server?.panicLock();
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
   });
 
   ipcMain.handle('app:revoke-session', (_e, sessionId) => server.revokeSessionById(sessionId));
@@ -631,9 +725,11 @@ function registerIpc() {
     return server.getPublicFileList();
   });
   ipcMain.handle('app:remove-shared', (_e, id) => server.removeSharedItem(id));
-  ipcMain.handle('app:send-clipboard', (_e, text) => {
+  ipcMain.handle('app:send-clipboard', (_e, payload) => {
     const sender = settingsStore?.get().deviceName || 'PC';
-    return server.addClipboardEntry(text, sender);
+    const text = typeof payload === 'string' ? payload : payload?.text;
+    const burn = typeof payload === 'object' && payload ? Number(payload.burnAfterSec) || 0 : 0;
+    return server.addClipboardEntry(text, sender, burn);
   });
 
   ipcMain.handle('app:paste-image', async () => {
@@ -845,6 +941,7 @@ app.whenReady().then(async () => {
     await server.addSharedPaths(initialPaths, 'pc').catch(() => {});
   }
   registerIpc();
+  syncGlobalHotkey(settingsStore.get().globalHotkey);
   createTray();
   await createWindow();
 
@@ -880,6 +977,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', async () => {
   isQuitting = true;
+  try { globalShortcut.unregisterAll(); } catch {}
   stopWatchFolder();
   if (adapterWatchTimer) clearInterval(adapterWatchTimer);
   mdns?.stop();

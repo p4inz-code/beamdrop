@@ -1020,3 +1020,109 @@ test('Red/Blue Team Security Suite: CSRF, WS origin, UA-omission bypass, preview
   }
   assert.equal(hugeRejected, true);
 });
+
+test('v3.1.0: Sequential port fallback, /api/thumb, /api/upload/single DoS & duplicate skip, PWA sw.js', async (t) => {
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-v31-'));
+  t.after(() => fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {}));
+
+  // 1. Sequential port fallback (port N occupied -> binds N+1)
+  const blocker = new BeamDropServer({
+    port: 0,
+    host: '127.0.0.1',
+    saveDir: path.join(tmpRoot, 'save0'),
+    pin: '1111',
+    requireApproval: false
+  });
+  const occupiedPort = await blocker.start();
+  t.after(() => blocker.stop());
+
+  const srv = new BeamDropServer({
+    port: occupiedPort,
+    host: '127.0.0.1',
+    saveDir: path.join(tmpRoot, 'save1'),
+    pin: '2222',
+    requireApproval: false,
+    duplicatePolicy: 'skip'
+  });
+  await srv.init();
+  const actualPort = await srv.start();
+  t.after(() => srv.stop());
+  assert.equal(actualPort, occupiedPort + 1, 'Expected sequential port fallback to occupiedPort + 1');
+
+  const base = `http://127.0.0.1:${actualPort}`;
+
+  // 2. PWA /manifest.json (share_target) + /sw.js served cleanly
+  const manifestRes = await fetch(`${base}/manifest.json`);
+  assert.equal(manifestRes.status, 200);
+  const manifestJson = await manifestRes.json();
+  assert.equal(manifestJson.share_target?.action, '/share-target');
+
+  const swRes = await fetch(`${base}/sw.js`);
+  assert.equal(swRes.status, 200);
+  const swText = await swRes.text();
+  assert.ok(swText.includes('/share-target'));
+
+  // 3. Unauthenticated /api/thumb & /api/upload/single blocked (401)
+  const unauthThumb = await fetch(`${base}/api/thumb/nonexistent`);
+  assert.equal(unauthThumb.status, 401);
+  const unauthSingle = await fetch(`${base}/api/upload/single`, { method: 'POST', body: 'hi' });
+  assert.equal(unauthSingle.status, 401);
+
+  // Pair to get Bearer token
+  const pair = await (await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: '2222' })
+  })).json();
+  const headers = { Authorization: `Bearer ${pair.token}` };
+
+  // 4. Single-POST upload + SHA-256 duplicate skip + Read-Only Room block + >10MB DoS rejection
+  const payload = Buffer.from('hello-beamdrop-v31-single-post');
+  const up1 = await fetch(`${base}/api/upload/single`, {
+    method: 'POST',
+    headers: { ...headers, 'x-filename': '../../evil/single.txt', 'x-file-size': String(payload.length) },
+    body: payload
+  });
+  assert.equal(up1.status, 200);
+  const up1Json = await up1.json();
+  assert.equal(up1Json.completed, true);
+  assert.ok(fs.existsSync(path.join(tmpRoot, 'save1', 'single.txt')));
+
+  // Same file again with duplicatePolicy: 'skip' -> skipped: true
+  const up2 = await fetch(`${base}/api/upload/single`, {
+    method: 'POST',
+    headers: { ...headers, 'x-filename': 'single.txt', 'x-file-size': String(payload.length) },
+    body: payload
+  });
+  const up2Json = await up2.json();
+  assert.equal(up2Json.skipped, true);
+  assert.equal(up2Json.reason, 'identical_sha256');
+
+  // >10MB single-POST rejected with 413
+  const bigRes = await fetch(`${base}/api/upload/single`, {
+    method: 'POST',
+    headers: { ...headers, 'x-filename': 'huge.bin', 'x-file-size': String(11 * 1024 * 1024) },
+    body: 'tiny'
+  });
+  assert.equal(bigRes.status, 413);
+
+  // Read-Only Room blocks single-POST
+  srv.setReadOnlyRoom(true);
+  const roRes = await fetch(`${base}/api/upload/single`, {
+    method: 'POST',
+    headers: { ...headers, 'x-filename': 'blocked.txt' },
+    body: 'blocked'
+  });
+  assert.equal(roRes.status, 403);
+  srv.setReadOnlyRoom(false);
+
+  // 5. /api/thumb/:id serves small PNG with nosniff header
+  const pngPath = path.join(tmpRoot, 'tiny.png');
+  const miniPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  await fsp.writeFile(pngPath, miniPng);
+  const [sharedImg] = await srv.addSharedPaths([pngPath], 'pc');
+  const thumbRes = await fetch(`${base}/api/thumb/${sharedImg.id}`, { headers });
+  assert.equal(thumbRes.status, 200);
+  assert.equal(thumbRes.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(thumbRes.headers.get('content-type'), 'image/png');
+});

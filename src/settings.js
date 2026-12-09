@@ -34,12 +34,22 @@ const DEFAULT_SETTINGS = {
   streamerMode: false,
   watchSyncMode: false,
   lowMemoryMode: false,
+  duplicatePolicy: 'rename',
+  instantOpen: false,
+  globalHotkey: true,
+  autoMaskOnBlur: false,
+  burnClipboardSeconds: 0,
   locale: 'en',
   windowBounds: { width: 1240, height: 820 }
 };
 
 function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) {
-  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const r = {};
+  for (const [k, v] of Object.entries(src)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    r[k] = v;
+  }
   const portNum = Number(r.port);
   const port = Number.isInteger(portNum) && portNum >= 1024 && portNum <= 65535 ? portNum : 5050;
 
@@ -55,6 +65,7 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const expiryNum = Number(r.shareExpiryMinutes);
   const shareExpiryMinutes = [0, 15, 60].includes(expiryNum) ? expiryNum : 0;
   const locale = ['en', 'es', 'hi', 'ar'].includes(r.locale) ? r.locale : 'en';
+  const duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(r.duplicatePolicy) ? r.duplicatePolicy : 'rename';
 
   const wb = r.windowBounds && typeof r.windowBounds === 'object' ? r.windowBounds : {};
   const w = Number.isInteger(Number(wb.width)) && Number(wb.width) >= 900 ? Number(wb.width) : 1240;
@@ -92,6 +103,11 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     streamerMode: Boolean(r.streamerMode),
     watchSyncMode: Boolean(r.watchSyncMode),
     lowMemoryMode: Boolean(r.lowMemoryMode),
+    duplicatePolicy,
+    instantOpen: Boolean(r.instantOpen),
+    globalHotkey: typeof r.globalHotkey === 'boolean' ? r.globalHotkey : true,
+    autoMaskOnBlur: Boolean(r.autoMaskOnBlur),
+    burnClipboardSeconds: Number(r.burnClipboardSeconds) === 60 ? 60 : 0,
     locale,
     windowBounds
   };

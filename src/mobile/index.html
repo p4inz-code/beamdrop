@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self' ws: wss:;" />
   <meta name="theme-color" content="#09090b" />
   <link rel="manifest" href="/manifest.json" />
@@ -52,6 +52,7 @@
         <span id="conn-dot" class="dot"></span>
         <strong>BeamDrop</strong>
         <span id="conn-label" class="conn-label">Connected</span>
+        <span id="sync-pill" class="sync-pill">Live</span>
       </div>
       <div class="topbar-actions">
         <button id="btn-theme" class="btn-icon" title="Switch Theme" aria-label="Switch Theme">
@@ -114,7 +115,13 @@
     <section id="tab-clipboard" class="tab-panel">
       <div class="clip-box">
         <textarea id="clip-input" placeholder="Paste text or link to send to PC..."></textarea>
-        <button id="btn-send-clip" class="btn btn-primary btn-full">Send to PC</button>
+        <div class="row-actions" style="justify-content:space-between;align-items:center;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+            <input type="checkbox" id="chk-mob-burn" />
+            <span>Burn after 60s</span>
+          </label>
+          <button id="btn-send-clip" class="btn btn-primary">Send to PC</button>
+        </div>
       </div>
       <div id="clip-list" class="list"></div>
     </section>
@@ -128,6 +135,9 @@
       </div>
       <button id="btn-download-zip" class="btn btn-primary btn-sm">Download .ZIP</button>
     </div>
+
+    <div id="mobile-speed-receipt" class="speed-receipt-pill hidden"></div>
+    <footer class="guest-attr">Powered by BeamDrop · Free &amp; Open Source</footer>
 
     <!-- Bottom Thumb Navigation -->
     <nav class="bottom-nav">

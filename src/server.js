@@ -88,7 +88,12 @@ function readJsonBody(req, maxBytes = 64 * 1024) {
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
           return reject(Object.assign(new Error('Expected JSON object'), { statusCode: 400 }));
         }
-        resolve(parsed);
+        const safeObj = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+          safeObj[k] = v;
+        }
+        resolve(safeObj);
       } catch {
         reject(Object.assign(new Error('Invalid JSON'), { statusCode: 400 }));
       }
@@ -172,6 +177,9 @@ class BeamDropServer extends EventEmitter {
     this.watchDir = options.watchDir || '';
     this.watchSyncMode = Boolean(options.watchSyncMode);
     this.oneTimeShare = Boolean(options.oneTimeShare);
+    this.duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(options.duplicatePolicy) ? options.duplicatePolicy : 'rename';
+    this.instantOpen = Boolean(options.instantOpen);
+    this.lowMemoryMode = Boolean(options.lowMemoryMode);
 
     this.pin = options.pin || generatePin();
     this.qrSecret = crypto.randomBytes(16).toString('hex');
@@ -191,6 +199,7 @@ class BeamDropServer extends EventEmitter {
     this.reservedPaths = new Set();
     this.clipboard = [];
     this.wsClients = new Set();
+    this.thumbCache = new Map(); // id -> { buf, contentType } (bounded LRU)
 
     this.httpServer = null;
     this.wss = null;
@@ -542,6 +551,7 @@ class BeamDropServer extends EventEmitter {
 
   getPublicFileList() {
     const now = Date.now();
+    const RISKY_EXTS = new Set(['.exe', '.msi', '.bat', '.cmd', '.ps1', '.vbs', '.sh', '.dmg', '.appimage', '.scr', '.pif', '.com']);
     return Array.from(this.sharedItems.values())
       .filter((item) => !item.expiresAt || item.expiresAt > now)
       .map((item) => ({
@@ -550,25 +560,63 @@ class BeamDropServer extends EventEmitter {
         size: item.size,
         mimeType: item.mimeType,
         isDirectory: item.isDirectory,
+        isRisky: !item.isDirectory && RISKY_EXTS.has(path.extname(item.name || '').toLowerCase()),
         source: item.source,
         addedAt: item.addedAt,
         expiresAt: item.expiresAt || null
       }));
   }
 
-  addClipboardEntry(text, from = 'PC') {
+  pruneExpiredClipboard() {
+    const now = Date.now();
+    const before = this.clipboard.length;
+    this.clipboard = this.clipboard.filter((e) => !e.expiresAt || e.expiresAt > now);
+    if (this.clipboard.length !== before) {
+      this.broadcast('clipboard:updated', this.clipboard);
+      this.emit('clipboard:changed', this.clipboard);
+    }
+    return this.clipboard;
+  }
+
+  addClipboardEntry(text, from = 'PC', burnAfterSec = 0) {
     if (typeof text !== 'string' || !text.trim()) return null;
+    const burn = Number(burnAfterSec) > 0 ? Math.min(Math.max(Number(burnAfterSec), 1), 3600) : 0;
     const entry = {
       id: crypto.randomUUID(),
       text: text.slice(0, 65536),
       from: sanitizeFilename(String(from)).slice(0, 40),
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      expiresAt: burn > 0 ? Date.now() + burn * 1000 : null
     };
     this.clipboard.unshift(entry);
     if (this.clipboard.length > 200) this.clipboard.length = 200;
+    if (burn > 0) {
+      const t = setTimeout(() => this.pruneExpiredClipboard(), burn * 1000 + 25);
+      t.unref?.();
+    }
     this.broadcast('clipboard:updated', this.clipboard);
     this.emit('clipboard:changed', this.clipboard);
     return entry;
+  }
+
+  panicLock() {
+    this.sessions.clear();
+    this.challenges.clear();
+    this.pin = generatePin();
+    this.qrSecret = crypto.randomBytes(16).toString('hex');
+    for (const ws of this.wsClients) {
+      try {
+        ws.send(JSON.stringify({ type: 'session:revoked', reason: 'panic_lock' }));
+        ws.close(1008, 'Panic lock activated');
+      } catch {
+        // ignore
+      }
+    }
+    this.wsClients.clear();
+    this.logger?.warn('Security', 'Panic lock triggered: all sessions revoked, PIN & QR secret rotated');
+    this.emit('sessions:changed', []);
+    this.emit('state:changed');
+    return true;
   }
 
   async getQrDataUrl(url) {
@@ -688,7 +736,10 @@ class BeamDropServer extends EventEmitter {
       return sendJson(res, 200, {
         ok: true,
         ffmpegAvailable: this.ffmpegAvailable,
-        hwEncoder: this.ffmpegHwEncoder
+        hwEncoder: this.ffmpegHwEncoder,
+        instantOpen: this.instantOpen,
+        lowMemoryMode: this.lowMemoryMode,
+        duplicatePolicy: this.duplicatePolicy
       });
     }
 
@@ -709,6 +760,10 @@ class BeamDropServer extends EventEmitter {
       }
       if (req.method === 'GET' && pathname === '/manifest.json') {
         return this.serveStatic(res, path.join(this.mobileDir, 'manifest.json'), 'application/json; charset=utf-8');
+      }
+      if (req.method === 'GET' && pathname === '/sw.js') {
+        res.setHeader('Service-Worker-Allowed', '/');
+        return this.serveStatic(res, path.join(this.mobileDir, 'sw.js'), 'application/javascript; charset=utf-8');
       }
       if (req.method === 'GET' && pathname === '/icon.png') {
         return this.serveStatic(res, path.join(__dirname, '..', 'build', 'icon.png'), 'image/png');
@@ -753,6 +808,11 @@ class BeamDropServer extends EventEmitter {
         return sendJson(res, 200, await this.getWellbeingReport());
       }
 
+      const thumbMatch = pathname.match(/^\/api\/thumb\/([a-zA-Z0-9-]+)$/);
+      if (req.method === 'GET' && thumbMatch) {
+        return await this.handleFileThumbnail(req, res, thumbMatch[1]);
+      }
+
       const fileMatch = pathname.match(/^\/api\/files\/([a-zA-Z0-9-]+)\/(stream|download|remux|subtitles)$/);
       if (req.method === 'GET' && fileMatch) {
         const [, id, mode] = fileMatch;
@@ -779,6 +839,11 @@ class BeamDropServer extends EventEmitter {
       if (req.method === 'POST' && pathname === '/api/upload/init') {
         if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
         return await this.handleUploadInit(req, res, session);
+      }
+
+      if (req.method === 'POST' && pathname === '/api/upload/single') {
+        if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
+        return await this.handleUploadSingle(req, res, session);
       }
 
       const statusMatch = pathname.match(/^\/api\/upload\/status\/([a-zA-Z0-9-]+)$/);
@@ -812,12 +877,13 @@ class BeamDropServer extends EventEmitter {
       }
 
       if (req.method === 'GET' && pathname === '/api/clipboard') {
-        return sendJson(res, 200, { entries: this.clipboard });
+        return sendJson(res, 200, { entries: this.pruneExpiredClipboard() });
       }
       if (req.method === 'POST' && pathname === '/api/clipboard') {
         if (this.readOnlyRoom) return sendJson(res, 403, { error: 'Read-only Room Mode is active' });
         const body = await readJsonBody(req, 65536);
-        const entry = this.addClipboardEntry(body.text, session.deviceName || 'Phone');
+        const burn = Number(body.burnAfterSec) || 0;
+        const entry = this.addClipboardEntry(body.text, session.deviceName || 'Phone', burn);
         if (!entry) return sendJson(res, 400, { error: 'Empty text' });
         return sendJson(res, 200, { entry });
       }
@@ -1158,50 +1224,200 @@ class BeamDropServer extends EventEmitter {
     return res.end(body);
   }
 
+  async handleFileThumbnail(req, res, id) {
+    if (this.lowMemoryMode) return sendJson(res, 204, { skipped: true });
+    const item = this.sharedItems.get(id);
+    if (!item || item.isDirectory) return sendJson(res, 404, { error: 'File not found' });
+    if (item.expiresAt && Date.now() >= item.expiresAt) return sendJson(res, 410, { error: 'Shared item expired' });
+
+    const cached = this.thumbCache.get(id);
+    if (cached) {
+      res.writeHead(200, {
+        'Content-Type': cached.contentType,
+        'Content-Length': cached.buf.length,
+        'Cache-Control': 'private, max-age=300',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(cached.buf);
+    }
+
+    const safePath = toLongPath(item.filePath);
+    let st;
+    try {
+      st = await fsp.lstat(safePath);
+      if (st.isSymbolicLink() || !st.isFile()) return sendJson(res, 403, { error: 'Invalid file type' });
+    } catch {
+      return sendJson(res, 404, { error: 'File no longer exists on disk' });
+    }
+
+    const ext = path.extname(item.name).toLowerCase();
+    const isImage = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'].includes(ext);
+    const isVideo = ['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.flv', '.wmv', '.ts', '.3gp'].includes(ext);
+
+    const cacheThumb = (buf, contentType) => {
+      if (buf.length > 512 * 1024) return;
+      if (this.thumbCache.size >= 40) {
+        const oldestKey = this.thumbCache.keys().next().value;
+        this.thumbCache.delete(oldestKey);
+      }
+      this.thumbCache.set(id, { buf, contentType });
+    };
+
+    if (isImage && st.size <= 512 * 1024) {
+      const buf = await fsp.readFile(safePath);
+      const mime = getMimeType(item.name);
+      cacheThumb(buf, mime);
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': buf.length,
+        'Cache-Control': 'private, max-age=300',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(buf);
+    }
+
+    if ((isImage || isVideo) && this.ffmpegAvailable) {
+      const args = isVideo
+        ? ['-v', 'error', '-ss', '00:00:01', '-i', safePath, '-vf', 'scale=320:-2', '-vframes', '1', '-q:v', '5', '-f', 'image2pipe', '-vcodec', 'mjpeg', 'pipe:1']
+        : ['-v', 'error', '-i', safePath, '-vf', 'scale=320:-2', '-vframes', '1', '-q:v', '5', '-f', 'image2pipe', '-vcodec', 'mjpeg', 'pipe:1'];
+      const buf = await new Promise((resolve) => {
+        const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+        const chunks = [];
+        let total = 0;
+        let done = false;
+        const finish = (out) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(out);
+        };
+        const timer = setTimeout(() => {
+          if (!ff.killed) ff.kill('SIGKILL');
+          finish(null);
+        }, 3000);
+        ff.stdout.on('data', (d) => {
+          total += d.length;
+          if (total > 1024 * 1024) {
+            if (!ff.killed) ff.kill('SIGKILL');
+            return finish(null);
+          }
+          chunks.push(d);
+        });
+        ff.on('error', () => finish(null));
+        ff.on('close', (code) => {
+          if (code === 0 && chunks.length > 0) finish(Buffer.concat(chunks));
+          else finish(null);
+        });
+      });
+      if (buf && buf.length > 0) {
+        cacheThumb(buf, 'image/jpeg');
+        res.writeHead(200, {
+          'Content-Type': 'image/jpeg',
+          'Content-Length': buf.length,
+          'Cache-Control': 'private, max-age=300',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        return res.end(buf);
+      }
+    }
+
+    return sendJson(res, 204, { unavailable: true });
+  }
+
   async handleFileRemux(req, res, id, quality = 'orig', forceTranscode = false) {
     const item = this.sharedItems.get(id);
     if (!item || item.isDirectory) return sendJson(res, 404, { error: 'File not found' });
     if (item.expiresAt && Date.now() >= item.expiresAt) return sendJson(res, 410, { error: 'Shared item expired' });
     if (!this.ffmpegAvailable) {
-      return sendJson(res, 501, { error: 'FFmpeg not available on PC PATH' });
+      return sendJson(res, 501, { error: 'FFmpeg not available on PC PATH', fallback: 'vlc' });
     }
+    const safePath = toLongPath(item.filePath);
     try {
-      const st = await fsp.stat(toLongPath(item.filePath));
+      const st = await fsp.stat(safePath);
       if (!st.isFile()) return sendJson(res, 404, { error: 'File not found' });
     } catch {
       return sendJson(res, 404, { error: 'File no longer exists on disk' });
     }
 
-    res.writeHead(200, {
-      'Content-Type': 'video/mp4',
-      'Cache-Control': 'no-store'
-    });
-
-    const args = ['-v', 'error', '-i', toLongPath(item.filePath)];
     const targetHeight = quality === '1080' ? 1080 : quality === '720' ? 720 : 0;
+    const tiers = [];
     if (targetHeight > 0 || forceTranscode) {
-      const enc = this.ffmpegHwEncoder || 'libx264';
-      if (targetHeight > 0) {
-        args.push('-vf', `scale=-2:${targetHeight}`);
-      }
-      args.push('-c:v', enc);
-      if (enc === 'libx264') args.push('-preset', 'veryfast', '-crf', '23');
-      else if (enc === 'h264_nvenc') args.push('-preset', 'p4', '-cq', '24');
-      args.push('-pix_fmt', 'yuv420p');
+      if (this.ffmpegHwEncoder) tiers.push({ mode: 'transcode', enc: this.ffmpegHwEncoder });
+      tiers.push({ mode: 'transcode', enc: 'libx264' });
+      tiers.push({ mode: 'copy' });
     } else {
-      args.push('-c:v', 'copy');
+      tiers.push({ mode: 'copy' });
+      if (this.ffmpegHwEncoder) tiers.push({ mode: 'transcode', enc: this.ffmpegHwEncoder });
+      tiers.push({ mode: 'transcode', enc: 'libx264' });
     }
-    args.push('-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1');
 
-    const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+    const trySpawnTier = (tier) =>
+      new Promise((resolve) => {
+        const args = ['-v', 'error', '-i', safePath];
+        if (tier.mode === 'transcode') {
+          if (targetHeight > 0) args.push('-vf', `scale=-2:${targetHeight}`);
+          args.push('-c:v', tier.enc);
+          if (tier.enc === 'libx264') args.push('-preset', 'veryfast', '-crf', '23');
+          else if (tier.enc === 'h264_nvenc') args.push('-preset', 'p4', '-cq', '24');
+          args.push('-pix_fmt', 'yuv420p');
+        } else {
+          args.push('-c:v', 'copy');
+        }
+        args.push('-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-f', 'mp4', 'pipe:1');
 
-    ff.stdout.pipe(res);
-    ff.on('error', () => {
-      if (!res.writableEnded) res.end();
-    });
-    res.on('close', () => {
-      if (!ff.killed) ff.kill('SIGKILL');
-    });
+        const ff = spawn('ffmpeg', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+        let started = false;
+        let resolved = false;
+        const done = (ok) => {
+          if (resolved) return;
+          resolved = true;
+          clearTimeout(watchdog);
+          resolve(ok);
+        };
+
+        const watchdog = setTimeout(() => {
+          if (!started) {
+            if (!ff.killed) ff.kill('SIGKILL');
+            done(false);
+          }
+        }, 1800);
+
+        ff.stdout.once('data', (firstChunk) => {
+          if (res.destroyed || res.writableEnded) {
+            if (!ff.killed) ff.kill('SIGKILL');
+            return done(false);
+          }
+          started = true;
+          clearTimeout(watchdog);
+          res.writeHead(200, {
+            'Content-Type': 'video/mp4',
+            'Cache-Control': 'no-store'
+          });
+          res.write(firstChunk);
+          ff.stdout.pipe(res);
+          res.on('close', () => {
+            if (!ff.killed) ff.kill('SIGKILL');
+          });
+          done(true);
+        });
+
+        ff.on('error', () => done(false));
+        ff.on('close', (code) => {
+          if (!started) done(false);
+          else if (!res.writableEnded) res.end();
+        });
+      });
+
+    for (const tier of tiers) {
+      if (res.destroyed || res.writableEnded) return;
+      const streamed = await trySpawnTier(tier);
+      if (streamed) return;
+      this.logger?.warn('Remux', `FFmpeg tier ${tier.mode}:${tier.enc || 'copy'} failed before first byte; trying fallback`);
+    }
+
+    if (!res.headersSent && !res.writableEnded) {
+      return sendJson(res, 502, { error: 'Video stream fallback exhausted', fallback: 'vlc' });
+    }
   }
 
   async handleBatchZip(req, res, ids) {
@@ -1449,6 +1665,84 @@ class BeamDropServer extends EventEmitter {
     });
   }
 
+  async handleUploadSingle(req, res, session) {
+    const MAX_SINGLE_BYTES = 10 * 1024 * 1024;
+    if (this.uploads.size >= MAX_CONCURRENT_UPLOADS) {
+      return sendJson(res, 429, { error: 'Too many concurrent uploads' });
+    }
+    const rawName = decodeURIComponent(String(req.headers['x-filename'] || 'upload.bin'));
+    const declaredSize = Number(req.headers['x-file-size']);
+    if (Number.isFinite(declaredSize) && declaredSize > MAX_SINGLE_BYTES) {
+      return sendJson(res, 413, { error: 'Single-POST fallback max size is 10 MB' });
+    }
+
+    const chunks = [];
+    let total = 0;
+    let aborted = false;
+    try {
+      await new Promise((resolve, reject) => {
+        req.on('data', (chunk) => {
+          total += chunk.length;
+          if (total > MAX_SINGLE_BYTES) {
+            aborted = true;
+            req.destroy();
+            return reject(new Error('Payload exceeds 10 MB single upload limit'));
+          }
+          chunks.push(chunk);
+        });
+        req.on('end', resolve);
+        req.on('error', reject);
+      });
+    } catch (err) {
+      if (!res.writableEnded) {
+        return sendJson(res, aborted ? 413 : 400, { error: err.message });
+      }
+      return;
+    }
+
+    const buf = Buffer.concat(chunks);
+    const cleanName = sanitizeFilename(rawName);
+    const exactCandidate = resolveSafePath(this.saveDir, cleanName);
+
+    if (this.duplicatePolicy === 'skip') {
+      try {
+        const st = await fsp.lstat(exactCandidate);
+        if (st.isFile() && st.size === buf.length) {
+          const existingHash = await computeFileSha256(exactCandidate);
+          const incomingHash = crypto.createHash('sha256').update(buf).digest('hex');
+          if (timingSafeEqualStr(existingHash, incomingHash)) {
+            return sendJson(res, 200, { completed: true, skipped: true, reason: 'identical_sha256' });
+          }
+        }
+      } catch {
+        // does not exist
+      }
+    }
+
+    let finalPath = exactCandidate;
+    if (this.duplicatePolicy !== 'overwrite') {
+      const dest = await this.resolveUniqueDestination(cleanName);
+      finalPath = dest.fullPath;
+      this.reservedPaths.delete(finalPath);
+    }
+    await fsp.writeFile(finalPath, buf);
+    const added = await this.addSharedPaths([finalPath], 'phone');
+    const summary = {
+      id: crypto.randomUUID(),
+      direction: 'upload',
+      filename: path.basename(finalPath),
+      filePath: finalPath,
+      deviceName: session.deviceName,
+      totalSize: buf.length,
+      receivedBytes: buf.length,
+      status: 'completed',
+      percent: 100
+    };
+    this.broadcast('transfer:progress', summary);
+    this.emit('transfer:update', summary);
+    return sendJson(res, 200, { completed: true, file: added[0] || null });
+  }
+
   async handleUploadComplete(req, res, uploadId) {
     const upload = this.uploads.get(uploadId);
     if (!upload) return sendJson(res, 404, { error: 'Upload session not found' });
@@ -1484,6 +1778,27 @@ class BeamDropServer extends EventEmitter {
         return sendJson(res, 422, { error: 'SHA-256 checksum mismatch; file discarded' });
       }
       sha256Verified = true;
+    }
+
+    if (this.duplicatePolicy === 'skip') {
+      try {
+        const exactCandidate = resolveSafePath(this.saveDir, sanitizeFilename(upload.filename));
+        if (exactCandidate !== upload.finalPath) {
+          const st = await fsp.lstat(exactCandidate);
+          if (st.isFile() && st.size === upload.totalSize) {
+            const existingHash = await computeFileSha256(exactCandidate);
+            const incomingHash = expectedSha256 || await computeFileSha256(upload.tempPath);
+            if (timingSafeEqualStr(existingHash, incomingHash)) {
+              this.uploads.delete(uploadId);
+              this.reservedPaths.delete(upload.finalPath);
+              await fsp.rm(upload.tempPath, { force: true }).catch(() => {});
+              return sendJson(res, 200, { completed: true, skipped: true, reason: 'identical_sha256' });
+            }
+          }
+        }
+      } catch {
+        // ignore missing candidate
+      }
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -1673,6 +1988,15 @@ class BeamDropServer extends EventEmitter {
       return await listenOn(this.port);
     } catch (err) {
       if (err.code === 'EADDRINUSE' && this.port !== 0) {
+        for (let offset = 1; offset <= 9; offset++) {
+          const candidate = this.port + offset;
+          if (candidate > 65535) break;
+          try {
+            return await listenOn(candidate);
+          } catch (nextErr) {
+            if (nextErr.code !== 'EADDRINUSE') throw nextErr;
+          }
+        }
         return await listenOn(0);
       }
       throw err;
@@ -1688,6 +2012,7 @@ class BeamDropServer extends EventEmitter {
       await fsp.rm(up.tempPath, { force: true }).catch(() => {});
     }
     this.uploads.clear();
+    this.thumbCache.clear();
 
     for (const ws of this.wsClients) {
       try {

@@ -137,6 +137,7 @@
           </div>
 
           <div id="files-container" class="gallery-grid"></div>
+          <div id="desktop-speed-receipt" class="approval-banner hidden"></div>
         </section>
 
         <!-- VIEW 2: CONNECT (Dedicated 2-Column Pairing & Network Hub) -->
@@ -154,7 +155,12 @@
                 <input id="wifi-pass" type="password" class="search-input" placeholder="Wi-Fi Password (optional)" />
                 <button id="btn-gen-wifi-qr" type="button" class="btn btn-primary btn-sm btn-full-w">Show Wi-Fi QR</button>
               </div>
-              <img id="qr-img" class="qr-clickable" title="Click to expand QR Code" alt="Scan to connect" />
+              <div class="qr-veil-wrap">
+                <img id="qr-img" class="qr-clickable" title="Click to expand QR Code" alt="Scan to connect" />
+                <button type="button" id="btn-qr-eye" class="qr-eye-btn" title="Show/Hide QR Code" aria-label="Toggle QR visibility" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
               <div class="url-row">
                 <div class="url-pill" id="server-url">http://...</div>
                 <button id="btn-copy-url" class="btn-icon" title="Copy Address">
@@ -166,6 +172,9 @@
               <div class="pin-row">
                 <span class="pin-label">PIN</span>
                 <span class="pin-code" id="pin-code">----</span>
+                <button id="btn-pin-eye" class="btn-icon" title="Show/Hide PIN" aria-label="Show/Hide PIN" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
                 <button id="btn-regen-pin" class="btn-icon" title="New PIN">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                 </button>
@@ -203,6 +212,9 @@
                   <span>QR-Only Mode (disable 4-digit PIN)</span>
                   <input type="checkbox" id="chk-disable-pin" class="switch" />
                 </label>
+                <div class="btn-row" style="margin-top:8px;">
+                  <button type="button" id="btn-panic-lock" class="btn btn-sm danger-btn btn-full-w" title="Immediately disconnect all guests and rotate PIN &amp; QR secret">Panic Lock (Revoke &amp; Rotate)</button>
+                </div>
                 <label class="toggle-row" for="chk-one-time">
                   <span>One-Time Share (Remove after download)</span>
                   <input type="checkbox" id="chk-one-time" class="switch" />
@@ -269,6 +281,10 @@
             <div class="clip-btns">
               <button id="btn-send-clip" class="btn btn-primary">Send</button>
               <button id="btn-paste-send" class="btn btn-sm">Paste &amp; Send</button>
+              <label class="clip-burn-opt" title="Auto-delete secret text after 60 seconds">
+                <input type="checkbox" id="chk-burn-clip" />
+                <span>Burn 60s</span>
+              </label>
             </div>
           </div>
           <div id="clip-list" class="item-list"></div>
@@ -465,6 +481,26 @@
         <label class="setting-row">
           <span>Two-Way Watch Folder Sync (save uploads there)</span>
           <input id="set-watch-sync" type="checkbox" class="switch" />
+        </label>
+        <div class="setting-row">
+          <span>Duplicate Upload Policy</span>
+          <select id="set-duplicate-policy" class="input-sm select-sm">
+            <option value="rename">Keep Both (Rename)</option>
+            <option value="skip">Skip Identical (SHA-256)</option>
+            <option value="overwrite">Overwrite Existing</option>
+          </select>
+        </div>
+        <label class="setting-row">
+          <span>Instant Open Single-File QR</span>
+          <input id="set-instant-open" type="checkbox" class="switch" />
+        </label>
+        <label class="setting-row">
+          <span>Global Quick-Beam Hotkey (Ctrl+Shift+B)</span>
+          <input id="set-global-hotkey" type="checkbox" class="switch" checked />
+        </label>
+        <label class="setting-row">
+          <span>Auto-Mask PIN &amp; QR on Window Blur</span>
+          <input id="set-auto-mask" type="checkbox" class="switch" />
         </label>
 
         <div class="settings-group-label">System &amp; Updates</div>

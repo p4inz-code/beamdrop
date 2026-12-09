@@ -531,3 +531,51 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
     await appInstance.close().catch(() => {});
   }
 });
+
+test('E2E v3.1.0: Mobile Live/Polling sync pill, accessible viewport, guest attribution, & zero overflow', async (t) => {
+  const exe = findBrowserExecutable();
+  if (!exe) {
+    t.skip('No Chromium/Edge binary available for E2E mobile check');
+    return;
+  }
+
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-e2e-v31-'));
+  const server = new BeamDropServer({
+    port: 0,
+    host: '127.0.0.1',
+    saveDir: path.join(tmpRoot, 'save'),
+    pin: '3100',
+    requireApproval: false
+  });
+  await server.init();
+  const port = await server.start();
+  t.after(async () => {
+    await server.stop();
+    await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  });
+
+  const browser = await chromium.launch({ executablePath: exe });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+
+  await page.goto(`http://127.0.0.1:${port}/`);
+  const viewportMeta = await page.getAttribute('meta[name="viewport"]', 'content');
+  assert.ok(!viewportMeta.includes('user-scalable=no'), 'Mobile viewport must allow pinch zoom');
+
+  // Pair via 4-digit PIN
+  const digits = page.locator('.pin-digit');
+  await digits.nth(0).fill('3');
+  await digits.nth(1).fill('1');
+  await digits.nth(2).fill('0');
+  await digits.nth(3).fill('0');
+
+  await page.waitForSelector('#app-screen:not(.hidden)');
+  assert.equal(await page.textContent('#sync-pill'), 'Live');
+  assert.ok((await page.textContent('.guest-attr')).includes('BeamDrop'));
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(overflow, false, 'Mobile 390px view must have zero horizontal overflow');
+  assert.deepEqual(errors, []);
+});

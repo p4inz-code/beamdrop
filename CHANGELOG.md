@@ -2,6 +2,14 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.0] - 2026-12-10
+
+### Resilience, Fallbacks, Safety & SaaS Polish
+- **Security & Privacy Controls**: **Privacy Eye (`Eye`/`EyeOff`)** reveal toggles for PIN, QR code veil, Server URL, and clipboard secrets; **Auto-Mask on Window Blur**; **1-Click Panic Lock** (revokes all sessions + rotates `pin` & `qrSecret`); **Clipboard Auto-Burn (60s)**; prototype-pollution sanitization on JSON/settings; and executable/script risk tagging (`isRisky`).
+- **Zero-Dead-End Fallbacks**: WebSocket -> `3s` visibility-aware **HTTP Polling Fallback** (`Live` / `Polling (3s)` pill); **3-Tier FFmpeg Video Cascade** (`NVENC`/`QSV`/`AMF` -> `libx264` -> `copy` -> `502` VLC fallback); **Adaptive Chunk Upload** (`4x 8MB` -> `1x 2MB` step-down + `POST /api/upload/single` fallback + **1-Tap Retry Failed**); and **Sequential Port Fallback** (`port + 1 .. port + 9`).
+- **Convenience & Custom SaaS UI**: Cached `320px` thumbnails (`/api/thumb/:id`), **Android PWA Share Target (`manifest.json` + auth-safe `sw.js`)**, **Global Hotkey (`Ctrl+Shift+B`)**, path-validated Electron **`startDrag` Outbound Drag**, **`?instant=1`** single-file auto-open, **SHA-256 Duplicate Guard** (`rename`/`skip`/`overwrite`), **Pre-Flight Network Doctor** + **Multi-IP Switcher**, `tabular-nums` typography, animated progress sheen, **Quiet In-Rail Auto-Updater**, **Speed Receipt**, and **"Powered by BeamDrop"** guest footer.
+- **Verification**: `12/12` unit/security tests, `4/4` Playwright E2E suites, and `4/4` Red/Blue Team & ~1,000-case stress/fuzz suites passing.
+
 ## [3.0.0] - 2026-12-09
 
 ### Full 21-Persona Upgrade

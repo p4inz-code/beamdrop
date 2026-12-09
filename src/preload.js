@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('beamdrop', {
   resetSettings: () => ipcRenderer.invoke('app:reset-settings'),
   approveChallenge: (challengeId, allow, trust = false) => ipcRenderer.invoke('app:approve-challenge', { challengeId, allow, trust }),
   revokeSessions: () => ipcRenderer.invoke('app:revoke-sessions'),
+  panicLock: () => ipcRenderer.invoke('app:panic-lock'),
   revokeSession: (sessionId) => ipcRenderer.invoke('app:revoke-session', sessionId),
   revokeTrusted: (id) => ipcRenderer.invoke('app:revoke-trusted', id),
   refreshNetwork: () => ipcRenderer.invoke('app:refresh-network'),
@@ -37,10 +38,11 @@ contextBridge.exposeInMainWorld('beamdrop', {
   addPaths: (paths) => ipcRenderer.invoke('app:add-paths', paths),
   removeSharedItem: (id) => ipcRenderer.invoke('app:remove-shared', id),
   clearSharedItems: () => ipcRenderer.invoke('app:clear-shared'),
-  sendClipboard: (text) => ipcRenderer.invoke('app:send-clipboard', text),
+  sendClipboard: (text, burnAfterSec = 0) => ipcRenderer.invoke('app:send-clipboard', { text, burnAfterSec }),
   pasteAndSendClipboard: () => ipcRenderer.invoke('app:paste-send-clipboard'),
   pasteImageClipboard: () => ipcRenderer.invoke('app:paste-image'),
   openPeer: (peerUrl) => ipcRenderer.invoke('app:open-peer', peerUrl),
+  dragOutFile: (filePath) => ipcRenderer.send('app:drag-out', filePath),
   getDroppedFilePath: (file) => webUtils.getPathForFile(file),
 
   checkUpdates: () => ipcRenderer.invoke('updater:check'),
@@ -58,5 +60,6 @@ contextBridge.exposeInMainWorld('beamdrop', {
   onPeersChanged: (cb) => ipcRenderer.on('event:peers', (_e, peers) => cb(peers)),
   onClipboardChanged: (cb) => ipcRenderer.on('event:clipboard', (_e, entries) => cb(entries)),
   onUpdaterStatus: (cb) => ipcRenderer.on('event:updater-status', (_e, st) => cb(st)),
+  onWindowBlur: (cb) => ipcRenderer.on('event:window-blur', () => cb()),
   onUpdaterProgress: (cb) => ipcRenderer.on('event:updater-progress', (_e, pr) => cb(pr))
 });
