@@ -39,10 +39,20 @@ jobs:
             const fs = require("fs");
             const ver = (process.env.VER || process.env.GITHUB_REF_NAME || "").replace(/^v/i, "");
             const md = fs.readFileSync("CHANGELOG.md", "utf8");
-            const re = new RegExp(`## \\\\[${ver.replace(/\./g, "\\\\.")}\\\\]([^\\n]*)\\n([\\s\\S]*?)(?=\\n## \\\\[|$)`);
-            const m = re.exec(md);
-            const headingMeta = m ? m[1].trim() : "";
-            const section = m ? m[2].trim() : "Maintenance release and quality improvements.";
+            const lines = md.split(/\r?\n/);
+            const prefix = `## [${ver}]`;
+            const startIdx = lines.findIndex((l) => l.startsWith(prefix));
+            let headingMeta = "";
+            let section = "Maintenance release and quality improvements.";
+            if (startIdx !== -1) {
+              headingMeta = lines[startIdx].slice(prefix.length).trim();
+              const body = [];
+              for (let i = startIdx + 1; i < lines.length; i++) {
+                if (lines[i].startsWith("## [")) break;
+                body.push(lines[i]);
+              }
+              section = body.join("\n").trim() || section;
+            }
             const titleSuffix = headingMeta.replace(/^[-\s]+\d{4}-\d{2}-\d{2}\s*[-\u2014]?\s*/, "").trim() || "Stability, security, and transfer updates";
             const title = `${ver} - ${titleSuffix}`;
             fs.appendFileSync(process.env.GITHUB_ENV, `RELEASE_TITLE=${title}\n`);
