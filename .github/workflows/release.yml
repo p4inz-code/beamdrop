@@ -32,7 +32,7 @@ jobs:
         run: |
           cd dist
           sha256sum *.exe *.zip *.dmg *.AppImage *.deb 2>/dev/null > "SHA256SUMS-${{ matrix.os }}.txt" || true
-      - name: Extract Release Notes from CHANGELOG.md
+      - name: Build Release Title & Notes (Kanvaz Style)
         shell: bash
         run: |
           VER="${GITHUB_REF_NAME#v}"
@@ -40,18 +40,33 @@ jobs:
             const fs = require("fs");
             const ver = process.env.VER;
             const md = fs.readFileSync("CHANGELOG.md", "utf8");
-            const re = new RegExp(`## \\\\[${ver.replace(/\./g, "\\\\.")}\\\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\\\[|$)`);
+            const re = new RegExp(`## \\\\[${ver.replace(/\./g, "\\\\.")}\\\\]([^\\n]*)\\n([\\s\\S]*?)(?=\\n## \\\\[|$)`);
             const m = re.exec(md);
-            const section = m ? m[1].trim() : "Maintenance release and quality improvements.";
+            const headingMeta = m ? m[1].trim() : "";
+            const section = m ? m[2].trim() : "Maintenance release and quality improvements.";
+            const titleSuffix = headingMeta.replace(/^[-\s]+\d{4}-\d{2}-\d{2}\s*[-\u2014]?\s*/, "").trim() || "Stability, security, and transfer updates";
+            const title = `${ver} - ${titleSuffix}`;
+            fs.appendFileSync(process.env.GITHUB_ENV, `RELEASE_TITLE=${title}\n`);
             const out = [
-              `# BeamDrop v${ver}`,
+              `## [${ver}]${headingMeta ? " " + headingMeta : ""}`,
               "",
               section,
               "",
-              "## Downloads & Integrity",
-              "- **Windows**: Run `BeamDrop.Setup." + ver + ".exe` (supports automatic repair & update) or unpack the portable `.zip`.",
-              "- **macOS / Linux**: Download `.dmg`, `.AppImage`, or `.deb` below.",
-              "- **Verify**: Checksums are published in `SHA256SUMS-*.txt` alongside every build.",
+              "---",
+              "",
+              "### Which file should I download?",
+              "",
+              "Pick your system below. Everything else in this release is for the built-in updater and verification.",
+              "",
+              "| Your system | Download | You can ignore |",
+              "|---|---|---|",
+              `| Windows | \`BeamDrop.Setup.${ver}.exe\` is the installer, and the one I recommend: it opens a small setup window, auto-repairs older installs, and adds a Start Menu shortcut and Explorer \"Send with BeamDrop\" entry. \`BeamDrop.${ver}.exe\` is a single-file portable copy that needs no install. \`BeamDrop-${ver}-win.zip\` is the unpacked app for locked-down computers. | \`*.blockmap\`, \`latest.yml\` |`,
+              `| macOS | \`BeamDrop-${ver}-arm64.dmg\` for Apple Silicon (M1-M4) Macs, or \`BeamDrop-${ver}.dmg\` for Intel Macs. Open it and drag BeamDrop into Applications. First run: right-click and choose Open. | \`latest-mac.yml\` |`,
+              `| Linux | \`BeamDrop-${ver}.AppImage\` (run \`chmod +x\` then launch, nothing to install) or \`beamdrop_${ver}_amd64.deb\` for Ubuntu and Debian. | \`latest-linux.yml\` |`,
+              "",
+              "The other files in the release are for the app and build verification:",
+              "- `*.blockmap` and `latest*.yml` tell the built-in updater what changed between versions.",
+              "- `SHA256SUMS-*.txt` let you verify a download matches what was built, for example with `sha256sum -c SHA256SUMS-windows-latest.txt`.",
               ""
             ].join("\n");
             fs.writeFileSync("release_notes.md", out, "utf8");
@@ -59,9 +74,8 @@ jobs:
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v2
         with:
-          name: "BeamDrop ${{ github.ref_name }}"
+          name: "${{ env.RELEASE_TITLE }}"
           body_path: release_notes.md
-          generate_release_notes: true
           files: |
             dist/*.exe
             dist/*.dmg
