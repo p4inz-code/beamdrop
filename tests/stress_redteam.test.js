@@ -206,3 +206,70 @@ test('Stress Gate (300+ cases): Rate limiter, timingSafeEqualStr & Semver bounda
     assert.equal(rl.isLocked(addr).locked, true);
   }
 });
+
+test('Red Team Claim-Proof Gate: Malformed x-filename, live WS panicLock revoke + replay, & remux VLC fallback', async (t) => {
+  const { WebSocket } = require('ws');
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-rt-claim-'));
+  const saveDir = path.join(tmpRoot, 'save');
+  const srv = new BeamDropServer({
+    port: 0,
+    host: '127.0.0.1',
+    saveDir,
+    pin: '8420',
+    requireApproval: false
+  });
+  await srv.init();
+  srv.ffmpegAvailable = false; // Deterministic 501 VLC fallback proof
+  const port = await srv.start();
+  t.after(async () => {
+    await srv.stop();
+    await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  });
+  const base = `http://127.0.0.1:${port}`;
+
+  const pair = await (await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin: '8420', deviceName: 'ClaimTester' })
+  })).json();
+  const auth = { Authorization: `Bearer ${pair.token}` };
+
+  // 1. Malformed percent-encoded header must not throw 500
+  const badHdrRes = await fetch(`${base}/api/upload/single`, {
+    method: 'POST',
+    headers: { ...auth, 'x-filename': '%E0%A4%A', 'x-file-size': '4' },
+    body: 'safe'
+  });
+  assert.equal(badHdrRes.status, 200);
+
+  // 2. Remux without FFmpeg returns explicit 501 VLC fallback payload
+  const vidPath = path.join(tmpRoot, 'clip.mkv');
+  await fsp.writeFile(vidPath, 'fake-mkv');
+  const [vidItem] = await srv.addSharedPaths([vidPath], 'pc');
+  const remuxRes = await fetch(`${base}/api/files/${vidItem.id}/remux`, { headers: auth });
+  assert.ok([501, 502].includes(remuxRes.status), `Expected 501/502 VLC fallback, got ${remuxRes.status}`);
+  const remuxJson = await remuxRes.json();
+  assert.equal(remuxJson.fallback, 'vlc');
+
+  // 3. Live WebSocket receives session:revoked & closes 1008 on panicLock(), replay rejected
+  const wsEvents = await new Promise((resolve) => {
+    const msgs = [];
+    const client = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${encodeURIComponent(pair.token)}`);
+    client.on('message', (raw) => {
+      const m = JSON.parse(raw.toString());
+      msgs.push(m.type);
+      if (m.type === 'init') srv.panicLock();
+    });
+    client.on('close', (code) => resolve({ msgs, code }));
+  });
+  assert.ok(wsEvents.msgs.includes('session:revoked'));
+  assert.equal(wsEvents.code, 1008);
+
+  const replayWs = await new Promise((resolve) => {
+    const c = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${encodeURIComponent(pair.token)}`);
+    c.on('error', () => resolve('rejected'));
+    c.on('close', () => resolve('rejected'));
+    c.on('open', () => resolve('unexpected_open'));
+  });
+  assert.equal(replayWs, 'rejected');
+});

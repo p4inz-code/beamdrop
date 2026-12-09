@@ -580,3 +580,67 @@ test('E2E v3.1.0: Mobile Live/Polling sync pill, accessible viewport, guest attr
   assert.equal(overflow, false, 'Mobile 390px view must have zero horizontal overflow');
   assert.deepEqual(errors, []);
 });
+
+test('E2E Claim Proof: Live .risky-badge, Burn 60s default mask + Reveal, & WS->Polling (3s) fallback', async (t) => {
+  const exe = findBrowserExecutable();
+  if (!exe) {
+    t.skip('No Chromium/Edge binary available');
+    return;
+  }
+
+  const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-e2e-claims-'));
+  const saveDir = path.join(tmpRoot, 'save');
+  const server = new BeamDropServer({
+    port: 0,
+    host: '127.0.0.1',
+    saveDir,
+    pin: '6161',
+    requireApproval: false
+  });
+  await server.init();
+  const port = await server.start();
+  t.after(async () => {
+    await server.stop();
+    await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  });
+
+  // Pair normally first, then simulate real /ws outage on server to prove HTTP Polling (3s) fallback
+  const browser = await chromium.launch({ executablePath: exe });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+
+  await page.goto(`http://127.0.0.1:${port}/`);
+  const digits = page.locator('.pin-digit');
+  await digits.nth(0).fill('6');
+  await digits.nth(1).fill('1');
+  await digits.nth(2).fill('6');
+  await digits.nth(3).fill('1');
+  await page.waitForSelector('#app-screen:not(.hidden)');
+
+  // Kill active WS & block future WS upgrades on server -> triggers 4s watchdog -> Polling (3s)
+  server.httpServer.removeAllListeners('upgrade');
+  server.httpServer.on('upgrade', (_req, sock) => sock.destroy());
+  for (const c of server.wsClients) c.terminate();
+
+  await page.waitForFunction(() => document.getElementById('sync-pill')?.textContent === 'Polling (3s)', null, { timeout: 9000 });
+
+  // Stage a risky .ps1 file on PC while WS is down -> prove Polling picks it up & renders Executable badge
+  const riskyPath = path.join(saveDir, 'install_tool.ps1');
+  await fsp.writeFile(riskyPath, 'Write-Host "test"');
+  await server.addSharedPaths([riskyPath], 'pc');
+
+  await page.waitForSelector('.risky-badge', { timeout: 6000 });
+  assert.equal(await page.textContent('.risky-badge'), 'Executable');
+
+  // Prove Burn 60s secret stays masked until clicked Reveal
+  await page.click('.nav-btn[data-tab="clipboard"]');
+  await page.check('#chk-mob-burn');
+  await page.fill('#clip-input', 'SECRET_KEY_9911');
+  await page.click('#btn-send-clip');
+  await page.waitForSelector('#clip-list .card-row');
+  const maskedText = await page.textContent('#clip-list .card-row .row-title');
+  assert.ok(maskedText.includes('Protected'), `Expected masked secret, got: ${maskedText}`);
+  await page.click('#clip-list .card-row button:has-text("Reveal")');
+  const revealedText = await page.textContent('#clip-list .card-row .row-title');
+  assert.equal(revealedText, 'SECRET_KEY_9911');
+});

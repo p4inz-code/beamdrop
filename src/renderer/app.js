@@ -567,6 +567,12 @@ function renderFiles(files, force = false) {
       const nameEl = document.createElement('div');
       nameEl.className = 'item-name';
       nameEl.textContent = file.name;
+      if (file.isRisky) {
+        const riskPill = document.createElement('span');
+        riskPill.className = 'risky-badge';
+        riskPill.textContent = 'Executable';
+        nameEl.appendChild(riskPill);
+      }
 
       const subEl = document.createElement('div');
       subEl.className = 'item-sub';
@@ -622,6 +628,12 @@ function renderFiles(files, force = false) {
       const nameEl = document.createElement('div');
       nameEl.className = 'item-name';
       nameEl.textContent = file.name;
+      if (file.isRisky) {
+        const riskPill = document.createElement('span');
+        riskPill.className = 'risky-badge';
+        riskPill.textContent = 'Executable';
+        nameEl.appendChild(riskPill);
+      }
       const subEl = document.createElement('div');
       subEl.className = 'item-sub';
       subEl.textContent = file.isDirectory

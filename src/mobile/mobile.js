@@ -197,6 +197,7 @@ function setSyncPill(mode) {
 
 function stopPollingFallback() {
   clearTimeout(wsDownTimer);
+  wsDownTimer = null;
   clearInterval(pollingTimer);
   pollingTimer = null;
   setSyncPill('live');
@@ -316,12 +317,14 @@ function connectWebSocket() {
   ws.onclose = () => {
     if (!isLoggedIn) return;
     setConnectionUi(false);
-    clearTimeout(wsDownTimer);
-    wsDownTimer = setTimeout(() => {
-      if (isLoggedIn && (!ws || ws.readyState !== WebSocket.OPEN)) {
-        startPollingFallback();
-      }
-    }, 4000);
+    if (!wsDownTimer && !pollingTimer) {
+      wsDownTimer = setTimeout(() => {
+        wsDownTimer = null;
+        if (isLoggedIn && (!ws || ws.readyState !== WebSocket.OPEN)) {
+          startPollingFallback();
+        }
+      }, 4000);
+    }
     clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {
       reconnectDelay = Math.min(reconnectDelay * 1.5, 8000);
@@ -651,6 +654,12 @@ function renderFiles(files, force = false) {
     const title = document.createElement('div');
     title.className = 'row-title';
     title.textContent = file.name;
+    if (file.isRisky) {
+      const riskPill = document.createElement('span');
+      riskPill.className = 'risky-badge';
+      riskPill.textContent = 'Executable';
+      title.appendChild(riskPill);
+    }
 
     const sub = document.createElement('div');
     sub.className = 'row-sub';

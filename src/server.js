@@ -1670,7 +1670,13 @@ class BeamDropServer extends EventEmitter {
     if (this.uploads.size >= MAX_CONCURRENT_UPLOADS) {
       return sendJson(res, 429, { error: 'Too many concurrent uploads' });
     }
-    const rawName = decodeURIComponent(String(req.headers['x-filename'] || 'upload.bin'));
+    const rawHeader = String(req.headers['x-filename'] || 'upload.bin');
+    let rawName = rawHeader;
+    try {
+      rawName = decodeURIComponent(rawHeader);
+    } catch {
+      rawName = rawHeader;
+    }
     const declaredSize = Number(req.headers['x-file-size']);
     if (Number.isFinite(declaredSize) && declaredSize > MAX_SINGLE_BYTES) {
       return sendJson(res, 413, { error: 'Single-POST fallback max size is 10 MB' });
@@ -1724,6 +1730,14 @@ class BeamDropServer extends EventEmitter {
       const dest = await this.resolveUniqueDestination(cleanName);
       finalPath = dest.fullPath;
       this.reservedPaths.delete(finalPath);
+    }
+    try {
+      const targetStat = await fsp.lstat(finalPath);
+      if (targetStat.isSymbolicLink()) {
+        return sendJson(res, 403, { error: 'Symbolic link target refused' });
+      }
+    } catch {
+      // does not exist yet
     }
     await fsp.writeFile(finalPath, buf);
     const added = await this.addSharedPaths([finalPath], 'phone');

@@ -2,6 +2,13 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.1.2] - 2026-12-10
+
+### Red Team Security & Live Claim-Proof Hardening
+- **Upload Header & Symlink Safety (`src/server.js`)**: Guarded `decodeURIComponent` on `x-filename` against malformed `URIError` payloads and added `lstat` symbolic-link refusal before `/api/upload/single` disk writes.
+- **Executable Caution Badge (`src/renderer/app.js`, `src/mobile/mobile.js`)**: Rendered `.risky-badge` (`Executable`) directly on Desktop gallery cards and Mobile file cards for `.ps1`/`.exe`/`.bat`/`.sh`/`.dmg` items.
+- **Live E2E & Red Team Proofs**: Verified real WebSocket disconnect -> `Polling (3s)` HTTP fallback picking up new files, `Burn 60s` secret masking + `Reveal`, `panicLock()` live socket termination (`1008`) + replay rejection, and `501` VLC fallback without FFmpeg.
+
 ## [3.1.1] - 2026-12-10
 
 ### Custom Non-OS Controls & Bug Bounty Fixes

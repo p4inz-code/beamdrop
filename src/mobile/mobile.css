@@ -1046,3 +1046,15 @@ input[type="checkbox"]:checked::after {
   background: var(--primary-bg);
   color: var(--primary-fg);
 }
+
+.risky-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--warn);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
