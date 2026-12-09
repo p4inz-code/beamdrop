@@ -61,7 +61,7 @@ jobs:
               "| Your system | Download | You can ignore |",
               "|---|---|---|",
               `| Windows | \`BeamDrop.Setup.${ver}.exe\` is the installer, and the one I recommend: it opens a small setup window, auto-repairs older installs, and adds a Start Menu shortcut and Explorer \"Send with BeamDrop\" entry. \`BeamDrop.${ver}.exe\` is a single-file portable copy that needs no install. \`BeamDrop-${ver}-win.zip\` is the unpacked app for locked-down computers. | \`*.blockmap\`, \`latest.yml\` |`,
-              `| macOS | \`BeamDrop-${ver}-arm64.dmg\` for Apple Silicon (M1-M4) Macs, or \`BeamDrop-${ver}.dmg\` for Intel Macs. Open it and drag BeamDrop into Applications. First run: right-click and choose Open. | \`latest-mac.yml\` |`,
+              `| macOS | \`BeamDrop-${ver}-arm64.dmg\` for Apple Silicon (M1-M4) Macs. Open it and drag BeamDrop into Applications. First run: right-click and choose Open. | \`latest-mac.yml\` |`,
               `| Linux | \`BeamDrop-${ver}.AppImage\` (run \`chmod +x\` then launch, nothing to install) or \`beamdrop_${ver}_amd64.deb\` for Ubuntu and Debian. | \`latest-linux.yml\` |`,
               "",
               "The other files in the release are for the app and build verification:",
@@ -78,8 +78,10 @@ jobs:
           body_path: release_notes.md
           files: |
             dist/*.exe
+            dist/*.zip
             dist/*.dmg
             dist/*.AppImage
             dist/*.deb
-            dist/*.yml
+            dist/*.blockmap
+            dist/latest*.yml
             dist/SHA256SUMS-*.txt
