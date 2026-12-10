@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">BeamDrop</h1>
-<p align="center"><b>Send 256 GB videos, folders, audio, and links between your PC and phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on your phone.</p>
+<p align="center"><b>Send 256 GB videos, RAW photos, folders, audio, and links computer-to-computer or PC-to-phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on the receiving Windows, Mac, Linux, or phone browser.</p>
 
 <p align="center">
   <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="https://img.shields.io/github/v/release/p4inz-code/beamdrop?style=flat-square&labelColor=24211f&color=be3a26&label=release" alt="Latest release"></a>
