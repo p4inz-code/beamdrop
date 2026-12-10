@@ -113,8 +113,25 @@
 ### v3.2.0 Verification Gate
 - [x] **Full Audit & E2E**: Sandbox installer upgrade/repair/`EBUSY`/self-kill tests, capture-protection & Panic Lock security tests, QoS & `.meta.json` resume tests, Playwright 12-language + `ar` RTL E2E, and `dist:dir` smoke launch
 
-## v4.0.0 (Horizon — Ecosystem & Cross-Network)
+## v3.3.0 & v3.4.0 (Shipped: Creator Edition, Case Studies & In-App Guide)
+- [x] **Custom Local URL Slugs & Creator Profile Links**: `/live`, `/dailies`, `/stage` slugs plus up to 4 verified `https://` creator links on the guest page
+- [x] **Safe OBS Browser Dock & Replay Auto-Beam**: Localhost-only `/dock` status widget (zero IP/PIN leak) and 1-click OBS Replay Buffer Watch Folder
+- [x] **1-Click Creator Presets**: Streamer & Editor, Photographer & Film, Speaker & Musician profiles
+- [x] **In-App Creator Guide, Settings Explanations & Fresh Promo Media**: Dedicated **Creator & Pro** guide tab, inline Settings descriptions, Visual Guide case studies, and re-recorded `beamdrop-promo.mp4`
+
+## v3.5.0 (Planned: Insane Security Hard-Gate & Multi-Category Power)
+- [ ] **Symlink & Windows Junction Escape Tests (`tests/security_hardgate.test.js`)**: Prove junctions/symlinks inside shared folders or `saveDir` cannot read or zip external host files
+- [ ] **Command-Injection & Argument-Smuggling Fuzzing**: Fuzz `$(...)`, `&`, and `--vf=...` payloads across FFmpeg, `adb`, `netsh`, and Explorer launch paths
+- [ ] **Electron Sandbox & CSP Runtime Audit**: Automated test asserting `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, and strict CSP on every window
+- [ ] **Slowloris, Header-Flood & Memory-DoS Suite**: Half-open connection timeouts, oversized header/JSON limits, and concurrent upload exhaustion guards
+- [ ] **Airgap Zero-Egress Proof**: Runtime hook proving zero outbound internet requests when `airgapMode: true`
+- [ ] **Updater HTTPS-Downgrade & Tamper-Binary Rejection**: Block `http://` redirects and reject 1-byte tampered update payloads via `SHA256SUMS`
+- [ ] **CRLF Header-Injection & Zip-Slip Tests**: Block `\r\n` `Content-Disposition` smuggling and `../` entries in `/api/zip`
+- [ ] **Multi-Category Presets & Power Tools**: Add **Gamers & Handhelds** (Steam Deck / mod-pack / save-file sync), **Students & Classrooms** (campus-firewall QR room drop), and **Developers & Homelabbers** (`curl`/token CLI upload & ADB APK sideloading)
+
+## v4.0.0 (Horizon: Ecosystem, Mass Adoption & GitHub Growth)
 - [ ] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: Lightweight container for Unraid, Synology, TrueNAS & Raspberry Pi
 - [ ] **Optional Lite Mobile Receiver Companion**: Native iOS/Android receiver for pure offline phone-to-phone transfers with no PC
 - [ ] **Opt-In P2P Internet Tunnel (`WebRTC` / `TURN`)**: Cross-network transfers when off-LAN (disabled in `Airgap Mode`)
 - [ ] **Verified macOS & Linux Parity**: Real-hardware macOS Finder Quick Action & Linux `.desktop`/Wayland/firewall parity
+- [ ] **GitHub Community & Visibility Engine**: `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/` (Bug, Feature, Security), Good First Issues, GitHub Discussions, repository topics, and regular creator/category showcase releases under `Powered by BeamDrop by p4inz-code`
