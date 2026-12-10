@@ -50,6 +50,8 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can verify that your download matches what was built.
 
+> **Need a custom build for your studio, event, or team?** Custom builds (pre-configured ports, branding, or tailored OS/arch targets) are distributed on request via [GitHub Issues](https://github.com/p4inz-code/beamdrop/issues) or [atharvapatil.tech](https://atharvapatil.tech).
+
 <p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
 
 ## How it works
