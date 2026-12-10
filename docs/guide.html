@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeamDrop Guide - Workflows, Settings Reference &amp; FAQ</title>
+  <meta name="description" content="Complete BeamDrop user guide: 4-step workflow, every setting explained in plain English, keyboard shortcuts, and troubleshooting fixes." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/guide.html" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <div class="topbar-wrap">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="BeamDrop logo" class="brand-logo" />
+        <span>BeamDrop</span>
+        <span class="ver-tag">v4.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="guide.html" class="active">Guide &amp; Settings</a>
+        <a href="creators.html">Creators &amp; OBS</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="btn-theme">Light</button>
+        <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-solid" href="downloads.html">Download</a>
+      </div>
+    </header>
+  </div>
+
+  <main class="wrap">
+    <section class="subpage-hero">
+      <p class="kicker">DOCUMENTATION / REFERENCE</p>
+      <h1>Guide, Settings &amp; Troubleshooting</h1>
+      <p class="lead">Everything from quick QR pairing and shortcuts to every setting inside BeamDrop explained clearly.</p>
+    </section>
+
+    <section class="section" id="walkthrough">
+      <div class="section-head">
+        <div>
+          <h2>Workflow Reference</h2>
+          <p class="section-sub">Switch stages to see exact pairing, streaming, room, and update details.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Workflow stages">
+          <button type="button" class="tab-btn active" data-walk="pair">Connect</button>
+          <button type="button" class="tab-btn" data-walk="stream">Transfer</button>
+          <button type="button" class="tab-btn" data-walk="room">Room &amp; Text</button>
+          <button type="button" class="tab-btn" data-walk="update">Updates &amp; Repair</button>
+        </div>
+      </div>
+      <div class="matrix-3" id="walk-cards"></div>
+    </section>
+
+    <section class="section" id="settings-guide">
+      <div class="section-head">
+        <div>
+          <h2>Every Setting Explained</h2>
+          <p class="section-sub">Plain-English reference for every privacy, creator, network, and transfer toggle.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Setting</th><th>What it does</th><th>Recommended when</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Hide IP / Streamer Mode</strong></td><td>Masks LAN IPs or file names and enables OS <strong>Capture Shield</strong> (pure black in OBS, Discord, and screenshots).</td><td>Live streaming, screen recording, or public demos</td></tr>
+            <tr><td><strong>Language (12 Languages)</strong></td><td>Translates Desktop &amp; Mobile main UI (<code>en</code>, <code>es</code>, <code>hi</code>, <code>ar</code> RTL, <code>fr</code>, <code>de</code>, <code>pt</code>, <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>ru</code>, <code>id</code>) while keeping Settings in English.</td><td>Sharing with international guests or teams</td></tr>
+            <tr><td><strong>Room Title &amp; Custom Slug</strong></td><td>Sets a custom mobile header (e.g. <code>Studio Dailies</code>) and short route (<code>/dailies</code>) above the <code>Powered by BeamDrop</code> footer.</td><td>Events, workshops, and creator drop rooms</td></tr>
+            <tr><td><strong>Creator Profile Links</strong></td><td>Pins up to 4 verified <code>https://</code> links (YouTube, Twitch, GitHub, Website) on the guest mobile page.</td><td>Public packs, client handoffs, and live rooms</td></tr>
+            <tr><td><strong>Collect Mode</strong></td><td>Hides all host files and saves guest uploads neatly into <code>Submissions/&lt;DeviceName&gt;/</code>.</td><td>Classrooms, client reviews, and fan submissions</td></tr>
+            <tr><td><strong>Auto-Remove After Downloads</strong></td><td>Automatically unshares a file after <code>1x</code> or <code>5x</code> completed downloads (or keep <code>Unlimited</code>).</td><td>One-time tickets, keys, or limited drops</td></tr>
+            <tr><td><strong>Wi-Fi QoS Speed Limit</strong></td><td>Caps download stream speed at <code>Unlimited</code>, <code>25 MB/s</code>, or <code>10 MB/s</code>.</td><td>Keeping shared home/office routers responsive</td></tr>
+            <tr><td><strong>HTTPS Encryption</strong></td><td>Enables local TLS certificates and unlocks client-side WebCrypto SHA-256 verification in mobile browsers.</td><td>Untrusted Wi-Fi or hash verification</td></tr>
+            <tr><td><strong>100% Offline (Airgap) Mode</strong></td><td>Blocks all outbound internet requests including GitHub update checks.</td><td>Strict offline studios or airgapped machines</td></tr>
+            <tr><td><strong>Auto-Beam Watch Folder</strong></td><td>Automatically shares new files dropped into a chosen folder (such as OBS Replay Buffer).</td><td>Instant replay clipping and camera tethering</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="shortcuts">
+      <div class="section-head">
+        <div>
+          <h2>Shortcuts, Flags &amp; Endpoints</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Shortcut / Flag / Endpoint</th><th>Behavior</th><th>Where to use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><kbd>Ctrl+Shift+B</kbd></td><td>Quick-beam current clipboard text, URL, or file path</td><td>Windows global hotkey</td></tr>
+            <tr><td><kbd>Ctrl+O</kbd> / <kbd>Ctrl+Shift+O</kbd></td><td>Add Files or Add Folder</td><td>Desktop main window</td></tr>
+            <tr><td><code>?instant=1</code></td><td>Auto-open target item or folder on mobile after QR scan</td><td>Enable Instant Open in Settings</td></tr>
+            <tr><td><code>beamdrop.local:5050/&lt;slug&gt;</code></td><td>Custom short room link (e.g. <code>/live</code>, <code>/dailies</code>)</td><td>Set Custom URL Slug in Settings</td></tr>
+            <tr><td><code>127.0.0.1:5050/dock</code></td><td>Localhost-only OBS Browser Dock status widget</td><td>OBS Studio Custom Browser Dock</td></tr>
+            <tr><td><code>--portable</code></td><td>Store settings, trusted devices, and logs in local <code>./data</code></td><td>USB-stick or locked-down Windows usage</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="section-head">
+        <div><h2>Troubleshooting &amp; FAQ</h2></div>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item open">
+          <button type="button" class="faq-q">My phone cannot open the QR link on Wi-Fi<span class="faq-sign">+</span></button>
+          <div class="faq-a">Confirm both devices are on the same Wi-Fi network without guest AP isolation. In BeamDrop Connect, click <strong>Fix Firewall</strong> to allow port 5050, or use the IP dropdown on the QR card to pick your Wi-Fi adapter instead of a VPN/virtual adapter.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">Will updating overwrite my settings or trusted devices?<span class="faq-sign">+</span></button>
+          <div class="faq-a">No. Setup detects your existing install, closes background instances safely, removes stale files, shows a full post-repair receipt, and preserves your settings and trusted devices in <code>%APPDATA%\beamdrop</code>.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">A 4K MKV video will not play directly in mobile Safari<span class="faq-sign">+</span></button>
+          <div class="faq-a">Enable <strong>Play MKV Videos in Browser</strong> (FFmpeg Live Remux) in Settings, or tap <strong>Open in VLC</strong> / Download on the mobile player.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">What happens if an upload stops mid-way or my PC restarts?<span class="faq-sign">+</span></button>
+          <div class="faq-a">BeamDrop writes <code>.meta.json</code> checkpoints alongside <code>.part</code> files so multi-GB uploads resume cleanly from the last completed chunk after a restart.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>BeamDrop · Copyright &copy; 2026 <a href="https://atharvapatil.tech" target="_blank" rel="noopener">Atharva Patil (p4inz-code)</a> · GNU GPL-3.0-or-later</span>
+      <span class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="creators.html">Creators</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="site.js"></script>
+  <script>
+    const WALK_DATA = {
+      pair: [
+        { idx: '01', title: 'QR, mDNS & Multi-IP', desc: 'Scan the QR or open beamdrop.local:5050. Switch adapters in one click if VPNs or virtual bridges are active.' },
+        { idx: '02', title: 'PIN & Host Approval', desc: 'New browsers enter the rotating 4-digit PIN and wait for your 1-click Allow on PC. Trust devices to skip future prompts.' },
+        { idx: '03', title: 'Wi-Fi QR & Instant Open', desc: 'Share a Wi-Fi join QR from Connect and enable ?instant=1 so scanning opens the target folder right away.' }
+      ],
+      stream: [
+        { idx: '01', title: '256 GB Streaming & ZIP', desc: 'Files stream straight from disk with low memory use. Multi-file selections stream as zero-overhead STORE ZIP archives.' },
+        { idx: '02', title: 'HTTP 206 & Subtitles', desc: 'Seek anywhere inside large MP4, MOV, or MKV videos on mobile browsers with automatic .srt and .vtt subtitle tracks.' },
+        { idx: '03', title: 'Persistent Resume & QoS', desc: 'Sidecar .meta.json checkpoints resume interrupted uploads after restarts, and QoS caps streams at 10 or 25 MB/s.' }
+      ],
+      room: [
+        { idx: '01', title: 'Ctrl+Shift+B Quick Beam', desc: 'Send your current clipboard text, link, or file path from anywhere on Windows without switching windows.' },
+        { idx: '02', title: 'Burn 60s Secrets', desc: 'Mark passwords or OTPs as Burn 60s so they erase automatically across PC and phones after 60 seconds.' },
+        { idx: '03', title: 'Room, Collect & Push Now', desc: 'Serve up to 64 guests, switch to Collect Mode for isolated student/client submissions, or push live banners.' }
+      ],
+      update: [
+        { idx: '01', title: 'Version Picker', desc: 'Inside Software Update, step to the next version or jump directly to latest with automatic SHA-256 verification.' },
+        { idx: '02', title: 'Auto-Repair Setup', desc: 'Setup detects existing installs via Registry & PE version, refreshes binaries, cleans stale files, and shows a receipt.' },
+        { idx: '03', title: 'Airgap Compliance', desc: 'Turn on Airgap Mode to block all outbound update checks and keep every packet inside your local network.' }
+      ]
+    };
+    const walkCards = document.getElementById('walk-cards');
+    function renderWalk(key) {
+      walkCards.innerHTML = (WALK_DATA[key] || WALK_DATA.pair).map((item) => `
+        <article class="cell">
+          <div class="cell-idx">${item.idx}</div>
+          <h3>${item.title}</h3>
+          <p>${item.desc}</p>
+        </article>
+      `).join('');
+    }
+    renderWalk('pair');
+    document.querySelectorAll('[data-walk]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-walk]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderWalk(btn.getAttribute('data-walk'));
+      });
+    });
+  </script>
+</body>
+</html>

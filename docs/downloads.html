@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Download BeamDrop v4.0.0 - Windows, macOS, Linux &amp; Docker</title>
+  <meta name="description" content="Download BeamDrop v4.0.0 for Windows, macOS, Linux, or run headless via CLI and Docker NAS." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/downloads.html" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <div class="topbar-wrap">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="BeamDrop logo" class="brand-logo" />
+        <span>BeamDrop</span>
+        <span class="ver-tag">v4.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide &amp; Settings</a>
+        <a href="creators.html">Creators &amp; OBS</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html" class="active">Downloads</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="btn-theme">Light</button>
+        <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-solid" href="https://github.com/p4inz-code/beamdrop/releases/latest" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </header>
+  </div>
+
+  <main class="wrap">
+    <section class="subpage-hero">
+      <p class="kicker">RELEASES &amp; SELF-HOSTING</p>
+      <h1>Download BeamDrop v4.0.0</h1>
+      <p class="lead">Pick your desktop OS, verify the SHA-256 checksum, or deploy the headless Docker container on your NAS.</p>
+    </section>
+
+    <section class="section" id="download">
+      <div class="section-head">
+        <div>
+          <h2>Desktop Installers</h2>
+          <p class="section-sub">Select your operating system to see the exact file to download and checksum command.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Operating system">
+          <button type="button" class="tab-btn active" data-os="windows">Windows</button>
+          <button type="button" class="tab-btn" data-os="macos">macOS</button>
+          <button type="button" class="tab-btn" data-os="linux">Linux</button>
+        </div>
+      </div>
+      <div id="dl-content"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Headless CLI &amp; Docker / NAS</h2>
+          <p class="section-sub">Run BeamDrop 24/7 on Unraid, Synology, TrueNAS, or Raspberry Pi with host networking.</p>
+        </div>
+      </div>
+
+      <div class="matrix-2">
+        <div class="cell">
+          <div class="cell-idx">HEADLESS CLI</div>
+          <h3>Run Without Electron</h3>
+          <p>Start the transfer server directly in any terminal:</p>
+          <pre style="margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--text);">git clone https://github.com/p4inz-code/beamdrop.git
+cd beamdrop &amp;&amp; npm install
+npm run server</pre>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">DOCKER COMPOSE</div>
+          <h3>Always-On Studio / NAS Node</h3>
+          <p>Use the included <code>Dockerfile</code> and <code>docker-compose.yml</code>:</p>
+          <pre style="margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--text);">docker compose up -d --build</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>BeamDrop · Copyright &copy; 2026 <a href="https://atharvapatil.tech" target="_blank" rel="noopener">Atharva Patil (p4inz-code)</a> · GNU GPL-3.0-or-later</span>
+      <span class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide</a>
+        <a href="creators.html">Creators</a>
+        <a href="security.html">Security</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="site.js"></script>
+  <script>
+    const OS_DATA = {
+      windows: {
+        file: 'BeamDrop.Setup.4.0.0.exe',
+        notes: [
+          '<strong>Recommended:</strong> Custom Setup wizard with Auto-Repair, post-repair receipt, Start Menu shortcuts, and Explorer right-click menu.',
+          '<strong>Portable / Unpacked:</strong> Use <code>BeamDrop.4.0.0.exe</code> (supports <code>--portable</code>) or <code>BeamDrop-4.0.0-win.zip</code>.',
+          '<strong>Ignore:</strong> <code>*.blockmap</code> and <code>latest.yml</code>.'
+        ],
+        cmdLabel: 'Verify SHA-256 in PowerShell',
+        cmd: 'Get-FileHash .\\BeamDrop.Setup.4.0.0.exe -Algorithm SHA256'
+      },
+      macos: {
+        file: 'BeamDrop-4.0.0-arm64.dmg',
+        notes: [
+          '<strong>Apple Silicon:</strong> Open the DMG and drag BeamDrop into Applications.',
+          '<strong>First launch:</strong> Right-click BeamDrop in Applications and choose Open.',
+          '<strong>Ignore:</strong> <code>latest-mac.yml</code>.'
+        ],
+        cmdLabel: 'Verify SHA-256 in Terminal',
+        cmd: 'shasum -a 256 BeamDrop-4.0.0-arm64.dmg'
+      },
+      linux: {
+        file: 'BeamDrop-4.0.0.AppImage / beamdrop_4.0.0_amd64.deb',
+        notes: [
+          '<strong>Universal AppImage:</strong> Mark executable and run directly.',
+          '<strong>Debian / Ubuntu:</strong> Install the <code>.deb</code> package via <code>apt</code> or <code>dpkg</code>.',
+          '<strong>Ignore:</strong> <code>latest-linux.yml</code>.'
+        ],
+        cmdLabel: 'Verify & run in Terminal',
+        cmd: 'sha256sum BeamDrop-4.0.0.AppImage && chmod +x BeamDrop-4.0.0.AppImage'
+      }
+    };
+    const dlContent = document.getElementById('dl-content');
+    function renderOs(os) {
+      const d = OS_DATA[os] || OS_DATA.windows;
+      dlContent.innerHTML = `
+        <div class="dl-panel">
+          <div>
+            <div class="dl-file">${d.file}</div>
+            <ul class="dl-list">${d.notes.map((n) => `<li>${n}</li>`).join('')}</ul>
+            <a class="btn-lg" href="https://github.com/p4inz-code/beamdrop/releases/latest" target="_blank" rel="noopener">Open Latest Release</a>
+          </div>
+          <div class="cmd-box">
+            <div class="cmd-label">${d.cmdLabel}</div>
+            <div class="cmd-code">${d.cmd}</div>
+            <div class="cmd-foot">Compare with <code>SHA256SUMS-*.txt</code> on the release page.</div>
+          </div>
+        </div>
+      `;
+    }
+    renderOs('windows');
+    document.querySelectorAll('[data-os]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-os]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderOs(btn.getAttribute('data-os'));
+      });
+    });
+  </script>
+</body>
+</html>

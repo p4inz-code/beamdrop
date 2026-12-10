@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeamDrop for Creators, Streamers &amp; Teams - Case Studies</title>
+  <meta name="description" content="How streamers, video editors, filmmakers, speakers, gamers, students, and developers use BeamDrop with OBS Browser Dock, Capture Shield, and Creator Presets." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/creators.html" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <div class="topbar-wrap">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="BeamDrop logo" class="brand-logo" />
+        <span>BeamDrop</span>
+        <span class="ver-tag">v4.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide &amp; Settings</a>
+        <a href="creators.html" class="active">Creators &amp; OBS</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="btn-theme">Light</button>
+        <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-solid" href="downloads.html">Download</a>
+      </div>
+    </header>
+  </div>
+
+  <main class="wrap">
+    <section class="subpage-hero">
+      <p class="kicker">CREATOR PLAYBOOKS &amp; CASE STUDIES</p>
+      <h1>Built for Streamers, Sets &amp; Classrooms</h1>
+      <p class="lead">One-click audience presets, localhost-only OBS Browser Dock, custom /live URL slugs, and pinned creator links.</p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>6 Audience Playbooks</h2>
+          <p class="section-sub">Apply any preset directly from the Connect tab in BeamDrop.</p>
+        </div>
+      </div>
+
+      <div class="matrix-2">
+        <div class="cell">
+          <div class="cell-idx">PRESET 01 · STREAMERS &amp; EDITORS</div>
+          <h3>Live Broadcast + Replay Handoff</h3>
+          <p>Enables <strong>Capture Shield</strong> (OBS, Discord, and Snipping Tool see a black window), sets <code>/live</code>, and pairs with <strong>Link OBS Replays</strong> so saved replay clips appear immediately on your editor's phone or iPad.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">PRESET 02 · PHOTOGRAPHERS &amp; FILM</div>
+          <h3>On-Set Dailies &amp; 4K Review</h3>
+          <p>Opens <strong>Read-Only Room</strong> at <code>/dailies</code> over a laptop hotspot with zero internet. Clients browse cached thumbnails, scrub multi-GB 4K footage with HTTP 206 + <code>.srt</code> notes, and see your pinned portfolio links.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">PRESET 03 · SPEAKERS &amp; MUSICIANS</div>
+          <h3>64-Phone Room Drops &amp; Push Now</h3>
+          <p>Serves slide decks, project files, or lossless WAV stems at <code>/stage</code> with Read-Only Room locked. Click <strong>Push</strong> on any item to display a live open/download banner across all connected phones.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">PRESET 04 · GAMERS &amp; MODDERS</div>
+          <h3>Handhelds &amp; Mod-Pack Sync</h3>
+          <p>Move multi-GB save folders, texture packs, or Steam Deck builds at <code>/mods</code> with zero cloud limits or compression.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">PRESET 05 · STUDENTS &amp; CLASSROOMS</div>
+          <h3>Collect Mode Submissions Inbox</h3>
+          <p>Hides host files and isolates student uploads into <code>Submissions/&lt;DeviceName&gt;/</code> at <code>/class</code> without campus cloud logins.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">PRESET 06 · DEVELOPERS &amp; HOMELABS</div>
+          <h3>Builds, APKs &amp; ADB USB Turbo</h3>
+          <p>Share builds at <code>/dev</code>, verify integrity in-browser with WebCrypto SHA-256, or bridge Android over <code>adb reverse</code> with Airplane Mode on.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Step-by-Step Pro Setups</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Integration</th><th>How to Set Up</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>OBS Studio Custom Browser Dock</strong></td><td>In OBS: <code>Docks &rarr; Custom Browser Docks</code> &rarr; paste <code>http://127.0.0.1:5050/dock</code>. Restricted to localhost; exposes zero LAN IP, PIN, or filenames.</td></tr>
+            <tr><td><strong>Android USB Turbo (ADB)</strong></td><td>Enable USB Debugging on Android, connect USB cable, and click <strong>USB Turbo (ADB)</strong> in BeamDrop Connect (runs <code>adb reverse tcp:5050 tcp:5050</code>). Open <code>http://localhost:5050</code> on the phone.</td></tr>
+            <tr><td><strong>Creator Profile Links</strong></td><td>Open Settings, enter up to 4 verified <code>https://</code> links (YouTube, Twitch, GitHub, Website), and guests see them cleanly above <code>Powered by BeamDrop by p4inz-code</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>BeamDrop · Copyright &copy; 2026 <a href="https://atharvapatil.tech" target="_blank" rel="noopener">Atharva Patil (p4inz-code)</a> · GNU GPL-3.0-or-later</span>
+      <span class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="site.js"></script>
+</body>
+</html>

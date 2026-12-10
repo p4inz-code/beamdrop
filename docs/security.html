@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeamDrop Security Architecture &amp; Hard-Gate Verification</title>
+  <meta name="description" content="BeamDrop security model: OS Capture Shield, Panic Lock, Airgap zero-egress, Electron sandbox/CSP, junction escape immunity, and secret-redacted logging." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/security.html" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <div class="topbar-wrap">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="BeamDrop logo" class="brand-logo" />
+        <span>BeamDrop</span>
+        <span class="ver-tag">v4.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide &amp; Settings</a>
+        <a href="creators.html">Creators &amp; OBS</a>
+        <a href="security.html" class="active">Security</a>
+        <a href="downloads.html">Downloads</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="btn-theme">Light</button>
+        <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-solid" href="downloads.html">Download</a>
+      </div>
+    </header>
+  </div>
+
+  <main class="wrap">
+    <section class="subpage-hero">
+      <p class="kicker">SECURITY &amp; PRIVACY ARCHITECTURE</p>
+      <h1>Zero Cloud, Hardened Local</h1>
+      <p class="lead">Every pairing request, upload, stream, and diagnostic log is guarded and verified by automated security hard-gate suites.</p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Core Defense Layers</h2>
+        </div>
+      </div>
+      <div class="matrix-2">
+        <div class="cell">
+          <div class="cell-idx">LAYER 01 · CAPTURE SHIELD</div>
+          <h3>Black-Screen Protection</h3>
+          <p>Engaging <strong>Hide IP</strong>, <strong>Streamer Mode</strong>, or <strong>Panic Lock</strong> activates <code>setContentProtection(true)</code> so OBS, Discord, Zoom, and Windows Snipping Tool capture a pure black window while your monitor stays readable.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">LAYER 02 · AUTH &amp; REPLAY</div>
+          <h3>PIN Rate Limit + UA Binding</h3>
+          <p>4-digit rotating PINs use constant-time comparison, IP lockout on brute-force attempts, 1-click PC approval, and User-Agent bound <code>HttpOnly; SameSite=Strict</code> tokens.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">LAYER 03 · PANIC LOCK &amp; AIRGAP</div>
+          <h3>Instant Revocation &amp; Zero Egress</h3>
+          <p>Panic Lock terminates all WebSockets (1008), invalidates every token, rotates PIN and QR secret, and engages Capture Shield. Airgap Mode blocks all outbound update checks at both IPC and updater layers.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">LAYER 04 · REDACTED LOGS</div>
+          <h3>Secret-Safe Diagnostics</h3>
+          <p><code>DiagnosticsLogger</code> strips PINs, bearer tokens, <code>bd_token</code>, and Wi-Fi passwords before writing rotating logs or diagnostics reports.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>7-Suite Hard-Gate Test Coverage</h2>
+          <p class="section-sub">Automated checks verified in <code>tests/security_hardgate.test.js</code> alongside unit, stress, and E2E suites.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Hard-Gate Suite</th><th>What It Proves</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>1. Junction &amp; Symlink Escape</strong></td><td>Windows directory junctions inside shared folders cannot read or zip external host files via <code>/api/zip</code>.</td></tr>
+            <tr><td><strong>2. Command-Injection Audit</strong></td><td>Zero <code>child_process.exec()</code> or <code>shell: true</code> calls across main, server, network, and installer modules.</td></tr>
+            <tr><td><strong>3. Electron Sandbox &amp; CSP</strong></td><td>Every window enforces <code>contextIsolation: true</code>, <code>nodeIntegration: false</code>, <code>sandbox: true</code>, <code>webSecurity: true</code>, and strict CSP.</td></tr>
+            <tr><td><strong>4. Slowloris &amp; DoS Caps</strong></td><td>Bounded HTTP <code>headersTimeout</code> and immediate rejection/drop on oversized auth JSON and single-POST payloads.</td></tr>
+            <tr><td><strong>5. Airgap Zero-Egress</strong></td><td><code>AppUpdater</code> refuses both update checks and downloads when <code>airgapMode</code> is enabled.</td></tr>
+            <tr><td><strong>6. Checksum Integrity</strong></td><td><code>SHA256SUMS</code> parser and updater reject 1-character tampered hashes before launch.</td></tr>
+            <tr><td><strong>7. CRLF, Redaction &amp; Collect Mode</strong></td><td>Blocks <code>\r\n</code> header injection, redacts secrets from logs, and isolates guest uploads into <code>Submissions/&lt;DeviceName&gt;/</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>BeamDrop · Copyright &copy; 2026 <a href="https://atharvapatil.tech" target="_blank" rel="noopener">Atharva Patil (p4inz-code)</a> · GNU GPL-3.0-or-later</span>
+      <span class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide</a>
+        <a href="creators.html">Creators</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="security.txt">security.txt</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="site.js"></script>
+</body>
+</html>
