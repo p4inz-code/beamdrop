@@ -362,12 +362,14 @@ async function startServerFromSettings() {
     ffmpegRemux: settings.ffmpegRemux,
     requireApproval: settings.requireApproval,
     roomMode: settings.roomMode,
+    collectMode: settings.collectMode,
     readOnlyRoom: settings.readOnlyRoom,
     disablePin: settings.disablePin,
     shareExpiryMinutes: settings.shareExpiryMinutes,
     watchDir: settings.watchDir,
     watchSyncMode: settings.watchSyncMode,
     oneTimeShare: settings.oneTimeShare,
+    maxDownloads: settings.maxDownloads,
     duplicatePolicy: settings.duplicatePolicy,
     instantOpen: settings.instantOpen,
     lowMemoryMode: settings.lowMemoryMode,
@@ -567,6 +569,9 @@ function registerIpc() {
     server.roomTitle = next.roomTitle;
     server.customSlug = next.customSlug;
     server.creatorLinks = next.creatorLinks;
+    server.collectMode = Boolean(next.collectMode);
+    server.maxDownloads = next.maxDownloads;
+    if (updater) updater.airgapMode = Boolean(next.airgapMode);
     server.setShareExpiryMinutes(next.shareExpiryMinutes);
     server.setWatchSync(next.watchDir, next.watchSyncMode);
     if (prev.globalHotkey !== next.globalHotkey) {
@@ -590,7 +595,7 @@ function registerIpc() {
         mdns.stop();
       }
     }
-    if (prev.locale !== next.locale || prev.roomTitle !== next.roomTitle || prev.customSlug !== next.customSlug || JSON.stringify(prev.creatorLinks) !== JSON.stringify(next.creatorLinks)) {
+    if (prev.locale !== next.locale || prev.roomTitle !== next.roomTitle || prev.customSlug !== next.customSlug || prev.collectMode !== next.collectMode || JSON.stringify(prev.creatorLinks) !== JSON.stringify(next.creatorLinks)) {
       server.broadcastState();
     }
     const state = await buildAppState();
@@ -616,6 +621,9 @@ function registerIpc() {
     server.roomTitle = next.roomTitle;
     server.customSlug = next.customSlug;
     server.creatorLinks = next.creatorLinks;
+    server.collectMode = Boolean(next.collectMode);
+    server.maxDownloads = next.maxDownloads;
+    if (updater) updater.airgapMode = Boolean(next.airgapMode);
     syncGlobalHotkey(next.globalHotkey);
     syncCaptureProtection();
     stopWatchFolder();
@@ -784,7 +792,38 @@ function registerIpc() {
         roomTitle: 'Session Files',
         customSlug: 'stage',
         readOnlyRoom: true,
-        roomMode: true
+        roomMode: true,
+        collectMode: false
+      },
+      gamer: {
+        hideIp: false,
+        streamerMode: false,
+        defaultShareLayout: 'list',
+        roomTitle: 'Mod & Save Drop',
+        customSlug: 'mods',
+        readOnlyRoom: false,
+        roomMode: true,
+        collectMode: false
+      },
+      student: {
+        hideIp: false,
+        streamerMode: false,
+        defaultShareLayout: 'list',
+        roomTitle: 'Class Submissions',
+        customSlug: 'class',
+        readOnlyRoom: false,
+        roomMode: true,
+        collectMode: true
+      },
+      developer: {
+        hideIp: false,
+        streamerMode: false,
+        defaultShareLayout: 'list',
+        roomTitle: 'Build & APK Drop',
+        customSlug: 'dev',
+        readOnlyRoom: false,
+        roomMode: true,
+        collectMode: false
       }
     };
     const patch = presets[presetId];
@@ -792,6 +831,7 @@ function registerIpc() {
     const next = await settingsStore.update(patch);
     server.setRoomMode(next.roomMode);
     server.setReadOnlyRoom(next.readOnlyRoom);
+    server.collectMode = Boolean(next.collectMode);
     server.roomTitle = next.roomTitle;
     server.customSlug = next.customSlug;
     syncCaptureProtection();
@@ -799,6 +839,16 @@ function registerIpc() {
     const state = await buildAppState();
     sendToRenderer('event:state', state);
     return state;
+  });
+
+  ipcMain.handle('app:log-client-error', (_e, payload) => {
+    const msg = payload && typeof payload === 'object' ? `${payload.message || 'Renderer error'} (${payload.source || 'ui'})` : String(payload || 'Renderer error');
+    logger?.error('Renderer', msg);
+    return true;
+  });
+
+  ipcMain.handle('app:get-logs', (_e, level = 'ALL') => {
+    return logger ? logger.getLogs({ level }) : [];
   });
 
   ipcMain.handle('app:pick-obs-replays', async () => {
@@ -1124,7 +1174,8 @@ app.whenReady().then(async () => {
   updater = new AppUpdater({
     repo: 'p4inz-code/beamdrop',
     currentVersion: app.getVersion(),
-    downloadDir: path.join(app.getPath('temp'), 'BeamDropUpdates')
+    downloadDir: path.join(app.getPath('temp'), 'BeamDropUpdates'),
+    airgapMode: settingsStore.get().airgapMode
   });
   updater.on('status', (st) => sendToRenderer('event:updater-status', st));
   updater.on('progress', (pr) => sendToRenderer('event:updater-progress', pr));

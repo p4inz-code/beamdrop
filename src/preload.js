@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('beamdrop', {
   adbTurbo: (enable = true) => ipcRenderer.invoke('app:adb-turbo', enable),
   applyPreset: (presetId) => ipcRenderer.invoke('app:apply-preset', presetId),
   pickObsReplays: () => ipcRenderer.invoke('app:pick-obs-replays'),
+  logClientError: (payload) => ipcRenderer.invoke('app:log-client-error', payload),
+  getLogs: (level = 'ALL') => ipcRenderer.invoke('app:get-logs', level),
   revokeSession: (sessionId) => ipcRenderer.invoke('app:revoke-session', sessionId),
   revokeTrusted: (id) => ipcRenderer.invoke('app:revoke-trusted', id),
   refreshNetwork: () => ipcRenderer.invoke('app:refresh-network'),

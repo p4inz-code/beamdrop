@@ -173,12 +173,14 @@ class BeamDropServer extends EventEmitter {
     this.maxFileSize = options.maxFileSize ?? 256 * 1024 * 1024 * 1024; // 256 GB
     this.requireApproval = options.requireApproval ?? true;
     this.roomMode = Boolean(options.roomMode);
+    this.collectMode = Boolean(options.collectMode);
     this.readOnlyRoom = Boolean(options.readOnlyRoom);
     this.disablePin = Boolean(options.disablePin);
     this.shareExpiryMinutes = Number(options.shareExpiryMinutes) || 0;
     this.watchDir = options.watchDir || '';
     this.watchSyncMode = Boolean(options.watchSyncMode);
     this.oneTimeShare = Boolean(options.oneTimeShare);
+    this.maxDownloads = [0, 1, 5].includes(Number(options.maxDownloads)) ? Number(options.maxDownloads) : 0;
     this.duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(options.duplicatePolicy) ? options.duplicatePolicy : 'rename';
     this.instantOpen = Boolean(options.instantOpen);
     this.lowMemoryMode = Boolean(options.lowMemoryMode);
@@ -606,6 +608,7 @@ class BeamDropServer extends EventEmitter {
   }
 
   getPublicFileList() {
+    if (this.collectMode) return [];
     const now = Date.now();
     const RISKY_EXTS = new Set(['.exe', '.msi', '.bat', '.cmd', '.ps1', '.vbs', '.sh', '.dmg', '.appimage', '.scr', '.pif', '.com']);
     return Array.from(this.sharedItems.values())
@@ -619,6 +622,7 @@ class BeamDropServer extends EventEmitter {
         isRisky: !item.isDirectory && RISKY_EXTS.has(path.extname(item.name || '').toLowerCase()),
         source: item.source,
         addedAt: item.addedAt,
+        downloadCount: item.downloadCount || 0,
         expiresAt: item.expiresAt || null
       }));
   }
@@ -682,6 +686,7 @@ class BeamDropServer extends EventEmitter {
       customSlug: this.customSlug,
       creatorLinks: this.creatorLinks,
       readOnlyRoom: this.readOnlyRoom,
+      collectMode: this.collectMode,
       roomPush: this.roomBroadcast
     });
   }
@@ -834,11 +839,15 @@ class BeamDropServer extends EventEmitter {
     }
   }
 
-  async resolveUniqueDestination(filename) {
+  async resolveUniqueDestination(filename, deviceName = '') {
     const clean = sanitizeFilename(filename);
     const ext = path.extname(clean);
     const stem = path.basename(clean, ext);
-    const destRoot = this.watchSyncMode && this.watchDir ? this.watchDir : this.saveDir;
+    let destRoot = this.watchSyncMode && this.watchDir ? this.watchDir : this.saveDir;
+    if (this.collectMode) {
+      const folder = sanitizeFilename(deviceName || 'Guest');
+      destRoot = resolveSafePath(path.join(this.saveDir, 'Submissions'), folder);
+    }
     await fsp.mkdir(destRoot, { recursive: true });
     let candidate = clean;
     let counter = 1;
@@ -967,6 +976,7 @@ class BeamDropServer extends EventEmitter {
         return sendJson(res, 200, {
           files: this.getPublicFileList(),
           readOnlyRoom: this.readOnlyRoom,
+          collectMode: this.collectMode,
           hwEncoder: this.ffmpegHwEncoder,
           locale: this.locale,
           roomTitle: this.roomTitle,
@@ -1214,12 +1224,28 @@ class BeamDropServer extends EventEmitter {
       }
     });
 
+    let downloadCounted = false;
+    const recordDownloadEnd = () => {
+      if (downloadCounted) return;
+      downloadCounted = true;
+      if (meta.fileId && meta.mode === 'download' && this.sharedItems.has(meta.fileId)) {
+        const item = this.sharedItems.get(meta.fileId);
+        item.downloadCount = (item.downloadCount || 0) + 1;
+        if (this.oneTimeShare || (this.maxDownloads > 0 && item.downloadCount >= this.maxDownloads)) {
+          this.removeSharedItem(meta.fileId);
+        } else {
+          this.broadcast('files:updated', this.getPublicFileList());
+          this.emit('files:changed', this.getPublicFileList());
+        }
+      }
+    };
+
     stream.on('end', () => {
       if (meta.trackDownload) emitProgress('completed');
-      if (this.oneTimeShare && meta.fileId && meta.mode === 'download') {
-        this.removeSharedItem(meta.fileId);
-      }
+      recordDownloadEnd();
     });
+
+    res.once('finish', recordDownloadEnd);
 
     stream.on('error', () => {
       if (meta.trackDownload) emitProgress('error');
@@ -1755,7 +1781,7 @@ class BeamDropServer extends EventEmitter {
       return sendJson(res, 507, { error: 'Insufficient disk space in PC save folder' });
     }
 
-    const dest = await this.resolveUniqueDestination(body.filename || 'upload.bin');
+    const dest = await this.resolveUniqueDestination(body.filename || 'upload.bin', session.deviceName);
     const uploadId = crypto.randomUUID();
     const tempPath = resolveSafePath(this.getTempDir(), `${uploadId}.part`);
     const metaPath = resolveSafePath(this.getTempDir(), `${uploadId}.meta.json`);
@@ -1933,7 +1959,7 @@ class BeamDropServer extends EventEmitter {
 
     let finalPath = exactCandidate;
     if (this.duplicatePolicy !== 'overwrite') {
-      const dest = await this.resolveUniqueDestination(cleanName);
+      const dest = await this.resolveUniqueDestination(cleanName, session.deviceName);
       finalPath = dest.fullPath;
       this.reservedPaths.delete(finalPath);
     }

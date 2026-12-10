@@ -150,11 +150,12 @@ function fetchText(url, maxRedirects = 5) {
 }
 
 class AppUpdater extends EventEmitter {
-  constructor({ repo = 'p4inz-code/beamdrop', currentVersion = '1.4.0', downloadDir } = {}) {
+  constructor({ repo = 'p4inz-code/beamdrop', currentVersion = '1.4.0', downloadDir, airgapMode = false } = {}) {
     super();
     this.repo = repo;
     this.currentVersion = currentVersion;
     this.downloadDir = downloadDir;
+    this.airgapMode = Boolean(airgapMode);
     this.latestRelease = null;
     this.availableReleases = [];
     this.downloadedPath = null;
@@ -199,6 +200,9 @@ class AppUpdater extends EventEmitter {
   }
 
   async checkForUpdates() {
+    if (this.airgapMode) {
+      throw new Error('Blocked: Offline Airgap Mode is enabled');
+    }
     const listUrl = `https://api.github.com/repos/${this.repo}/releases?per_page=15`;
     let releases = [];
 
@@ -256,6 +260,9 @@ class AppUpdater extends EventEmitter {
   }
 
   async downloadUpdate(targetVersion = '') {
+    if (this.airgapMode) {
+      throw new Error('Blocked: Offline Airgap Mode is enabled');
+    }
     const cleanTarget = String(targetVersion || '').replace(/^v/i, '').trim();
     const chosen = (cleanTarget && this.availableReleases.find((r) => r.version === cleanTarget)) || this.latestRelease;
     const candidates = [
@@ -395,5 +402,7 @@ module.exports = {
   isNewerVersion,
   selectAssetForPlatform,
   parseSha256Sums,
-  buildFallbackAssets
+  buildFallbackAssets,
+  fetchText,
+  fetchRedirectTag
 };

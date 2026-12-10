@@ -258,6 +258,9 @@
                     <button type="button" class="btn btn-sm" data-preset="streamer">Streamer &amp; Editor</button>
                     <button type="button" class="btn btn-sm" data-preset="photographer">Photographer &amp; Film</button>
                     <button type="button" class="btn btn-sm" data-preset="speaker">Speaker &amp; Musician</button>
+                    <button type="button" class="btn btn-sm" data-preset="gamer">Gamers &amp; Mods</button>
+                    <button type="button" class="btn btn-sm" data-preset="student">Students &amp; Class</button>
+                    <button type="button" class="btn btn-sm" data-preset="developer">Developers &amp; APK</button>
                   </div>
                   <div class="preset-row">
                     <button type="button" id="btn-copy-obs-dock" class="btn btn-sm">Copy OBS Dock URL</button>
@@ -555,6 +558,23 @@
           <span>Clear Shared List on Quit</span>
           <input id="set-clear-quit" type="checkbox" class="switch" />
         </label>
+        <label class="setting-row">
+          <span>Collect Mode (Submissions Inbox)</span>
+          <input id="set-collect-mode" type="checkbox" class="switch" />
+        </label>
+        <div class="setting-help">Hides host files and saves guest uploads into Submissions/&lt;DeviceName&gt;/.</div>
+        <div class="setting-row">
+          <span>Auto-Remove After Downloads</span>
+          <input type="hidden" id="set-max-downloads" value="0" />
+          <div class="custom-select custom-select-sm" id="dd-max-downloads">
+            <button type="button" class="custom-select-trigger"><span class="dd-label">Unlimited</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="custom-select-menu hidden">
+              <button type="button" class="custom-select-opt active" data-val="0">Unlimited</button>
+              <button type="button" class="custom-select-opt" data-val="1">1x (One-Time)</button>
+              <button type="button" class="custom-select-opt" data-val="5">5x Downloads</button>
+            </div>
+          </div>
+        </div>
         <label class="setting-row" id="row-context-menu">
           <span>Explorer "Send with BeamDrop"</span>
           <input id="set-context-menu" type="checkbox" class="switch" />

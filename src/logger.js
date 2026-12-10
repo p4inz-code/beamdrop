@@ -6,6 +6,15 @@ const path = require('path');
 const os = require('os');
 
 const MAX_LOG_BYTES = 5 * 1024 * 1024; // 5 MB rotation
+const MAX_RECENT_LINES = 250;
+const MAX_RECENT_ERRORS = 50;
+
+function redactSecrets(text) {
+  return String(text || '')
+    .replace(/\b(pin|qrsecret|trustkey|token|bd_token|password)=([^\s&;,]+)/gi, '$1=[REDACTED]')
+    .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]')
+    .replace(/(WIFI:T:[^;]*;S:[^;]*;P:)([^;]*)(;;)/gi, '$1[REDACTED]$3');
+}
 
 class DiagnosticsLogger {
   constructor(logDir) {
@@ -14,17 +23,23 @@ class DiagnosticsLogger {
     this.backupFile = path.join(logDir, 'beamdrop.log.1');
     this.queue = Promise.resolve();
     this.recentLines = [];
+    this.recentErrors = [];
   }
 
   async init() {
     await fsp.mkdir(this.logDir, { recursive: true });
   }
 
-  log(level, component, message) {
-    const cleanMsg = String(message || '').replace(/[\r\n]+/g, ' ').slice(0, 400);
-    const line = `[${new Date().toISOString()}] [${String(level).toUpperCase()}] [${component}] ${cleanMsg}`;
+  log(level, component, message, maxLen = 1200) {
+    const cleanMsg = redactSecrets(String(message || '').replace(/[\r\n]+/g, ' | ')).slice(0, maxLen);
+    const lvl = String(level || 'INFO').toUpperCase();
+    const line = `[${new Date().toISOString()}] [${lvl}] [${component}] ${cleanMsg}`;
     this.recentLines.push(line);
-    if (this.recentLines.length > 60) this.recentLines.shift();
+    if (this.recentLines.length > MAX_RECENT_LINES) this.recentLines.shift();
+    if (lvl === 'ERROR') {
+      this.recentErrors.push(line);
+      if (this.recentErrors.length > MAX_RECENT_ERRORS) this.recentErrors.shift();
+    }
 
     this.queue = this.queue.then(async () => {
       try {
@@ -55,22 +70,35 @@ class DiagnosticsLogger {
   }
 
   error(component, message) {
-    return this.log('ERROR', component, message);
+    return this.log('ERROR', component, message, 2000);
   }
 
-  async getDiagnosticsReport({ version = '1.3.0', port = 5050, useHttps = false, interfaces = [] } = {}) {
+  logError(component, err, context = '') {
+    const stack = err && err.stack ? String(err.stack) : String(err?.message || err || 'Unknown error');
+    const prefix = context ? `${context}: ` : '';
+    return this.log('ERROR', component, `${prefix}${stack}`, 2000);
+  }
+
+  getLogs({ level = 'ALL' } = {}) {
+    if (String(level).toUpperCase() === 'ERROR') return [...this.recentErrors];
+    return [...this.recentLines];
+  }
+
+  async getDiagnosticsReport({ version = '4.0.0', port = 5050, useHttps = false, interfaces = [], airgapMode = false } = {}) {
     await this.queue;
     const adapterSummary = interfaces.map((i) => `${i.name} (score=${i.score})`).join(', ') || 'none';
     return [
       `BeamDrop Diagnostics (v${version})`,
       `OS: ${os.type()} ${os.release()} (${os.arch()})`,
       `Node: ${process.version} | Electron: ${process.versions.electron || 'N/A'}`,
-      `Protocol: ${useHttps ? 'HTTPS' : 'HTTP'} | Port: ${port}`,
+      `Protocol: ${useHttps ? 'HTTPS' : 'HTTP'} | Port: ${port} | Airgap: ${airgapMode ? 'ON' : 'OFF'}`,
       `Adapters: ${adapterSummary}`,
+      `--- Recent Errors (${this.recentErrors.length}) ---`,
+      ...(this.recentErrors.length ? this.recentErrors : ['(none)']),
       `--- Recent Events (${this.recentLines.length}) ---`,
       ...this.recentLines
     ].join('\n');
   }
 }
 
-module.exports = { DiagnosticsLogger, MAX_LOG_BYTES };
+module.exports = { DiagnosticsLogger, MAX_LOG_BYTES, redactSecrets };

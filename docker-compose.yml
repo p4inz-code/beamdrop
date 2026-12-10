@@ -1,0 +1,12 @@
+services:
+  beamdrop:
+    build: .
+    image: ghcr.io/p4inz-code/beamdrop:latest
+    container_name: beamdrop
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./beamdrop-data:/data
+    environment:
+      - BEAMDROP_PORT=5050
+      - BEAMDROP_SAVE_DIR=/data

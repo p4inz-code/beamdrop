@@ -2,6 +2,19 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.0.0] - 2026-12-10 - Security Hard-Gate, Collect Mode, Logging Overhaul & Docker NAS
+
+### Security & Diagnostics
+- **7-Suite Security Hard-Gate (`tests/security_hardgate.test.js`)**: Verified Windows directory junction / symlink escape immunity in `/api/zip`, zero shell `exec()` / `shell: true` command-injection audit, strict Electron Sandbox & CSP audit, Slowloris header timeout & DoS caps, `AppUpdater` Airgap zero-egress enforcement, `SHA256SUMS` tamper rejection, and CRLF header sanitization.
+- **Error Logging & Secret Redaction (`src/logger.js`, `src/main.js`, `src/renderer/app.js`)**: Expanded `DiagnosticsLogger` to 250 lines + stack-trace `logError`, added `redactSecrets()` for PINs/tokens/Wi-Fi passwords, and added renderer error/rejection forwarding.
+- **XSS Hardening (`src/renderer/app.js`)**: Replaced dynamic banner `innerHTML` with `createElement` + `textContent`.
+
+### New Features & Ecosystem
+- **Collect Mode & N-Time Auto-Expire (`src/server.js`, `src/settings.js`)**: Receive-only submissions inbox (`Submissions/<DeviceName>/`) that hides host files from guests, plus per-item `downloadCount` and `1x` / `5x` / `Unlimited` auto-removal.
+- **Multi-Category Presets (`src/main.js`, `src/renderer/`)**: Added **Gamers & Mods**, **Students & Class**, and **Developers & APK** presets alongside Streamer, Photographer, and Speaker.
+- **Mobile Web UI Polish (`src/mobile/mobile.css`)**: Unified accent tokens, `100dvh` viewport sizing, `16px` coarse-pointer inputs, hidden filter scrollbars, and `<= 420px` topbar fit.
+- **Headless Docker / NAS (`Dockerfile`, `docker-compose.yml`)**: Ready-to-run Alpine container for Unraid, Synology, TrueNAS, and Raspberry Pi.
+
 ## [3.4.0] - 2026-12-10 - In-App Creator Guide, Case Studies, Fresh Promo Video & UX Polish
 
 ### Added & Fixed

@@ -18,7 +18,9 @@ const DEFAULT_SETTINGS = {
   verifySha256: false,
   checkUpdatesOnStartup: true,
   roomMode: false,
+  collectMode: false,
   oneTimeShare: false,
+  maxDownloads: 0,
   clearOnQuit: false,
   watchDir: '',
   contextMenu: false,
@@ -102,6 +104,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(r.duplicatePolicy) ? r.duplicatePolicy : 'rename';
   const speedNum = Number(r.transferSpeedLimit);
   const transferSpeedLimit = [0, 10, 25].includes(speedNum) ? speedNum : 0;
+  const maxDlNum = Number(r.maxDownloads);
+  const maxDownloads = [0, 1, 5].includes(maxDlNum) ? maxDlNum : 0;
   const roomTitle = typeof r.roomTitle === 'string' ? r.roomTitle.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
   const customSlug = sanitizeSlug(r.customSlug);
   const creatorLinks = sanitizeCreatorLinks(r.creatorLinks);
@@ -127,7 +131,9 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     verifySha256: Boolean(r.verifySha256),
     checkUpdatesOnStartup: typeof r.checkUpdatesOnStartup === 'boolean' ? r.checkUpdatesOnStartup : true,
     roomMode: Boolean(r.roomMode),
+    collectMode: Boolean(r.collectMode),
     oneTimeShare: Boolean(r.oneTimeShare),
+    maxDownloads,
     clearOnQuit: Boolean(r.clearOnQuit),
     watchDir,
     contextMenu: Boolean(r.contextMenu),

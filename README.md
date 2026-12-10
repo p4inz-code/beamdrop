@@ -19,7 +19,7 @@ Sending a 10 GB video to your phone shouldn't require uploading it to a cloud dr
 
 BeamDrop runs a small transfer server right on your computer. Drop files or folders into the window (or drop them into your **Auto-Beam Watch Folder**, or right-click **Send with BeamDrop** in Windows Explorer), point your phone camera at the QR code, click **Allow** on your PC, and everything moves at full local Wi-Fi or USB tethering speed, up to **256 GB per file**. Nothing leaves your own network.
 
-> **Watch the 30-second promo video:** [docs/beamdrop-promo.mp4](docs/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
+> **Watch the 17-second walkthrough video:** [docs/beamdrop-promo.mp4](docs/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
 
 <table>
 <tr>
@@ -42,7 +42,7 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 | Your system | Download | Notes |
 |---|---|---|
-| **Windows 10 / 11 (Recommended)** | `BeamDrop Setup 3.0.0.exe` | Custom dark 4-step setup wizard with install folder picker, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
+| **Windows 10 / 11 (Recommended)** | `BeamDrop.Setup.4.0.0.exe` | Custom dark 4-step setup wizard with install folder picker, auto-repair & update receipt, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
 | **Windows (Unpacked Zip)** | `BeamDrop-<version>-win.zip` | Unzip anywhere and run `BeamDrop.exe`. Never unpacks itself into `%TEMP%`, so strict antivirus tools and locked-down PCs leave it alone. |
 | **Windows (Portable)** | `BeamDrop.<version>.exe` | Single executable, no install needed. |
 | **macOS** | `BeamDrop-<version>.dmg` | Open and drag to Applications (unsigned CI build; right-click → Open the first time). |

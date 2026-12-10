@@ -275,13 +275,24 @@ function renderState(state) {
   }
   const panicBanner = $('panic-unlock-banner');
   if (panicBanner) {
+    panicBanner.textContent = '';
     if (state.panicLocked) {
       panicBanner.classList.remove('hidden');
-      panicBanner.innerHTML = '<span><strong>Panic Lock Active</strong> — Screen capture shield ON and guest access locked.</span><button type="button" id="btn-panic-unlock" class="btn btn-sm btn-primary">Unlock</button>';
-      $('btn-panic-unlock')?.addEventListener('click', () => window.beamdrop.panicUnlock());
+      const span = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = 'Panic Lock Active';
+      span.appendChild(strong);
+      span.appendChild(document.createTextNode(' — Screen capture shield ON and guest access locked.'));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-panic-unlock';
+      btn.className = 'btn btn-sm btn-primary';
+      btn.textContent = 'Unlock';
+      btn.addEventListener('click', () => window.beamdrop.panicUnlock());
+      panicBanner.appendChild(span);
+      panicBanner.appendChild(btn);
     } else {
       panicBanner.classList.add('hidden');
-      panicBanner.textContent = '';
     }
   }
   const updBanner = $('update-confirm-banner');
@@ -292,8 +303,20 @@ function renderState(state) {
       window.beamdrop.ackUpdateBanner?.();
     } else if (seen && curVer && seen !== curVer) {
       updBanner.classList.remove('hidden');
-      updBanner.innerHTML = `<span><strong>Updated to BeamDrop v${curVer}</strong> — Settings and trusted devices preserved.</span><button type="button" id="btn-ack-update" class="btn btn-sm">Dismiss</button>`;
-      $('btn-ack-update')?.addEventListener('click', () => window.beamdrop.ackUpdateBanner());
+      updBanner.textContent = '';
+      const span = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = `Updated to BeamDrop v${curVer}`;
+      span.appendChild(strong);
+      span.appendChild(document.createTextNode(' — Settings and trusted devices preserved.'));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-ack-update';
+      btn.className = 'btn btn-sm';
+      btn.textContent = 'Dismiss';
+      btn.addEventListener('click', () => window.beamdrop.ackUpdateBanner());
+      updBanner.appendChild(span);
+      updBanner.appendChild(btn);
     } else {
       updBanner.classList.add('hidden');
     }
@@ -1334,6 +1357,8 @@ $('btn-open-settings').addEventListener('click', () => {
     $('set-remux').checked = Boolean(s.ffmpegRemux);
     $('set-remux').disabled = !currentState.ffmpegAvailable;
     $('set-clear-quit').checked = Boolean(s.clearOnQuit);
+    if ($('set-collect-mode')) $('set-collect-mode').checked = Boolean(s.collectMode);
+    if ($('set-max-downloads')) syncCustomSelect?.('dd-max-downloads', 'set-max-downloads', String(s.maxDownloads || 0));
     $('set-context-menu').checked = Boolean(s.contextMenu);
     if ($('set-watch-sync')) $('set-watch-sync').checked = Boolean(s.watchSyncMode);
     if ($('set-duplicate-policy')) syncCustomSelect?.('dd-duplicate-policy', 'set-duplicate-policy', s.duplicatePolicy || 'rename');
@@ -1419,6 +1444,8 @@ $('btn-save-settings').addEventListener('click', async () => {
     launchAtLogin: $('set-login').checked,
     ffmpegRemux: $('set-remux').checked,
     clearOnQuit: $('set-clear-quit').checked,
+    collectMode: Boolean($('set-collect-mode')?.checked),
+    maxDownloads: Number($('set-max-downloads')?.value || 0),
     contextMenu: $('set-context-menu').checked,
     watchSyncMode: Boolean($('set-watch-sync')?.checked),
     duplicatePolicy: $('set-duplicate-policy')?.value || 'rename',
@@ -1459,6 +1486,7 @@ document.querySelectorAll('[data-preset]').forEach((btn) => {
   btn.addEventListener('click', async () => {
     const id = btn.getAttribute('data-preset');
     await window.beamdrop.applyPreset(id);
+    document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('btn-primary', b === btn));
     showToast(`Applied ${btn.textContent} preset`);
   });
 });
@@ -1867,7 +1895,8 @@ function syncCustomSelect(ddId, inputId, val) {
   ['dd-locale', 'set-locale'],
   ['dd-share-expiry', 'set-share-expiry'],
   ['dd-duplicate-policy', 'set-duplicate-policy'],
-  ['dd-speed-limit', 'set-speed-limit']
+  ['dd-speed-limit', 'set-speed-limit'],
+  ['dd-max-downloads', 'set-max-downloads']
 ].forEach(([ddId, inputId]) => {
   const dd = $(ddId);
   if (!dd) return;
@@ -1910,6 +1939,13 @@ function syncCustomSelect(ddId, inputId, val) {
   });
   document.addEventListener('click', () => menu?.classList.add('hidden'));
 })();
+
+window.addEventListener('error', (ev) => {
+  window.beamdrop?.logClientError?.({ message: ev.message, source: `${ev.filename || 'ui'}:${ev.lineno || 0}` });
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  window.beamdrop?.logClientError?.({ message: String(ev.reason?.message || ev.reason || 'Unhandled promise rejection'), source: 'promise' });
+});
 
 (function initCustomTooltips() {
   const tip = document.createElement('div');
