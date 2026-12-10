@@ -35,7 +35,7 @@
         "softwareVersion": "4.0.0",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "url": "https://p4inz-code.github.io/beamdrop/",
-        "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/latest",
+        "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe",
         "screenshot": "https://p4inz-code.github.io/beamdrop/screenshots/desktop.png",
         "author": { "@type": "Person", "name": "Atharva Patil", "alternateName": "p4inz-code", "url": "https://atharvapatil.tech" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -85,6 +85,7 @@
 
   <main class="wrap">
     <section class="hero-3d-section">
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-ambient" aria-hidden="true"></div>
       <div class="hero-center">
         <div class="hero-pill">
@@ -95,30 +96,181 @@
         <p class="lead">
           Move up to 256 GB between Windows, macOS, Linux, and any phone browser over local Wi-Fi or USB. No cloud upload, no cables, and no phone app to install.
         </p>
-        <div class="cta-row">
-          <a class="btn-lg" href="downloads.html">Download v4.0.0</a>
-          <a class="btn-lg btn-lg-outline" href="guide.html">Explore Guide &rarr;</a>
+
+        <div class="distro-box" id="hero-distro">
+          <div class="distro-top">
+            <a class="btn-lg" id="hero-dl-btn" href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe">
+              Download v4.0.0 for Windows
+            </a>
+            <div class="distro-mode-switch" role="group" aria-label="Distribution format">
+              <button type="button" class="distro-mode-btn active" data-distro="setup">Setup Installer</button>
+              <button type="button" class="distro-mode-btn" data-distro="portable">Portable</button>
+            </div>
+            <a class="btn-lg btn-lg-outline" href="downloads.html#releases">All Releases</a>
+          </div>
+          <div class="distro-meta">
+            <span id="hero-dl-file">BeamDrop.Setup.4.0.0.exe</span>
+            <span>|</span>
+            <button type="button" class="distro-os-btn active" data-hero-os="windows">Windows</button>
+            <button type="button" class="distro-os-btn" data-hero-os="macos">macOS</button>
+            <button type="button" class="distro-os-btn" data-hero-os="linux">Linux</button>
+          </div>
         </div>
+
         <p class="spec-line">Up to 256 GB per file · 64 Room Mode guests · 12 languages · 0 bytes to cloud</p>
+      </div>
+
+      <div class="hero-controls" aria-label="Interactive hero mockup controls">
+        <button type="button" class="ctrl-pill" id="btn-hero-shield">
+          <span class="ctrl-dot"></span>
+          <span id="hero-shield-label">Capture Shield: OFF</span>
+        </button>
+        <button type="button" class="ctrl-pill" data-hero-lang="en">EN</button>
+        <button type="button" class="ctrl-pill" data-hero-lang="es">ES</button>
+        <button type="button" class="ctrl-pill" data-hero-lang="hi">HI</button>
+        <button type="button" class="ctrl-pill" data-hero-lang="ar">AR (RTL)</button>
+        <button type="button" class="ctrl-pill" data-hero-lang="ja">JA</button>
+        <a class="ctrl-pill" href="#simulator">Try Phone Sandbox &darr;</a>
       </div>
 
       <div class="stage-3d-wrap">
         <div class="stage-3d" id="stage-3d">
-          <div class="device-desktop">
+          <div class="device-desktop" id="hero-desktop-frame">
             <div class="device-chrome">
               <div class="chrome-dots"><span></span><span></span><span></span></div>
-              <span>BeamDrop Desktop · Port 5050</span>
-              <span>Capture Shield Ready</span>
+              <span id="hero-chrome-title">BeamDrop Desktop · Port 5050</span>
+              <span id="hero-chrome-badge">Capture Shield Ready</span>
             </div>
-            <img src="screenshots/desktop.png" alt="BeamDrop Desktop app interface" />
+            <div class="device-screen-wrap">
+              <img src="screenshots/desktop.png" alt="BeamDrop Desktop app interface" />
+              <div class="shield-overlay" id="hero-shield-overlay">
+                <div class="shield-badge">OS CAPTURE SHIELD ACTIVE</div>
+                <strong>OBS, Discord &amp; Screenshot Capture Sees Pure Black</strong>
+                <span>Your local display stays readable while your LAN IP, PIN, and files remain hidden from stream capture.</span>
+              </div>
+            </div>
           </div>
+
+          <svg class="beam-arc-svg" viewBox="0 0 280 90" aria-hidden="true">
+            <path id="beam-curve" class="beam-path" d="M 10 68 Q 140 -10 265 44" />
+            <circle class="beam-packet" r="4">
+              <animateMotion dur="1.7s" repeatCount="indefinite" path="M 10 68 Q 140 -10 265 44" />
+            </circle>
+            <circle class="beam-packet" r="3">
+              <animateMotion dur="1.7s" begin="0.85s" repeatCount="indefinite" path="M 10 68 Q 140 -10 265 44" />
+            </circle>
+          </svg>
+
           <div class="device-phone">
             <img src="screenshots/mobile.png" alt="BeamDrop Mobile browser interface" />
           </div>
           <div class="beam-chip">
             <span class="beam-dot"></span>
-            <span>Direct LAN Stream · 0 bytes cloud</span>
+            <span id="hero-beam-text">Direct LAN Stream · 94.2 MB/s · 0 bytes cloud</span>
           </div>
+        </div>
+      </div>
+
+      <div class="trust-bar">
+        <span><strong>Verified Open Source:</strong> Automated unit, security hard-gate, and end-to-end checks on every release.</span>
+        <span class="trust-links">
+          <a href="security.html">Security Hard-Gate</a>
+          <a href="downloads.html#releases">SHA256SUMS</a>
+          <a href="creators.html#streamers">#creators</a>
+          <a href="creators.html#studios">#studios</a>
+          <a href="creators.html#labs">#airgap</a>
+          <a href="creators.html#classrooms">#classrooms</a>
+        </span>
+      </div>
+    </section>
+
+    <section class="section" id="story-stage">
+      <div class="section-head">
+        <div>
+          <h2>How Every Transfer Flows</h2>
+          <p class="section-sub">Click or scroll through the four real stages inside every BeamDrop session.</p>
+        </div>
+      </div>
+
+      <div class="story-grid">
+        <div class="story-steps" id="story-steps">
+          <button type="button" class="story-step active" data-story="0">
+            <div class="story-step-tag">STAGE 01 · DROP</div>
+            <h3>Drag &amp; Drop Files or Folders</h3>
+            <p>Drop up to 256 GB per file from Explorer, Finder, or right-click Send with BeamDrop.</p>
+          </button>
+          <button type="button" class="story-step" data-story="1">
+            <div class="story-step-tag">STAGE 02 · PAIR</div>
+            <h3>Instant QR &amp; 4-Digit PIN Handshake</h3>
+            <p>Scan with iOS Camera or Android Lens. Rate-limited PIN + explicit Approve button keeps strangers out.</p>
+          </button>
+          <button type="button" class="story-step" data-story="2">
+            <div class="story-step-tag">STAGE 03 · BROADCAST</div>
+            <h3>Room Mode (64 Phones) &amp; Collect Inbox</h3>
+            <p>Share one folder to an entire room or collect isolated guest uploads with SHA-256 verification.</p>
+          </button>
+          <button type="button" class="story-step" data-story="3">
+            <div class="story-step-tag">STAGE 04 · STREAM</div>
+            <h3>Direct Disk Stream &amp; HTTP 206 Seeking</h3>
+            <p>Scrub 4K footage with .srt/.vtt subtitles directly in Safari or Chrome, or grab folders as STORE ZIPs.</p>
+          </button>
+        </div>
+
+        <div class="story-sticky-stage">
+          <div class="story-card-3d" id="story-card-3d">
+            <div class="story-visual-head">
+              <span id="story-vis-tag">STAGE 01 · LOCAL DESKTOP INGEST</span>
+              <span id="story-vis-port">192.168.1.42:5050</span>
+            </div>
+            <div class="story-visual-body">
+              <div>
+                <div class="story-visual-title" id="story-vis-title">Zero-Copy File Indexing</div>
+                <div class="story-visual-meta" id="story-vis-meta">No temporary duplication · Instant file tree</div>
+              </div>
+              <ul class="story-visual-list" id="story-vis-list">
+                <li>Handles single files up to 256 GB directly from disk</li>
+                <li>Generates 320px cached thumbnails for instant grid browsing</li>
+                <li>Supports Quick Beam global shortcut (Ctrl+Shift+B)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="section-head">
+        <div>
+          <h2>Exploded 3D Architecture Stack</h2>
+          <p class="section-sub">Hover or select any layer to inspect how BeamDrop moves massive files safely without cloud relays.</p>
+        </div>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-stack" id="arch-stack">
+          <div class="arch-layer active" data-arch="0" tabindex="0">
+            <div class="arch-layer-num">LAYER 01 · TRANSPORT</div>
+            <h3>Direct Disk Stream &amp; HTTP 206 / STORE ZIP</h3>
+            <p>Zero-compression streaming directly from disk with minimal RAM overhead.</p>
+          </div>
+          <div class="arch-layer" data-arch="1" tabindex="0">
+            <div class="arch-layer-num">LAYER 02 · SECURITY</div>
+            <h3>Local 4-Digit PIN, HttpOnly Cookies &amp; TLS</h3>
+            <p>Rate-limited pairing, optional self-signed HTTPS, and Airgap zero-egress lock.</p>
+          </div>
+          <div class="arch-layer" data-arch="2" tabindex="0">
+            <div class="arch-layer-num">LAYER 03 · PRIVACY &amp; UI</div>
+            <h3>Capture Shield, Privacy Eye &amp; 12 Languages</h3>
+            <p>OS-level content protection blanks OBS/screenshots while keeping your screen clear.</p>
+          </div>
+        </div>
+
+        <div class="arch-detail" id="arch-detail">
+          <h3 id="arch-detail-title">Layer 01: Direct Disk Stream</h3>
+          <p id="arch-detail-desc">Reads byte ranges directly via fs.createReadStream with HTTP 206 Partial Content for instant 4K scrubbing and zero-deflate STORE ZIP folder streaming.</p>
+          <pre id="arch-detail-code">GET /api/download/0?range=bytes=0-1048575
+HTTP/1.1 206 Partial Content
+Content-Range: bytes 0-1048575/14200000000</pre>
         </div>
       </div>
     </section>
@@ -127,7 +279,7 @@
       <div class="section-head">
         <div>
           <h2>Desktop, Mobile &amp; Motion Walkthrough</h2>
-          <p class="section-sub">Switch between the desktop receiver, the zero-install phone browser UI, and the recorded app walkthrough.</p>
+          <p class="section-sub">Switch between the desktop receiver, the zero-install phone browser UI, and the custom promo player.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Interface views">
           <button type="button" class="tab-btn active" data-media="desktop">Desktop</button>
@@ -140,9 +292,23 @@
         <div class="media-frame" id="media-stage">
           <img id="media-desktop" src="screenshots/desktop.png" alt="BeamDrop Desktop interface" />
           <img id="media-mobile" class="hidden" src="screenshots/mobile.png" alt="BeamDrop Mobile browser interface" />
-          <video id="media-video" class="hidden" controls playsinline preload="metadata" poster="screenshots/desktop.png">
+          <video id="media-video" class="hidden" playsinline preload="metadata" poster="screenshots/desktop.png">
             <source src="beamdrop-promo.mp4" type="video/mp4" />
           </video>
+          <div class="video-chrome hidden" id="video-chrome">
+            <div class="video-controls-row">
+              <button type="button" class="btn-ghost" id="vid-play">Play</button>
+              <input type="range" class="video-seek" id="vid-seek" min="0" max="100" value="0" aria-label="Video timeline" />
+              <button type="button" class="btn-ghost" id="vid-mute">Mute</button>
+              <button type="button" class="btn-ghost" id="vid-fs">Fullscreen</button>
+            </div>
+            <div class="video-chapters" aria-label="Video chapters">
+              <button type="button" class="chapter-pill active" data-chap="0">00:00 Drop</button>
+              <button type="button" class="chapter-pill" data-chap="4">00:04 QR Scan</button>
+              <button type="button" class="chapter-pill" data-chap="8">00:08 Stream</button>
+              <button type="button" class="chapter-pill" data-chap="12">00:12 Shield</button>
+            </div>
+          </div>
         </div>
 
         <div class="notes-list">
@@ -157,6 +323,56 @@
           <div class="note-row">
             <h3>HTTP 206 Seeking &amp; STORE ZIP</h3>
             <p>Scrub 4K videos in Safari or Chrome with automatic .srt/.vtt subtitles, or stream multi-file folders as zero-overhead STORE ZIP archives.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="simulator">
+      <div class="section-head">
+        <div>
+          <h2>Time-Saved Calculator &amp; Phone Sandbox</h2>
+          <p class="section-sub">Compare local Wi-Fi 6 / USB speed against cloud round-trips, and test the phone browser UI live.</p>
+        </div>
+      </div>
+
+      <div class="sim-grid">
+        <div class="calc-card">
+          <h3>Transfer Time-Saved Estimator</h3>
+          <p class="section-sub">Pick a file size to compare local LAN (~90 MB/s) against typical cloud upload + download (~5 MB/s).</p>
+          <div class="size-pills" role="group" aria-label="File size presets">
+            <button type="button" class="tab-btn active" data-gb="1">1 GB</button>
+            <button type="button" class="tab-btn" data-gb="10">10 GB</button>
+            <button type="button" class="tab-btn" data-gb="50">50 GB</button>
+            <button type="button" class="tab-btn" data-gb="128">128 GB</button>
+            <button type="button" class="tab-btn" data-gb="256">256 GB</button>
+          </div>
+          <div class="calc-bars">
+            <div>
+              <div class="calc-row-head"><span>BeamDrop Local Wi-Fi 6 / USB</span><strong id="calc-local-time">11 sec</strong></div>
+              <div class="calc-track"><div class="calc-fill local" id="calc-local-bar" style="width:8%"></div></div>
+            </div>
+            <div>
+              <div class="calc-row-head"><span>Typical Cloud Drive (Upload + Download)</span><strong id="calc-cloud-time">6.8 min</strong></div>
+              <div class="calc-track"><div class="calc-fill cloud" id="calc-cloud-bar" style="width:100%"></div></div>
+            </div>
+          </div>
+          <div class="calc-summary" id="calc-summary">Saves ~6.6 min and 1.0 GB of cloud bandwidth.</div>
+        </div>
+
+        <div class="phone-sandbox">
+          <div class="phone-bezel">
+            <div class="phone-top">
+              <span>beamdrop.local:5050</span>
+              <span id="sandbox-status">Connected · PIN OK</span>
+            </div>
+            <div class="phone-tabs">
+              <button type="button" class="tab-btn active" data-sb="files">Files</button>
+              <button type="button" class="tab-btn" data-sb="collect">Collect</button>
+              <button type="button" class="tab-btn" data-sb="room">Room (64)</button>
+              <button type="button" class="tab-btn" data-sb="notes">Text</button>
+            </div>
+            <div class="phone-screen" id="sandbox-screen"></div>
           </div>
         </div>
       </div>
@@ -241,11 +457,153 @@
 
   <script src="site.js"></script>
   <script>
+    // Python.org-style Hero Direct Download Selector
+    const HERO_DISTROS = {
+      windows: {
+        label: 'Windows',
+        setup: { file: 'BeamDrop.Setup.4.0.0.exe', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe' },
+        portable: { file: 'BeamDrop.4.0.0.exe', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.4.0.0.exe' }
+      },
+      macos: {
+        label: 'macOS',
+        setup: { file: 'BeamDrop-4.0.0-arm64.dmg', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-arm64.dmg' },
+        portable: { file: 'BeamDrop-4.0.0-arm64.dmg', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-arm64.dmg' }
+      },
+      linux: {
+        label: 'Linux',
+        setup: { file: 'beamdrop_4.0.0_amd64.deb', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/beamdrop_4.0.0_amd64.deb' },
+        portable: { file: 'BeamDrop-4.0.0.AppImage', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0.AppImage' }
+      }
+    };
+    const ua = navigator.userAgent.toLowerCase();
+    let heroOs = ua.includes('mac') ? 'macos' : (ua.includes('linux') && !ua.includes('android') ? 'linux' : 'windows');
+    let heroMode = 'setup';
+
+    function syncHeroDistro() {
+      const d = HERO_DISTROS[heroOs][heroMode];
+      const btn = document.getElementById('hero-dl-btn');
+      btn.href = d.url;
+      btn.textContent = `Download v4.0.0 for ${HERO_DISTROS[heroOs].label}`;
+      document.getElementById('hero-dl-file').textContent = `${d.file} (${heroMode === 'setup' ? 'Setup' : 'Portable'})`;
+      document.querySelectorAll('[data-hero-os]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-hero-os') === heroOs));
+      document.querySelectorAll('[data-distro]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-distro') === heroMode));
+    }
+    syncHeroDistro();
+    document.querySelectorAll('[data-hero-os]').forEach((b) => b.addEventListener('click', () => { heroOs = b.getAttribute('data-hero-os'); syncHeroDistro(); }));
+    document.querySelectorAll('[data-distro]').forEach((b) => b.addEventListener('click', () => { heroMode = b.getAttribute('data-distro'); syncHeroDistro(); }));
+
+    // Interactive Hero Controls: Capture Shield + Live Language Mockup Switcher
+    const shieldBtn = document.getElementById('btn-hero-shield');
+    const desktopFrame = document.getElementById('hero-desktop-frame');
+    let shieldOn = false;
+    shieldBtn.addEventListener('click', () => {
+      shieldOn = !shieldOn;
+      desktopFrame.classList.toggle('shield-active', shieldOn);
+      shieldBtn.classList.toggle('shield-on', shieldOn);
+      shieldBtn.classList.toggle('active', shieldOn);
+      document.getElementById('hero-shield-label').textContent = shieldOn ? 'Capture Shield: ON (OBS Black)' : 'Capture Shield: OFF';
+      document.getElementById('hero-chrome-badge').textContent = shieldOn ? 'Protected · Black Capture' : 'Capture Shield Ready';
+    });
+
+    const HERO_LANGS = {
+      en: { title: 'BeamDrop Desktop · Port 5050', beam: 'Direct LAN Stream · 94.2 MB/s · 0 bytes cloud', rtl: false },
+      es: { title: 'BeamDrop Escritorio · Puerto 5050', beam: 'Transmisión LAN directa · 94.2 MB/s · 0 bytes nube', rtl: false },
+      hi: { title: 'BeamDrop डेस्कटॉप · पोर्ट 5050', beam: 'सीधा LAN स्ट्रीम · 94.2 MB/s · 0 बाइट क्लाउड', rtl: false },
+      ar: { title: 'BeamDrop سطح المكتب · منفذ 5050', beam: 'بث محلي مباشر · 94.2 MB/s · 0 بايت سحابة', rtl: true },
+      ja: { title: 'BeamDrop デスクトップ · ポート 5050', beam: 'ローカルLAN転送 · 94.2 MB/s · クラウド 0 B', rtl: false }
+    };
+    document.querySelectorAll('[data-hero-lang]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const code = b.getAttribute('data-hero-lang');
+        const cfg = HERO_LANGS[code] || HERO_LANGS.en;
+        document.querySelectorAll('[data-hero-lang]').forEach((x) => x.classList.toggle('active', x === b));
+        document.getElementById('hero-chrome-title').textContent = cfg.title;
+        document.getElementById('hero-beam-text').textContent = cfg.beam;
+        desktopFrame.setAttribute('dir', cfg.rtl ? 'rtl' : 'ltr');
+      });
+    });
+
+    // Scroll-Scrubbed / Clickable 3D Storytelling Band
+    const STORY_DATA = [
+      {
+        tag: 'STAGE 01 · LOCAL DESKTOP INGEST', port: '192.168.1.42:5050',
+        title: 'Zero-Copy File Indexing', meta: 'No temporary duplication · Instant file tree',
+        items: ['Handles single files up to 256 GB directly from disk', 'Generates 320px cached thumbnails for instant grid browsing', 'Supports Quick Beam global shortcut (Ctrl+Shift+B)'],
+        rot: 'rotateX(6deg) rotateY(-6deg)'
+      },
+      {
+        tag: 'STAGE 02 · QR & PIN PAIRING', port: 'PIN: 4829 · 5 attempts max',
+        title: 'Instant Phone Browser Handshake', meta: 'iOS Camera & Android Lens ready',
+        items: ['Zero phone app install required (Safari / Chrome)', 'Rate-limited 4-digit PIN with HttpOnly media cookies', 'Explicit desktop Approve / Reject device prompt'],
+        rot: 'rotateX(2deg) rotateY(4deg)'
+      },
+      {
+        tag: 'STAGE 03 · ROOM & COLLECT', port: 'Room Mode · 64 Guests',
+        title: 'Multi-Device Broadcast & Inbox', meta: 'Push Now live toast alerts + isolated guest uploads',
+        items: ['Up to 64 phones connected simultaneously', 'Collect Mode stores guest files in isolated folders', 'SHA-256 verification confirms every uploaded chunk'],
+        rot: 'rotateX(-3deg) rotateY(-4deg)'
+      },
+      {
+        tag: 'STAGE 04 · DIRECT STREAMING', port: 'HTTP 206 · STORE ZIP',
+        title: '4K Seeking & Zero-Overhead ZIPs', meta: 'Automatic .srt/.vtt subtitle track injection',
+        items: ['Scrub multi-gigabyte MKV/MP4 footage in browser', 'Stream multi-file folders as zero-CPU STORE ZIPs', 'Works over Wi-Fi 6, Hotspot, or USB Tethering'],
+        rot: 'rotateX(4deg) rotateY(6deg)'
+      }
+    ];
+    function selectStory(idx) {
+      const s = STORY_DATA[idx] || STORY_DATA[0];
+      document.querySelectorAll('.story-step').forEach((el, i) => el.classList.toggle('active', i === idx));
+      document.getElementById('story-vis-tag').textContent = s.tag;
+      document.getElementById('story-vis-port').textContent = s.port;
+      document.getElementById('story-vis-title').textContent = s.title;
+      document.getElementById('story-vis-meta').textContent = s.meta;
+      document.getElementById('story-vis-list').innerHTML = s.items.map((x) => `<li>${x}</li>`).join('');
+      document.getElementById('story-card-3d').style.transform = s.rot;
+    }
+    document.querySelectorAll('.story-step').forEach((btn) => {
+      btn.addEventListener('click', () => selectStory(Number(btn.getAttribute('data-story'))));
+    });
+
+    // Exploded 3D Architecture Stack
+    const ARCH_DATA = [
+      {
+        title: 'Layer 01: Direct Disk Stream',
+        desc: 'Reads byte ranges directly via fs.createReadStream with HTTP 206 Partial Content for instant 4K scrubbing and zero-deflate STORE ZIP folder streaming.',
+        code: 'GET /api/download/0?range=bytes=0-1048575\nHTTP/1.1 206 Partial Content\nContent-Range: bytes 0-1048575/14200000000'
+      },
+      {
+        title: 'Layer 02: Local PIN, Cookies & Airgap Lock',
+        desc: 'Blocks directory traversal and junction escapes via realpath containment, enforces CSRF checks, and cuts all outbound requests in Airgap Mode.',
+        code: 'resolveSafePath(rootDir, userInput)\nCookie: bd_token=...; HttpOnly; SameSite=Strict\nAirgap Mode: 0 outbound DNS/HTTP calls'
+      },
+      {
+        title: 'Layer 03: Capture Shield & Localized UI',
+        desc: 'Engages OS setContentProtection(true) on Hide IP, Streamer Mode, or Panic Lock so OBS and screenshot tools capture pure black.',
+        code: 'win.setContentProtection(true)\nUI: 12 languages + RTL layout support\nGlobal Quick Beam: Ctrl+Shift+B'
+      }
+    ];
+    document.querySelectorAll('.arch-layer').forEach((layer) => {
+      const activate = () => {
+        const idx = Number(layer.getAttribute('data-arch'));
+        document.querySelectorAll('.arch-layer').forEach((l, i) => l.classList.toggle('active', i === idx));
+        const d = ARCH_DATA[idx] || ARCH_DATA[0];
+        document.getElementById('arch-detail-title').textContent = d.title;
+        document.getElementById('arch-detail-desc').textContent = d.desc;
+        document.getElementById('arch-detail-code').textContent = d.code;
+      };
+      layer.addEventListener('click', activate);
+      layer.addEventListener('mouseenter', activate);
+      layer.addEventListener('focus', activate);
+    });
+
+    // Showcase Media Tabs + Custom Kinetic Video Player
     const mediaStage = document.getElementById('media-stage');
+    const videoEl = document.getElementById('media-video');
+    const videoChrome = document.getElementById('video-chrome');
     const mediaEls = {
       desktop: document.getElementById('media-desktop'),
       mobile: document.getElementById('media-mobile'),
-      video: document.getElementById('media-video')
+      video: videoEl
     };
     document.querySelectorAll('[data-media]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -253,10 +611,98 @@
         btn.classList.add('active');
         const target = btn.getAttribute('data-media');
         mediaStage.classList.toggle('mobile-fit', target === 'mobile');
+        videoChrome.classList.toggle('hidden', target !== 'video');
         Object.entries(mediaEls).forEach(([k, el]) => {
           el.classList.toggle('hidden', k !== target);
           if (k === 'video' && k !== target) el.pause();
         });
+      });
+    });
+
+    const playBtn = document.getElementById('vid-play');
+    const seekEl = document.getElementById('vid-seek');
+    const muteBtn = document.getElementById('vid-mute');
+    playBtn.addEventListener('click', () => {
+      if (videoEl.paused) { videoEl.play(); playBtn.textContent = 'Pause'; }
+      else { videoEl.pause(); playBtn.textContent = 'Play'; }
+    });
+    muteBtn.addEventListener('click', () => {
+      videoEl.muted = !videoEl.muted;
+      muteBtn.textContent = videoEl.muted ? 'Unmute' : 'Mute';
+    });
+    document.getElementById('vid-fs').addEventListener('click', () => {
+      if (videoEl.requestFullscreen) videoEl.requestFullscreen();
+    });
+    videoEl.addEventListener('timeupdate', () => {
+      if (videoEl.duration) seekEl.value = String(Math.round((videoEl.currentTime / videoEl.duration) * 100));
+    });
+    seekEl.addEventListener('input', () => {
+      if (videoEl.duration) videoEl.currentTime = (Number(seekEl.value) / 100) * videoEl.duration;
+    });
+    document.querySelectorAll('[data-chap]').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('[data-chap]').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        videoEl.currentTime = Number(c.getAttribute('data-chap')) || 0;
+        if (videoEl.paused) { videoEl.play(); playBtn.textContent = 'Pause'; }
+      });
+    });
+
+    // Transfer Time-Saved Calculator
+    function fmtDuration(sec) {
+      if (sec < 60) return `${Math.round(sec)} sec`;
+      if (sec < 3600) return `${(sec / 60).toFixed(1)} min`;
+      return `${(sec / 3600).toFixed(1)} hr`;
+    }
+    function updateCalc(gb) {
+      const mb = gb * 1024;
+      const localSec = mb / 90;
+      const cloudSec = (mb / 5) * 2;
+      document.getElementById('calc-local-time').textContent = fmtDuration(localSec);
+      document.getElementById('calc-cloud-time').textContent = fmtDuration(cloudSec);
+      document.getElementById('calc-local-bar').style.width = `${Math.max(4, Math.round((localSec / cloudSec) * 100))}%`;
+      document.getElementById('calc-summary').textContent = `Saves ~${fmtDuration(cloudSec - localSec)} and ${gb} GB of cloud upload/download.`;
+    }
+    document.querySelectorAll('[data-gb]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-gb]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        updateCalc(Number(b.getAttribute('data-gb')));
+      });
+    });
+    updateCalc(1);
+
+    // Live Phone Receiver Sandbox
+    const SANDBOX_VIEWS = {
+      files: `
+        <div class="phone-item"><span>Studio_4K_Cut.mkv (14.2 GB)</span><code>HTTP 206</code></div>
+        <div class="phone-item"><span>Design_Assets/ (64 files)</span><code>STORE ZIP</code></div>
+        <div class="phone-item"><span>IMG_4021_RAW.jpg (18 MB)</span><code>Save</code></div>
+      `,
+      collect: `
+        <p style="color:var(--muted);margin-bottom:10px;">Guest upload inbox is active. Files are saved into an isolated timestamped folder with SHA-256 verification.</p>
+        <code>POST /api/upload/chunk (verified)</code>
+      `,
+      room: `
+        <div class="phone-item"><span>Room Capacity</span><strong>12 / 64 phones</strong></div>
+        <div class="phone-item"><span>Push Notification</span><code>Ready</code></div>
+        <div class="phone-item"><span>Read-Only Lock</span><code>Enabled</code></div>
+      `,
+      notes: `
+        <p style="color:var(--muted);margin-bottom:8px;">Two-way LAN clipboard &amp; pinned creator links:</p>
+        <code>https://atharvapatil.tech</code>
+      `
+    };
+    const sbScreen = document.getElementById('sandbox-screen');
+    function renderSandbox(key) {
+      sbScreen.innerHTML = SANDBOX_VIEWS[key] || SANDBOX_VIEWS.files;
+    }
+    renderSandbox('files');
+    document.querySelectorAll('[data-sb]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-sb]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderSandbox(b.getAttribute('data-sb'));
       });
     });
   </script>

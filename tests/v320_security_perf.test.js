@@ -208,7 +208,10 @@ test('Performance v3.2.0: Wi-Fi QoS Speed Limiter throttles 10 MB/s vs Unlimited
 
 test('Installer Auto-Repair v3.2.0: PID self-kill guard, stale file pruning, and portable data preservation', async (t) => {
   const engineSrc = await fsp.readFile(path.join(__dirname, '..', 'src', 'installer', 'engine.js'), 'utf8');
-  assert.ok(engineSrc.includes('PID ne ${process.pid}'), 'Installer taskkill must exclude process.pid');
+  assert.ok(
+    engineSrc.includes('ExecutablePath') && engineSrc.includes('${process.pid}'),
+    'Installer process stop must scope to dest ExecutablePath and exclude process.pid'
+  );
 
   const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'bd-repair-v320-'));
   t.after(async () => fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}));

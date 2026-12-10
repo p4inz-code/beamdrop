@@ -37,7 +37,6 @@
 
   <main class="wrap">
     <section class="subpage-hero">
-      <p class="kicker">DOCUMENTATION / REFERENCE</p>
       <h1>Guide, Settings &amp; Troubleshooting</h1>
       <p class="lead">Everything from quick QR pairing and shortcuts to every setting inside BeamDrop explained clearly.</p>
     </section>
@@ -108,6 +107,22 @@
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section class="section" id="wizard">
+      <div class="section-head">
+        <div>
+          <h2>Troubleshooting &amp; Firewall Quick-Fix Wizard</h2>
+          <p class="section-sub">Pick your symptom to get the exact 3-step fix and copyable firewall command.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Symptoms">
+          <button type="button" class="tab-btn active" data-sym="connect">Phone cannot connect</button>
+          <button type="button" class="tab-btn" data-sym="portal">Hotel / Campus Wi-Fi</button>
+          <button type="button" class="tab-btn" data-sym="usb">USB Tethering</button>
+          <button type="button" class="tab-btn" data-sym="speed">Slow transfer speed</button>
+        </div>
+      </div>
+      <div class="wizard-box" id="wizard-out"></div>
     </section>
 
     <section class="section" id="faq">
@@ -185,6 +200,73 @@
         document.querySelectorAll('[data-walk]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         renderWalk(btn.getAttribute('data-walk'));
+      });
+    });
+
+    const WIZARD_DATA = {
+      connect: {
+        title: 'Phone cannot open QR link on Wi-Fi',
+        steps: [
+          '1. Check the IP dropdown on the QR card and select your active Wi-Fi adapter (not a VPN or virtual bridge).',
+          '2. Ensure your Windows network profile is set to Private, not Public.',
+          '3. Click Fix Firewall in BeamDrop Connect or run the command on the right as Administrator.'
+        ],
+        cmdLabel: 'Windows Firewall Rule (PowerShell Admin)',
+        cmd: 'netsh advfirewall firewall add rule name="BeamDrop 5050" dir=in action=allow protocol=TCP localport=5050'
+      },
+      portal: {
+        title: 'Hotel, Cafe, or Campus Wi-Fi blocks peer devices',
+        steps: [
+          '1. Public APs often enable client isolation so phones cannot reach laptops on the same SSID.',
+          '2. Turn on Mobile Hotspot on your Windows PC or phone (zero internet data is used for local LAN traffic).',
+          '3. Rescan the updated QR code inside BeamDrop Connect.'
+        ],
+        cmdLabel: 'Linux UFW Rule (if using local hotspot)',
+        cmd: 'sudo ufw allow 5050/tcp'
+      },
+      usb: {
+        title: 'Using USB Tethering / ADB for maximum speed',
+        steps: [
+          '1. Connect your phone via USB-C and enable USB Tethering (Android) or Trust Computer (iOS).',
+          '2. BeamDrop automatically prioritizes USB tethering interfaces for lower latency.',
+          '3. Open the USB adapter IP or beamdrop.local:5050 in your phone browser.'
+        ],
+        cmdLabel: 'Android ADB reverse port forward (optional)',
+        cmd: 'adb reverse tcp:5050 tcp:5050'
+      },
+      speed: {
+        title: 'Transfer speed is slower than expected',
+        steps: [
+          '1. Verify your Wi-Fi QoS Speed Limit in Settings is set to Unlimited.',
+          '2. Connect both PC and phone to 5 GHz or Wi-Fi 6 instead of 2.4 GHz.',
+          '3. Disable VPN clients during large multi-GB local transfers.'
+        ],
+        cmdLabel: 'Test local loopback throughput',
+        cmd: 'curl -o /dev/null -w "%{speed_download}\\n" http://127.0.0.1:5050/api/health'
+      }
+    };
+    function renderWizard(key) {
+      const w = WIZARD_DATA[key] || WIZARD_DATA.connect;
+      document.getElementById('wizard-out').innerHTML = `
+        <h3>${w.title}</h3>
+        <div class="wizard-grid">
+          <ul class="dl-list" style="margin-bottom:0;">${w.steps.map((s) => `<li>${s}</li>`).join('')}</ul>
+          <div class="cmd-box">
+            <div class="cmd-head">
+              <span class="cmd-label">${w.cmdLabel}</span>
+              <button type="button" class="btn-ghost" data-copy="${w.cmd.replace(/"/g, '&quot;')}">Copy</button>
+            </div>
+            <div class="cmd-code">${w.cmd}</div>
+          </div>
+        </div>
+      `;
+    }
+    renderWizard('connect');
+    document.querySelectorAll('[data-sym]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-sym]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderWizard(btn.getAttribute('data-sym'));
       });
     });
   </script>

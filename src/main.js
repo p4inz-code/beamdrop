@@ -1093,6 +1093,11 @@ async function runInstallerWindow() {
       if (!win.isDestroyed()) win.loadFile(path.join(__dirname, 'installer', 'index.html')).catch(() => {});
     }, 250);
   });
+  win.webContents.on('render-process-gone', () => {
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.loadFile(path.join(__dirname, 'installer', 'index.html')).catch(() => {});
+    }, 250);
+  });
 
   const localAppData = process.env.LOCALAPPDATA || path.join(app.getPath('home'), 'AppData', 'Local');
   const defaultInstallDir = process.env.BEAMDROP_INSTALL_DIR || path.join(localAppData, 'Programs', 'BeamDrop');

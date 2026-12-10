@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Download BeamDrop v4.0.0 - Windows, macOS, Linux &amp; Docker</title>
-  <meta name="description" content="Download BeamDrop v4.0.0 for Windows, macOS, Linux, or run headless via CLI and Docker NAS." />
+  <meta name="description" content="Download BeamDrop v4.0.0 Setup or Portable for Windows, macOS, Linux, verify SHA-256 checksums, or deploy headless Docker NAS." />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="icon" type="image/png" href="icon.png" />
@@ -30,34 +30,104 @@
       <div class="top-actions">
         <button type="button" class="btn-ghost" id="btn-theme">Light</button>
         <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn-solid" href="https://github.com/p4inz-code/beamdrop/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a class="btn-solid" href="#download">Install</a>
       </div>
     </header>
   </div>
 
   <main class="wrap">
     <section class="subpage-hero">
-      <p class="kicker">RELEASES &amp; SELF-HOSTING</p>
       <h1>Download BeamDrop v4.0.0</h1>
-      <p class="lead">Pick your desktop OS, verify the SHA-256 checksum, or deploy the headless Docker container on your NAS.</p>
+      <p class="lead">Choose Setup Installer or Portable distribution for your OS, verify SHA-256 checksums, or browse previous releases.</p>
     </section>
 
     <section class="section" id="download">
       <div class="section-head">
         <div>
-          <h2>Desktop Installers</h2>
-          <p class="section-sub">Select your operating system to see the exact file to download and checksum command.</p>
+          <h2>Direct Installers &amp; Portable Builds</h2>
+          <p class="section-sub">Your OS is detected automatically. Switch between Setup Installer and Portable just like Python or Node releases.</p>
         </div>
-        <div class="tabs" role="tablist" aria-label="Operating system">
-          <button type="button" class="tab-btn active" data-os="windows">Windows</button>
-          <button type="button" class="tab-btn" data-os="macos">macOS</button>
-          <button type="button" class="tab-btn" data-os="linux">Linux</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <div class="distro-mode-switch" role="group" aria-label="Distribution format">
+            <button type="button" class="distro-mode-btn active" data-dl-mode="setup">Setup Installer</button>
+            <button type="button" class="distro-mode-btn" data-dl-mode="portable">Portable</button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Operating system">
+            <button type="button" class="tab-btn active" data-os="windows">Windows</button>
+            <button type="button" class="tab-btn" data-os="macos">macOS</button>
+            <button type="button" class="tab-btn" data-os="linux">Linux</button>
+          </div>
         </div>
       </div>
       <div id="dl-content"></div>
     </section>
 
-    <section class="section">
+    <section class="section" id="pkg">
+      <div class="section-head">
+        <div>
+          <h2>Package Managers</h2>
+          <p class="section-sub">Install or update from your terminal with one command.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Package manager">
+          <button type="button" class="tab-btn active" data-pm="winget">winget</button>
+          <button type="button" class="tab-btn" data-pm="scoop">scoop</button>
+          <button type="button" class="tab-btn" data-pm="brew">Homebrew</button>
+          <button type="button" class="tab-btn" data-pm="apt">deb / apt</button>
+        </div>
+      </div>
+      <div class="cmd-box">
+        <div class="cmd-head">
+          <span class="cmd-label" id="pm-label">Windows Package Manager (winget)</span>
+          <button type="button" class="btn-ghost" id="pm-copy" data-copy="winget install p4inz-code.BeamDrop">Copy</button>
+        </div>
+        <div class="cmd-code" id="pm-code">winget install p4inz-code.BeamDrop</div>
+        <div class="cmd-foot" id="pm-foot">Manifests are maintained under packaging/ in the repository.</div>
+      </div>
+    </section>
+
+    <section class="section" id="releases">
+      <div class="section-head">
+        <div>
+          <h2>All Releases</h2>
+          <p class="section-sub">Direct download links for v4.0.0 and prior releases on GitHub.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Version</th><th>Highlights</th><th>Setup Installer</th><th>Portable / Archive</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>v4.0.0</strong></td>
+              <td>Capture Shield, Airgap Mode, Room Mode (64), Collect Inbox, 12 languages, Custom Auto-Repair Setup</td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe">BeamDrop.Setup.4.0.0.exe</a> · <a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-arm64.dmg">.dmg</a> · <a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/beamdrop_4.0.0_amd64.deb">.deb</a></td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.4.0.0.exe">BeamDrop.4.0.0.exe</a> · <a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-win.zip">.zip</a> · <a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0.AppImage">.AppImage</a></td>
+            </tr>
+            <tr>
+              <td><strong>v3.3.0</strong></td>
+              <td>Creator Presets, OBS Browser Dock, /live URL slugs, in-app multi-release updater</td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.3.0" target="_blank" rel="noopener">View v3.3.0 Assets</a></td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.3.0" target="_blank" rel="noopener">Release Page</a></td>
+            </tr>
+            <tr>
+              <td><strong>v3.2.0</strong></td>
+              <td>Post-repair receipt, full localization coverage, settings reference improvements</td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.2.0" target="_blank" rel="noopener">View v3.2.0 Assets</a></td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.2.0" target="_blank" rel="noopener">Release Page</a></td>
+            </tr>
+            <tr>
+              <td><strong>v3.1.x - v2.0.0</strong></td>
+              <td>Sequential port fallback, PWA receiver, custom Setup wizard, HTTP 206 seeking</td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases" target="_blank" rel="noopener">Browse GitHub Releases</a></td>
+              <td><a href="https://github.com/p4inz-code/beamdrop/releases" target="_blank" rel="noopener">All Archives</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="docker">
       <div class="section-head">
         <div>
           <h2>Headless CLI &amp; Docker / NAS</h2>
@@ -98,60 +168,127 @@ npm run server</pre>
   <script>
     const OS_DATA = {
       windows: {
-        file: 'BeamDrop.Setup.4.0.0.exe',
-        notes: [
-          '<strong>Recommended:</strong> Custom Setup wizard with Auto-Repair, post-repair receipt, Start Menu shortcuts, and Explorer right-click menu.',
-          '<strong>Portable / Unpacked:</strong> Use <code>BeamDrop.4.0.0.exe</code> (supports <code>--portable</code>) or <code>BeamDrop-4.0.0-win.zip</code>.',
-          '<strong>Ignore:</strong> <code>*.blockmap</code> and <code>latest.yml</code>.'
-        ],
-        cmdLabel: 'Verify SHA-256 in PowerShell',
-        cmd: 'Get-FileHash .\\BeamDrop.Setup.4.0.0.exe -Algorithm SHA256'
+        setup: {
+          file: 'BeamDrop.Setup.4.0.0.exe',
+          url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe',
+          notes: [
+            '<strong>Setup Wizard:</strong> Auto-Repair for existing installs, Start Menu shortcuts, optional firewall rule, and Explorer right-click menu.',
+            '<strong>Preserves User Data:</strong> Settings and trusted devices stay intact across updates.'
+          ],
+          cmdLabel: 'Verify SHA-256 in PowerShell',
+          cmd: 'Get-FileHash .\\BeamDrop.Setup.4.0.0.exe -Algorithm SHA256',
+          sumsUrl: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-windows-latest.txt'
+        },
+        portable: {
+          file: 'BeamDrop.4.0.0.exe (or BeamDrop-4.0.0-win.zip)',
+          url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.4.0.0.exe',
+          notes: [
+            '<strong>Zero-Install Portable:</strong> Run directly from a USB drive with <code>--portable</code> or a <code>portable.flag</code> file beside the binary.',
+            '<strong>ZIP Archive:</strong> Unpacked binary bundle available as <a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-win.zip">BeamDrop-4.0.0-win.zip</a>.'
+          ],
+          cmdLabel: 'Verify SHA-256 in PowerShell',
+          cmd: 'Get-FileHash .\\BeamDrop.4.0.0.exe -Algorithm SHA256',
+          sumsUrl: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-windows-latest.txt'
+        }
       },
       macos: {
-        file: 'BeamDrop-4.0.0-arm64.dmg',
-        notes: [
-          '<strong>Apple Silicon:</strong> Open the DMG and drag BeamDrop into Applications.',
-          '<strong>First launch:</strong> Right-click BeamDrop in Applications and choose Open.',
-          '<strong>Ignore:</strong> <code>latest-mac.yml</code>.'
-        ],
-        cmdLabel: 'Verify SHA-256 in Terminal',
-        cmd: 'shasum -a 256 BeamDrop-4.0.0-arm64.dmg'
+        setup: {
+          file: 'BeamDrop-4.0.0-arm64.dmg',
+          url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-arm64.dmg',
+          notes: [
+            '<strong>Apple Silicon DMG:</strong> Open the disk image and drag BeamDrop into Applications.',
+            '<strong>First launch:</strong> Right-click BeamDrop in Applications and choose Open.'
+          ],
+          cmdLabel: 'Verify SHA-256 in Terminal',
+          cmd: 'shasum -a 256 BeamDrop-4.0.0-arm64.dmg',
+          sumsUrl: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-macos-latest.txt'
+        },
+        portable: {
+          file: 'BeamDrop-4.0.0-arm64.dmg (Run from DMG or --portable)',
+          url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-arm64.dmg',
+          notes: [
+            '<strong>Portable Mode:</strong> Launch with <code>--portable</code> to store config in a local <code>data/</code> folder.',
+            '<strong>No background daemons:</strong> Nothing stays running once you quit BeamDrop.'
+          ],
+          cmdLabel: 'Verify SHA-256 in Terminal',
+          cmd: 'shasum -a 256 BeamDrop-4.0.0-arm64.dmg',
+          sumsUrl: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-macos-latest.txt'
+        }
       },
       linux: {
-        file: 'BeamDrop-4.0.0.AppImage / beamdrop_4.0.0_amd64.deb',
-        notes: [
-          '<strong>Universal AppImage:</strong> Mark executable and run directly.',
-          '<strong>Debian / Ubuntu:</strong> Install the <code>.deb</code> package via <code>apt</code> or <code>dpkg</code>.',
-          '<strong>Ignore:</strong> <code>latest-linux.yml</code>.'
-        ],
-        cmdLabel: 'Verify & run in Terminal',
-        cmd: 'sha256sum BeamDrop-4.0.0.AppImage && chmod +x BeamDrop-4.0.0.AppImage'
+        setup: {
+          file: 'beamdrop_4.0.0_amd64.deb',
+          url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/beamdrop_4.0.0_amd64.deb',
+          notes: [
+            '<strong>Debian / Ubuntu:</strong> Install with <code>sudo apt install ./beamdrop_4.0.0_amd64.deb</code>.',
+            '<strong>Firewall tip:</strong> Allow port <code>5050/tcp</code> if <code>ufw</code> is active.'
+          ],
+          cmdLabel: 'Verify & install in Terminal',
+          cmd: 'sha256sum beamdrop_4.0.0_amd64.deb && sudo apt install ./beamdrop_4.0.0_amd64.deb',
+          sumsUrl: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-ubuntu-latest.txt'
+        },
+        portable: {
+          file: 'BeamDrop-4.0.0.AppImage',
+          url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0.AppImage',
+          notes: [
+            '<strong>Universal Portable AppImage:</strong> Mark executable and run directly on any distro without root.',
+            '<strong>USB Ready:</strong> Pass <code>--portable</code> to keep settings alongside the AppImage.'
+          ],
+          cmdLabel: 'Verify & run AppImage',
+          cmd: 'sha256sum BeamDrop-4.0.0.AppImage && chmod +x BeamDrop-4.0.0.AppImage && ./BeamDrop-4.0.0.AppImage',
+          sumsUrl: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-ubuntu-latest.txt'
+        }
       }
     };
-    const dlContent = document.getElementById('dl-content');
-    function renderOs(os) {
-      const d = OS_DATA[os] || OS_DATA.windows;
-      dlContent.innerHTML = `
+
+    const ua = navigator.userAgent.toLowerCase();
+    let curOs = ua.includes('mac') ? 'macos' : (ua.includes('linux') && !ua.includes('android') ? 'linux' : 'windows');
+    let curMode = 'setup';
+
+    function renderOs() {
+      const d = OS_DATA[curOs][curMode];
+      document.querySelectorAll('[data-os]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-os') === curOs));
+      document.querySelectorAll('[data-dl-mode]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-dl-mode') === curMode));
+      document.getElementById('dl-content').innerHTML = `
         <div class="dl-panel">
           <div>
             <div class="dl-file">${d.file}</div>
             <ul class="dl-list">${d.notes.map((n) => `<li>${n}</li>`).join('')}</ul>
-            <a class="btn-lg" href="https://github.com/p4inz-code/beamdrop/releases/latest" target="_blank" rel="noopener">Open Latest Release</a>
+            <div class="dl-btn-row">
+              <a class="btn-lg" href="${d.url}">Download ${curMode === 'setup' ? 'Setup' : 'Portable'}</a>
+              <a class="btn-lg btn-lg-outline" href="${d.sumsUrl}" target="_blank" rel="noopener">SHA256SUMS</a>
+            </div>
           </div>
           <div class="cmd-box">
-            <div class="cmd-label">${d.cmdLabel}</div>
+            <div class="cmd-head">
+              <span class="cmd-label">${d.cmdLabel}</span>
+              <button type="button" class="btn-ghost" data-copy="${d.cmd.replace(/"/g, '&quot;')}">Copy</button>
+            </div>
             <div class="cmd-code">${d.cmd}</div>
-            <div class="cmd-foot">Compare with <code>SHA256SUMS-*.txt</code> on the release page.</div>
+            <div class="cmd-foot">Compare output against the release <code>SHA256SUMS</code> file.</div>
           </div>
         </div>
       `;
     }
-    renderOs('windows');
-    document.querySelectorAll('[data-os]').forEach((btn) => {
+    renderOs();
+    document.querySelectorAll('[data-os]').forEach((btn) => btn.addEventListener('click', () => { curOs = btn.getAttribute('data-os'); renderOs(); }));
+    document.querySelectorAll('[data-dl-mode]').forEach((btn) => btn.addEventListener('click', () => { curMode = btn.getAttribute('data-dl-mode'); renderOs(); }));
+
+    const PM_DATA = {
+      winget: { label: 'Windows Package Manager (winget)', cmd: 'winget install p4inz-code.BeamDrop', foot: 'Manifests are maintained under packaging/ in the repository.' },
+      scoop: { label: 'Scoop (Portable Windows)', cmd: 'scoop bucket add beamdrop https://github.com/p4inz-code/beamdrop && scoop install beamdrop', foot: 'Installs portable BeamDrop cleanly without modifying registry paths.' },
+      brew: { label: 'Homebrew Cask (macOS)', cmd: 'brew install --cask beamdrop', foot: 'Formula template lives in packaging/homebrew/beamdrop.rb.' },
+      apt: { label: 'Debian / Ubuntu (.deb)', cmd: 'sudo apt install ./beamdrop_4.0.0_amd64.deb', foot: 'Download the .deb package above, then install with apt.' }
+    };
+    document.querySelectorAll('[data-pm]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-os]').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('[data-pm]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        renderOs(btn.getAttribute('data-os'));
+        const p = PM_DATA[btn.getAttribute('data-pm')];
+        document.getElementById('pm-label').textContent = p.label;
+        document.getElementById('pm-code').textContent = p.cmd;
+        document.getElementById('pm-foot').textContent = p.foot;
+        document.getElementById('pm-copy').setAttribute('data-copy', p.cmd);
       });
     });
   </script>

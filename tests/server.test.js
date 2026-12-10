@@ -1186,5 +1186,6 @@ test('v3.1.6 Gate: Updater multi-release picker sorting & offline Visual Guide',
   assert.ok(r1.installer && /3\.1\.0/.test(r1.installer.name));
 
   const guideHtml = await fsp.readFile(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
-  assert.ok(guideHtml.includes('Your files,') && guideHtml.includes('Which file should I download?'));
+  const dlHtml = await fsp.readFile(path.join(__dirname, '..', 'docs', 'downloads.html'), 'utf8');
+  assert.ok(guideHtml.includes('Your files,') && dlHtml.includes('Direct Installers'));
 });

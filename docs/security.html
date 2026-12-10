@@ -37,9 +37,40 @@
 
   <main class="wrap">
     <section class="subpage-hero">
-      <p class="kicker">SECURITY &amp; PRIVACY ARCHITECTURE</p>
       <h1>Zero Cloud, Hardened Local</h1>
       <p class="lead">Every pairing request, upload, stream, and diagnostic log is guarded and verified by automated security hard-gate suites.</p>
+    </section>
+
+    <section class="section" id="inspector">
+      <div class="section-head">
+        <div>
+          <h2>Interactive Threat-Model &amp; Guard Inspector</h2>
+          <p class="section-sub">Toggle any security guard below to inspect what locks down at runtime and which automated suite verifies it.</p>
+        </div>
+      </div>
+      <div class="wizard-box">
+        <div class="wizard-grid" style="margin-top:0;">
+          <div>
+            <div class="guard-row">
+              <span><strong>Airgap Mode</strong> (Zero Outbound Egress)</span>
+              <button type="button" class="guard-toggle on" data-guard="airgap">ON</button>
+            </div>
+            <div class="guard-row">
+              <span><strong>4-Digit PIN Lock</strong> + Rate Limiter</span>
+              <button type="button" class="guard-toggle on" data-guard="pin">ON</button>
+            </div>
+            <div class="guard-row">
+              <span><strong>OS Capture Shield</strong> (OBS Black)</span>
+              <button type="button" class="guard-toggle on" data-guard="shield">ON</button>
+            </div>
+            <div class="guard-row">
+              <span><strong>Read-Only Share</strong> (Lock Uploads)</span>
+              <button type="button" class="guard-toggle" data-guard="readonly">OFF</button>
+            </div>
+          </div>
+          <div class="cmd-box" id="guard-summary"></div>
+        </div>
+      </div>
     </section>
 
     <section class="section">
@@ -110,5 +141,38 @@
   </main>
 
   <script src="site.js"></script>
+  <script>
+    const guards = { airgap: true, pin: true, shield: true, readonly: false };
+    function renderGuards() {
+      const lines = [
+        guards.airgap
+          ? 'Airgap ON: AppUpdater blocks all outbound DNS/HTTP checks (verified by Hard-Gate Suite 5).'
+          : 'Airgap OFF: Optional manual/in-app GitHub release check allowed.',
+        guards.pin
+          ? 'PIN ON: Constant-time PIN check + IP lockout after 5 failures + HttpOnly UA-bound cookie.'
+          : 'PIN OFF: Open Room Mode; host approval still available per device.',
+        guards.shield
+          ? 'Capture Shield ON: win.setContentProtection(true) renders OBS/screenshots pure black.'
+          : 'Capture Shield OFF: Window visible to normal screen capture.',
+        guards.readonly
+          ? 'Read-Only ON: /api/upload/* endpoints return 403 Forbidden for all guest browsers.'
+          : 'Read-Only OFF: Approved guests can upload chunks with SHA-256 verification.'
+      ];
+      document.getElementById('guard-summary').innerHTML = `
+        <div class="cmd-label">Live Runtime Guard Posture</div>
+        <ul class="dl-list" style="margin-bottom:0;">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>
+      `;
+    }
+    renderGuards();
+    document.querySelectorAll('[data-guard]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.getAttribute('data-guard');
+        guards[k] = !guards[k];
+        btn.classList.toggle('on', guards[k]);
+        btn.textContent = guards[k] ? 'ON' : 'OFF';
+        renderGuards();
+      });
+    });
+  </script>
 </body>
 </html>

@@ -244,6 +244,18 @@ async function readExeProductVersion(exePath) {
   return /^\d+\.\d+\.\d+/.test(v) ? v.split(/[\s+]/)[0] : null;
 }
 
+async function stopInstalledBeamDropProcesses(destDir) {
+  if (process.platform !== 'win32' || !destDir) return;
+  const targetExe = path.join(path.resolve(destDir), 'BeamDrop.exe').replace(/'/g, "''");
+  const psScript = [
+    `$target = '${targetExe}'.ToLowerInvariant();`,
+    `Get-CimInstance Win32_Process -Filter "Name='BeamDrop.exe'" -ErrorAction SilentlyContinue |`,
+    `Where-Object { $_.ExecutablePath -and $_.ExecutablePath.ToLowerInvariant() -eq $target -and $_.ProcessId -ne ${process.pid} } |`,
+    `ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
+  ].join(' ');
+  await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psScript]).catch(() => {});
+}
+
 async function detectExistingInstall(installDir, opts = {}) {
   const skipRegistry = Boolean(opts.skipRegistry);
   let resolved = installDir ? path.resolve(installDir) : '';
@@ -317,7 +329,7 @@ async function installBeamDrop(opts, hooks = {}) {
       logLine: `Auto-Repair: Existing BeamDrop${existing.version ? ` v${existing.version}` : ''} found in ${resolvedDest}`
     });
     if (process.platform === 'win32' && !skipRegistry) {
-      await execFileAsync('taskkill', ['/F', '/FI', `PID ne ${process.pid}`, '/IM', 'BeamDrop.exe']).catch(() => {});
+      await stopInstalledBeamDropProcesses(resolvedDest);
       await new Promise((r) => setTimeout(r, 450));
     }
   }
