@@ -200,7 +200,8 @@
     { label: 'Troubleshooting & Firewall Quick-Fix Wizard', cat: 'Docs', href: 'guide.html#wizard' },
     { label: 'Creators: OBS Browser Dock & /live Slugs', cat: 'Creators', href: 'creators.html' },
     { label: 'Security: Threat Model & Guard Inspector', cat: 'Security', href: 'security.html#inspector' },
-    { label: 'Docker / Unraid / Synology Self-Hosting', cat: 'Self-Host', href: 'downloads.html#docker' }
+    { label: 'Docker / Unraid / Synology Self-Hosting', cat: 'Self-Host', href: 'downloads.html#docker' },
+    { label: 'Donate & Support Free Open Source', cat: 'Support', href: 'donate.html' }
   ];
 
   const topActions = document.querySelector('.top-actions');
