@@ -65,23 +65,23 @@
     <section class="section" id="pkg">
       <div class="section-head">
         <div>
-          <h2>Package Managers</h2>
-          <p class="section-sub">Install or update from your terminal with one command.</p>
+          <h2>Terminal Install (Direct Release Commands)</h2>
+          <p class="section-sub">Real commands that fetch the verified v4.0.0 release assets directly from GitHub. Local winget and Homebrew manifests are in <code>packaging/</code>.</p>
         </div>
-        <div class="tabs" role="tablist" aria-label="Package manager">
-          <button type="button" class="tab-btn active" data-pm="winget">winget</button>
-          <button type="button" class="tab-btn" data-pm="scoop">scoop</button>
-          <button type="button" class="tab-btn" data-pm="brew">Homebrew</button>
-          <button type="button" class="tab-btn" data-pm="apt">deb / apt</button>
+        <div class="tabs" role="tablist" aria-label="Terminal install platform">
+          <button type="button" class="tab-btn active" data-pm="win">PowerShell (Win)</button>
+          <button type="button" class="tab-btn" data-pm="apt">apt (.deb)</button>
+          <button type="button" class="tab-btn" data-pm="appimage">AppImage (Linux)</button>
+          <button type="button" class="tab-btn" data-pm="mac">macOS (curl)</button>
         </div>
       </div>
       <div class="cmd-box">
         <div class="cmd-head">
-          <span class="cmd-label" id="pm-label">Windows Package Manager (winget)</span>
-          <button type="button" class="btn-ghost" id="pm-copy" data-copy="winget install p4inz-code.BeamDrop">Copy</button>
+          <span class="cmd-label" id="pm-label">Windows PowerShell (Setup Installer)</span>
+          <button type="button" class="btn-ghost" id="pm-copy" data-copy="Invoke-WebRequest -Uri https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe -OutFile BeamDrop.Setup.4.0.0.exe; Start-Process .\BeamDrop.Setup.4.0.0.exe">Copy</button>
         </div>
-        <div class="cmd-code" id="pm-code">winget install p4inz-code.BeamDrop</div>
-        <div class="cmd-foot" id="pm-foot">Manifests are maintained under packaging/ in the repository.</div>
+        <div class="cmd-code" id="pm-code">Invoke-WebRequest -Uri https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe -OutFile BeamDrop.Setup.4.0.0.exe; Start-Process .\BeamDrop.Setup.4.0.0.exe</div>
+        <div class="cmd-foot" id="pm-foot">Downloads the v4.0.0 Setup wizard directly and launches it.</div>
       </div>
     </section>
 
@@ -275,10 +275,26 @@ npm run server</pre>
     document.querySelectorAll('[data-dl-mode]').forEach((btn) => btn.addEventListener('click', () => { curMode = btn.getAttribute('data-dl-mode'); renderOs(); }));
 
     const PM_DATA = {
-      winget: { label: 'Windows Package Manager (winget)', cmd: 'winget install p4inz-code.BeamDrop', foot: 'Manifests are maintained under packaging/ in the repository.' },
-      scoop: { label: 'Scoop (Portable Windows)', cmd: 'scoop bucket add beamdrop https://github.com/p4inz-code/beamdrop && scoop install beamdrop', foot: 'Installs portable BeamDrop cleanly without modifying registry paths.' },
-      brew: { label: 'Homebrew Cask (macOS)', cmd: 'brew install --cask beamdrop', foot: 'Formula template lives in packaging/homebrew/beamdrop.rb.' },
-      apt: { label: 'Debian / Ubuntu (.deb)', cmd: 'sudo apt install ./beamdrop_4.0.0_amd64.deb', foot: 'Download the .deb package above, then install with apt.' }
+      win: {
+        label: 'Windows PowerShell (Setup Installer)',
+        cmd: 'Invoke-WebRequest -Uri https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe -OutFile BeamDrop.Setup.4.0.0.exe; Start-Process .\\BeamDrop.Setup.4.0.0.exe',
+        foot: 'Downloads the v4.0.0 Setup wizard directly and launches it.'
+      },
+      apt: {
+        label: 'Debian / Ubuntu (.deb via apt)',
+        cmd: 'curl -LO https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/beamdrop_4.0.0_amd64.deb && sudo apt install ./beamdrop_4.0.0_amd64.deb',
+        foot: 'Downloads the signed release .deb package and installs it with apt.'
+      },
+      appimage: {
+        label: 'Linux Portable (AppImage)',
+        cmd: 'curl -LO https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0.AppImage && chmod +x BeamDrop-4.0.0.AppImage && ./BeamDrop-4.0.0.AppImage',
+        foot: 'Runs directly on any Linux distro without root or installation.'
+      },
+      mac: {
+        label: 'macOS Apple Silicon (.dmg)',
+        cmd: 'curl -LO https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop-4.0.0-arm64.dmg && open BeamDrop-4.0.0-arm64.dmg',
+        foot: 'Downloads the v4.0.0 DMG and mounts it in Finder.'
+      }
     };
     document.querySelectorAll('[data-pm]').forEach((btn) => {
       btn.addEventListener('click', () => {
