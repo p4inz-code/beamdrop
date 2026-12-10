@@ -35,6 +35,9 @@ jobs:
           node --check src/mobile/mobile.js
           node --check tests/server.test.js
       - run: npm test
+      - run: npm run test:stress
+      - run: npm run test:v320
+      - run: npm run test:v330
       - name: Run Playwright & Electron E2E Suite
         if: matrix.os == 'windows-latest'
         run: npm run test:e2e

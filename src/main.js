@@ -73,6 +73,7 @@ function isCaptureProtected() {
 }
 
 function syncCaptureProtection() {
+  if (server) server.captureProtected = isCaptureProtected();
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   const protectedOn = isCaptureProtected();
   try {
@@ -192,8 +193,9 @@ async function buildAppState() {
   selectedAddress = activeAddr;
 
   const proto = settings.useHttps ? 'https' : 'http';
-  const url = `${proto}://${activeAddr}:${server.port}`;
-  const mdnsUrl = settings.enableMdns ? `${proto}://beamdrop.local:${server.port}` : null;
+  const slugPath = settings.customSlug ? `/${settings.customSlug}` : '';
+  const url = `${proto}://${activeAddr}:${server.port}${slugPath}`;
+  const mdnsUrl = settings.enableMdns ? `${proto}://beamdrop.local:${server.port}${slugPath}` : null;
   const qrUrl = `${url}/?q=${encodeURIComponent(server.qrSecret)}${settings.instantOpen ? '&instant=1' : ''}`;
   if (qrUrl !== cachedQrUrl) {
     cachedQrUrl = qrUrl;
@@ -206,6 +208,7 @@ async function buildAppState() {
   return {
     url,
     localBaseUrl: `${proto}://127.0.0.1:${server.port}`,
+    obsDockUrl: `http://127.0.0.1:${server.port}/dock`,
     localPreviewToken: server.localPreviewToken,
     mdnsUrl,
     qrUrl,
@@ -370,7 +373,10 @@ async function startServerFromSettings() {
     lowMemoryMode: settings.lowMemoryMode,
     locale: settings.locale,
     transferSpeedLimit: settings.transferSpeedLimit,
-    roomTitle: settings.roomTitle
+    roomTitle: settings.roomTitle,
+    customSlug: settings.customSlug,
+    creatorLinks: settings.creatorLinks,
+    captureProtected: isCaptureProtected()
   });
 
   server.on('files:changed', (files) => sendToRenderer('event:files', files));
@@ -559,6 +565,8 @@ function registerIpc() {
     server.locale = next.locale;
     server.transferSpeedLimit = next.transferSpeedLimit;
     server.roomTitle = next.roomTitle;
+    server.customSlug = next.customSlug;
+    server.creatorLinks = next.creatorLinks;
     server.setShareExpiryMinutes(next.shareExpiryMinutes);
     server.setWatchSync(next.watchDir, next.watchSyncMode);
     if (prev.globalHotkey !== next.globalHotkey) {
@@ -582,7 +590,7 @@ function registerIpc() {
         mdns.stop();
       }
     }
-    if (prev.locale !== next.locale || prev.roomTitle !== next.roomTitle) {
+    if (prev.locale !== next.locale || prev.roomTitle !== next.roomTitle || prev.customSlug !== next.customSlug || JSON.stringify(prev.creatorLinks) !== JSON.stringify(next.creatorLinks)) {
       server.broadcastState();
     }
     const state = await buildAppState();
@@ -606,6 +614,8 @@ function registerIpc() {
     server.locale = next.locale;
     server.transferSpeedLimit = next.transferSpeedLimit;
     server.roomTitle = next.roomTitle;
+    server.customSlug = next.customSlug;
+    server.creatorLinks = next.creatorLinks;
     syncGlobalHotkey(next.globalHotkey);
     syncCaptureProtection();
     stopWatchFolder();
@@ -745,6 +755,66 @@ function registerIpc() {
         resolve({ ok: true, active: Boolean(enable), port, message: (stdout || '').trim() || `USB Turbo active on port ${port}` });
       });
     });
+  });
+
+  ipcMain.handle('app:apply-preset', async (_e, presetId) => {
+    const presets = {
+      streamer: {
+        hideIp: true,
+        streamerMode: true,
+        defaultShareLayout: 'grid',
+        roomTitle: 'Stream Drops',
+        customSlug: 'live',
+        readOnlyRoom: false,
+        roomMode: false
+      },
+      photographer: {
+        hideIp: false,
+        streamerMode: false,
+        defaultShareLayout: 'grid',
+        roomTitle: 'Studio Dailies',
+        customSlug: 'dailies',
+        readOnlyRoom: true,
+        roomMode: true
+      },
+      speaker: {
+        hideIp: false,
+        streamerMode: false,
+        defaultShareLayout: 'list',
+        roomTitle: 'Session Files',
+        customSlug: 'stage',
+        readOnlyRoom: true,
+        roomMode: true
+      }
+    };
+    const patch = presets[presetId];
+    if (!patch) return null;
+    const next = await settingsStore.update(patch);
+    server.setRoomMode(next.roomMode);
+    server.setReadOnlyRoom(next.readOnlyRoom);
+    server.roomTitle = next.roomTitle;
+    server.customSlug = next.customSlug;
+    syncCaptureProtection();
+    server.broadcastState();
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
+  ipcMain.handle('app:pick-obs-replays', async () => {
+    const videosDir = app.getPath('videos');
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select OBS / Replay Buffer Folder',
+      defaultPath: videosDir,
+      properties: ['openDirectory']
+    });
+    if (res.canceled || res.filePaths.length === 0) return null;
+    const dir = res.filePaths[0];
+    await settingsStore.update({ watchDir: dir });
+    startWatchFolder(dir);
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return dir;
   });
 
   ipcMain.handle('app:revoke-session', (_e, sessionId) => server.revokeSessionById(sessionId));

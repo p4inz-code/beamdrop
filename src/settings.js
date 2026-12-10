@@ -42,9 +42,40 @@ const DEFAULT_SETTINGS = {
   locale: 'en',
   transferSpeedLimit: 0,
   roomTitle: '',
+  customSlug: '',
+  creatorLinks: [],
   lastSeenVersion: '',
   windowBounds: { width: 1240, height: 820 }
 };
+
+const RESERVED_SLUGS = new Set(['api', 'ws', 'dock', 'mobile', 'manifest.json', 'sw.js', 'icon.png', 'mobile.css', 'mobile.js', 'index.html']);
+
+function sanitizeSlug(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+  if (!cleaned || RESERVED_SLUGS.has(cleaned)) return '';
+  return cleaned;
+}
+
+function sanitizeCreatorLinks(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const label = typeof item.label === 'string' ? item.label.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 24) : '';
+    const url = typeof item.url === 'string' ? item.url.trim().slice(0, 256) : '';
+    if (!label || !/^https:\/\//i.test(url)) continue;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:') continue;
+      out.push({ label, url: parsed.toString() });
+    } catch {
+      continue;
+    }
+    if (out.length >= 4) break;
+  }
+  return out;
+}
 
 function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -72,6 +103,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const speedNum = Number(r.transferSpeedLimit);
   const transferSpeedLimit = [0, 10, 25].includes(speedNum) ? speedNum : 0;
   const roomTitle = typeof r.roomTitle === 'string' ? r.roomTitle.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+  const customSlug = sanitizeSlug(r.customSlug);
+  const creatorLinks = sanitizeCreatorLinks(r.creatorLinks);
   const lastSeenVersion = typeof r.lastSeenVersion === 'string' ? r.lastSeenVersion.replace(/[^\d.a-zA-Z-]/g, '').slice(0, 24) : '';
 
   const wb = r.windowBounds && typeof r.windowBounds === 'object' ? r.windowBounds : {};
@@ -118,6 +151,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     locale,
     transferSpeedLimit,
     roomTitle,
+    customSlug,
+    creatorLinks,
     lastSeenVersion,
     windowBounds
   };
@@ -152,4 +187,4 @@ class SettingsStore {
   }
 }
 
-module.exports = { SettingsStore, sanitizeSettings, DEFAULT_SETTINGS };
+module.exports = { SettingsStore, sanitizeSettings, sanitizeSlug, sanitizeCreatorLinks, DEFAULT_SETTINGS };

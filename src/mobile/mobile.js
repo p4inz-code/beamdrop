@@ -258,6 +258,7 @@ async function loadInitialData(silent = false) {
     applyReadOnlyRoom(Boolean(filesData.readOnlyRoom));
     if (filesData.locale) applyMobileLocale(filesData.locale);
     applyRoomTitle(filesData.roomTitle || '');
+    renderCreatorLinks(filesData.creatorLinks || []);
     if (filesData.roomPush) showRoomPushBanner(filesData.roomPush);
     renderFiles(filesData.files || []);
     renderClipboard(clipData.entries || []);
@@ -307,6 +308,27 @@ function applyRoomTitle(roomTitle) {
     badge.textContent = '';
     badge.classList.add('hidden');
   }
+}
+
+function renderCreatorLinks(links) {
+  const bar = $('creator-links-bar');
+  if (!bar) return;
+  bar.textContent = '';
+  const valid = Array.isArray(links) ? links.filter((l) => l && l.label && /^https:\/\//i.test(l.url || '')) : [];
+  if (valid.length === 0) {
+    bar.classList.add('hidden');
+    return;
+  }
+  for (const l of valid.slice(0, 4)) {
+    const a = document.createElement('a');
+    a.className = 'pill';
+    a.href = l.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = l.label;
+    bar.appendChild(a);
+  }
+  bar.classList.remove('hidden');
 }
 
 function showRoomPushBanner(push) {
@@ -413,6 +435,7 @@ function connectWebSocket() {
     } else if (msg.type === 'state:updated') {
       if (msg.payload?.locale) applyMobileLocale(msg.payload.locale);
       if (msg.payload?.roomTitle !== undefined) applyRoomTitle(msg.payload.roomTitle);
+      if (msg.payload?.creatorLinks !== undefined) renderCreatorLinks(msg.payload.creatorLinks);
       if (msg.payload?.readOnlyRoom !== undefined) applyReadOnlyRoom(msg.payload.readOnlyRoom);
       if (msg.payload?.roomPush) showRoomPushBanner(msg.payload.roomPush);
     } else if (msg.type === 'session:revoked') {

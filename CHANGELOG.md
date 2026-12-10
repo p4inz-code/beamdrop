@@ -2,6 +2,15 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.3.0] - 2026-12-10 - Creator Presets, Custom Slugs, Profile Links & OBS Browser Dock
+
+### Added
+- **Custom Local URL Slugs (`src/server.js`, `src/settings.js`, `src/main.js`)**: Host a clean room slug such as `/live`, `/dailies`, or `/stage` with automatic reservation protection against `/api`, `/ws`, and `/dock`.
+- **Creator Profile Links (`src/settings.js`, `src/mobile/`, `src/renderer/`)**: Pin up to 4 verified `https://` profile/social links on the guest mobile page alongside your custom Room Title and `Powered by BeamDrop by p4inz-code`.
+- **Safe OBS Browser Dock (`GET /dock`, `GET /api/dock`)**: Localhost-only status widget for OBS Studio showing active guests, shared items, transfers, and Capture Shield state with zero LAN IP, PIN, or file names exposed.
+- **1-Click Creator Presets & OBS Replay Linker (`src/main.js`, `src/renderer/`)**: Apply **Streamer & Editor**, **Photographer & Film**, or **Speaker & Musician** setups in one click.
+- **Plain-English Settings Explanations (`src/renderer/index.html`, `docs/index.html`)**: Added concise inline setting descriptions in the Settings modal and a full Settings Reference table in the Visual Guide.
+
 ## [3.2.0] - 2026-12-10 - Capture Shield, Auto-Repair, 12-Language i18n & Power Features
 
 ### Security & Auto-Repair

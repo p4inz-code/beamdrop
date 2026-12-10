@@ -23,7 +23,7 @@
     "name": "BeamDrop",
     "operatingSystem": "Windows, macOS, Linux",
     "applicationCategory": "UtilitiesApplication",
-    "softwareVersion": "3.1.6",
+    "softwareVersion": "3.3.0",
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "url": "https://p4inz-code.github.io/beamdrop/",
     "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/latest",
@@ -545,7 +545,7 @@
           <path d="M8 18V6M5 9l3-3 3 3"/><path d="M16 6v12m-3-3 3 3 3-3" stroke="var(--accent)"/>
         </svg>
         <span>BeamDrop</span>
-        <span class="ver-tag">v3.1.6</span>
+        <span class="ver-tag">v3.3.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Sections">
@@ -553,6 +553,7 @@
         <a href="#walkthrough">Workflow</a>
         <a href="#architecture">Architecture</a>
         <a href="#security">Security</a>
+        <a href="#settings-guide">Settings</a>
         <a href="#download">Downloads</a>
         <a href="#faq">FAQ</a>
       </nav>
@@ -574,7 +575,7 @@
           Move large files between Windows, macOS, Linux, and any phone browser over local Wi-Fi or USB. No cloud upload, no cables to hunt for, and no phone app to install.
         </p>
         <div class="cta-row">
-          <a class="btn-lg" href="#download">Download v3.1.6</a>
+          <a class="btn-lg" href="#download">Download v3.3.0</a>
           <a class="link-quiet" href="#showcase">View interface &rarr;</a>
         </div>
         <p class="spec-line">Up to 256 GB per file · 64 devices in Room Mode · 0 bytes to cloud</p>
@@ -718,13 +719,41 @@
 
       <table class="spec-table">
         <thead>
-          <tr><th>Shortcut / Flag</th><th>Behavior</th><th>Where to use</th></tr>
+          <tr><th>Shortcut / Flag / Endpoint</th><th>Behavior</th><th>Where to use</th></tr>
         </thead>
         <tbody>
           <tr><td><kbd>Ctrl+Shift+B</kbd></td><td>Quick-beam current clipboard text, URL, or file path</td><td>Windows global hotkey (toggleable in Settings)</td></tr>
           <tr><td><code>?instant=1</code></td><td>Auto-open target item or folder on mobile after QR scan</td><td>Enable Instant Open in Settings</td></tr>
-          <tr><td><code>beamdrop.local:5050</code></td><td>Zero-config mDNS hostname on the same Wi-Fi subnet</td><td>Safari / Chrome on iOS, Android, macOS</td></tr>
+          <tr><td><code>beamdrop.local:5050/&lt;slug&gt;</code></td><td>Custom short room link (for example <code>/live</code> or <code>/dailies</code>)</td><td>Set Custom URL Slug in Settings or Creator Presets</td></tr>
+          <tr><td><code>127.0.0.1:5050/dock</code></td><td>Localhost-only OBS Browser Dock status widget (zero IP/PIN exposed)</td><td>Add as Custom Browser Dock inside OBS Studio</td></tr>
+          <tr><td><code>--portable</code></td><td>Store settings, trusted devices, and logs in local <code>./data</code></td><td>USB-stick or locked-down Windows usage</td></tr>
           <tr><td><code>npm run server</code></td><td>Run headless local transfer server without Electron UI</td><td>Terminal / SSH / headless Windows or Linux host</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section" id="settings-guide">
+      <div class="section-head">
+        <div>
+          <h2>Every Setting Explained</h2>
+          <p class="section-sub">Plain-English guide to every privacy, creator, network, and transfer toggle in BeamDrop.</p>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr><th>Setting</th><th>What it does</th><th>Recommended when</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Hide IP / Streamer Mode</strong></td><td>Masks LAN IPs or file names and enables OS <strong>Capture Shield</strong> (black screen in OBS, Discord, and screenshots).</td><td>Live streaming, screen recording, or public demos</td></tr>
+          <tr><td><strong>Language (12 Languages)</strong></td><td>Translates Desktop &amp; Mobile main UI (`en`, `es`, `hi`, `ar` RTL, `fr`, `de`, `pt`, `ja`, `ko`, `zh`, `ru`, `id`) while keeping Settings in English.</td><td>Sharing with international guests or teams</td></tr>
+          <tr><td><strong>Room Title &amp; Custom Slug</strong></td><td>Sets a custom guest header (e.g. <code>Studio Dailies</code>) and short URL path (<code>/dailies</code>) above the <code>Powered by BeamDrop</code> footer.</td><td>Events, workshops, and creator drop rooms</td></tr>
+          <tr><td><strong>Creator Profile Links</strong></td><td>Pins up to 4 verified <code>https://</code> links (YouTube, Twitch, GitHub, Portfolio) on the guest mobile page.</td><td>Public packs, client handoffs, and live rooms</td></tr>
+          <tr><td><strong>Wi-Fi QoS Speed Limit</strong></td><td>Caps download stream speed at <code>Unlimited</code>, <code>25 MB/s</code>, or <code>10 MB/s</code>.</td><td>Keeping shared home/office Wi-Fi responsive</td></tr>
+          <tr><td><strong>HTTPS Encryption</strong></td><td>Enables local TLS certificates and unlocks client-side WebCrypto SHA-256 verification on mobile browsers.</td><td>Untrusted Wi-Fi or hash verification</td></tr>
+          <tr><td><strong>100% Offline (Airgap) Mode</strong></td><td>Blocks all outbound internet requests including GitHub update checks.</td><td>Strict offline studios or airgapped machines</td></tr>
+          <tr><td><strong>Auto-Beam Watch Folder</strong></td><td>Automatically shares new files dropped into a chosen folder (such as OBS Replay Buffer).</td><td>Instant replay clipping and camera tethering</td></tr>
+          <tr><td><strong>USB Turbo (ADB)</strong></td><td>Maps Android USB debugging over <code>adb reverse</code> for Gigabit wired transfers with Airplane Mode on.</td><td>Zero-Wi-Fi or ultra-fast Android transfers</td></tr>
         </tbody>
       </table>
     </section>
@@ -904,34 +933,34 @@
 
     const OS_DATA = {
       windows: {
-        file: 'BeamDrop.Setup.3.1.6.exe',
+        file: 'BeamDrop.Setup.3.3.0.exe',
         notes: [
-          '<strong>Recommended:</strong> Custom Setup wizard with Auto-Repair, Start Menu shortcuts, and Explorer right-click menu.',
-          '<strong>Portable / Unpacked:</strong> Use <code>BeamDrop.3.1.6.exe</code> or <code>BeamDrop-3.1.6-win.zip</code>.',
+          '<strong>Recommended:</strong> Custom Setup wizard with Auto-Repair, post-repair receipt, Start Menu shortcuts, and Explorer right-click menu.',
+          '<strong>Portable / Unpacked:</strong> Use <code>BeamDrop.3.3.0.exe</code> (supports <code>--portable</code>) or <code>BeamDrop-3.3.0-win.zip</code>.',
           '<strong>Ignore:</strong> <code>*.blockmap</code> and <code>latest.yml</code>.'
         ],
         cmdLabel: 'Verify SHA-256 in PowerShell',
-        cmd: 'Get-FileHash .\\BeamDrop.Setup.3.1.6.exe -Algorithm SHA256'
+        cmd: 'Get-FileHash .\\BeamDrop.Setup.3.3.0.exe -Algorithm SHA256'
       },
       macos: {
-        file: 'BeamDrop-3.1.6-arm64.dmg',
+        file: 'BeamDrop-3.3.0-arm64.dmg',
         notes: [
           '<strong>Apple Silicon:</strong> Open the DMG and drag BeamDrop into Applications.',
           '<strong>First launch:</strong> Right-click BeamDrop in Applications and choose Open.',
           '<strong>Ignore:</strong> <code>latest-mac.yml</code>.'
         ],
         cmdLabel: 'Verify SHA-256 in Terminal',
-        cmd: 'shasum -a 256 BeamDrop-3.1.6-arm64.dmg'
+        cmd: 'shasum -a 256 BeamDrop-3.3.0-arm64.dmg'
       },
       linux: {
-        file: 'BeamDrop-3.1.6.AppImage / beamdrop_3.1.6_amd64.deb',
+        file: 'BeamDrop-3.3.0.AppImage / beamdrop_3.3.0_amd64.deb',
         notes: [
           '<strong>Universal AppImage:</strong> Mark executable and run directly.',
           '<strong>Debian / Ubuntu:</strong> Install the <code>.deb</code> package via <code>apt</code> or <code>dpkg</code>.',
           '<strong>Ignore:</strong> <code>latest-linux.yml</code>.'
         ],
         cmdLabel: 'Verify & run in Terminal',
-        cmd: 'sha256sum BeamDrop-3.1.6.AppImage && chmod +x BeamDrop-3.1.6.AppImage'
+        cmd: 'sha256sum BeamDrop-3.3.0.AppImage && chmod +x BeamDrop-3.3.0.AppImage'
       }
     };
 

@@ -21,6 +21,7 @@ const {
   timingSafeEqualStr,
   PinRateLimiter
 } = require('./security');
+const { sanitizeSlug, sanitizeCreatorLinks } = require('./settings');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -184,6 +185,9 @@ class BeamDropServer extends EventEmitter {
     this.locale = ['en', 'es', 'hi', 'ar', 'fr', 'de', 'pt', 'ja', 'ko', 'zh', 'ru', 'id'].includes(options.locale) ? options.locale : 'en';
     this.transferSpeedLimit = [0, 10, 25].includes(Number(options.transferSpeedLimit)) ? Number(options.transferSpeedLimit) : 0;
     this.roomTitle = typeof options.roomTitle === 'string' ? options.roomTitle.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+    this.customSlug = sanitizeSlug(options.customSlug || '');
+    this.creatorLinks = sanitizeCreatorLinks(options.creatorLinks || []);
+    this.captureProtected = Boolean(options.captureProtected);
     this.roomBroadcast = null;
 
     this.pin = options.pin || generatePin();
@@ -675,9 +679,66 @@ class BeamDropServer extends EventEmitter {
     this.broadcast('state:updated', {
       locale: this.locale,
       roomTitle: this.roomTitle,
+      customSlug: this.customSlug,
+      creatorLinks: this.creatorLinks,
       readOnlyRoom: this.readOnlyRoom,
       roomPush: this.roomBroadcast
     });
+  }
+
+  isLoopbackIp(ip) {
+    const clean = String(ip || '').trim();
+    return clean === '127.0.0.1' || clean === '::1' || clean === '::ffff:127.0.0.1';
+  }
+
+  serveObsDock(res) {
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BeamDrop OBS Dock</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:#0b0b0e;color:#f3f3f1;padding:12px;font-size:13px}
+  .card{background:#121217;border:1px solid #232329;border-radius:8px;padding:12px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .brand{font-weight:600;font-size:13px;display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#22c55e}
+  .shield{font-family:monospace;font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(59,130,246,.16);color:#60a5fa}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stat{background:#18181d;border:1px solid #232329;border-radius:6px;padding:8px 4px}
+  .val{font-family:monospace;font-size:16px;font-weight:700}
+  .lbl{font-size:11px;color:#9b9ba4;margin-top:2px}
+</style></head><body>
+<div class="card">
+  <div class="top">
+    <div class="brand"><span class="dot"></span><span>BeamDrop</span></div>
+    <span class="shield" id="shield">Shield: OFF</span>
+  </div>
+  <div class="grid">
+    <div class="stat"><div class="val" id="guests">0</div><div class="lbl">Guests</div></div>
+    <div class="stat"><div class="val" id="files">0</div><div class="lbl">Shared</div></div>
+    <div class="stat"><div class="val" id="active">0</div><div class="lbl">Active</div></div>
+  </div>
+</div>
+<script>
+  async function poll(){
+    try{
+      const r=await fetch('/api/dock');
+      if(!r.ok)return;
+      const d=await r.json();
+      document.getElementById('guests').textContent=String(d.guests||0);
+      document.getElementById('files').textContent=String(d.sharedCount||0);
+      document.getElementById('active').textContent=String(d.activeTransfers||0);
+      document.getElementById('shield').textContent=d.captureProtected?'Shield: ON':'Shield: OFF';
+    }catch{}
+  }
+  poll();
+  setInterval(poll,2000);
+</script></body></html>`;
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'self' 'unsafe-inline'; connect-src 'self';"
+    });
+    res.end(html);
   }
 
   pushRoomBroadcast({ title = '', url = '', fileId = '' } = {}) {
@@ -831,8 +892,31 @@ class BeamDropServer extends EventEmitter {
     }
 
     try {
-      // Static mobile PWA routes
-      if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+      // Localhost-only Safe OBS Browser Dock (zero IP/PIN/file names)
+      if (req.method === 'GET' && pathname === '/dock') {
+        if (!this.isLoopbackIp(remoteIp)) {
+          return sendJson(res, 403, { error: 'OBS Dock is restricted to localhost' });
+        }
+        return this.serveObsDock(res);
+      }
+      if (req.method === 'GET' && pathname === '/api/dock') {
+        if (!this.isLoopbackIp(remoteIp)) {
+          return sendJson(res, 403, { error: 'OBS Dock API is restricted to localhost' });
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          guests: this.sessions.size,
+          sharedCount: this.sharedItems.size,
+          activeTransfers: this.uploads.size,
+          captureProtected: Boolean(this.captureProtected),
+          roomMode: this.roomMode,
+          readOnlyRoom: this.readOnlyRoom
+        });
+      }
+
+      // Static mobile PWA routes + optional custom URL slug
+      const matchesCustomSlug = this.customSlug && (pathname === `/${this.customSlug}` || pathname === `/${this.customSlug}/`);
+      if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html' || matchesCustomSlug)) {
         return this.serveStatic(res, path.join(this.mobileDir, 'index.html'), 'text/html; charset=utf-8');
       }
       if (req.method === 'GET' && pathname === '/mobile.css') {
@@ -886,6 +970,8 @@ class BeamDropServer extends EventEmitter {
           hwEncoder: this.ffmpegHwEncoder,
           locale: this.locale,
           roomTitle: this.roomTitle,
+          customSlug: this.customSlug,
+          creatorLinks: this.creatorLinks,
           roomPush: this.roomBroadcast
         });
       }

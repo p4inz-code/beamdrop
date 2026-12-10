@@ -1889,3 +1889,30 @@ input[type="checkbox"]:not(.switch):checked::after {
   opacity: 1;
   transform: translateY(0);
 }
+
+.setting-help {
+  font-size: 11px;
+  color: var(--muted);
+  margin: -4px 0 8px;
+  line-height: 1.4;
+}
+
+.creator-links-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.creator-link-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}

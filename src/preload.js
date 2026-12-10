@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('beamdrop', {
   ackUpdateBanner: () => ipcRenderer.invoke('app:ack-update-banner'),
   pushRoom: (payload) => ipcRenderer.invoke('app:push-room', payload),
   adbTurbo: (enable = true) => ipcRenderer.invoke('app:adb-turbo', enable),
+  applyPreset: (presetId) => ipcRenderer.invoke('app:apply-preset', presetId),
+  pickObsReplays: () => ipcRenderer.invoke('app:pick-obs-replays'),
   revokeSession: (sessionId) => ipcRenderer.invoke('app:revoke-session', sessionId),
   revokeTrusted: (id) => ipcRenderer.invoke('app:revoke-trusted', id),
   refreshNetwork: () => ipcRenderer.invoke('app:refresh-network'),

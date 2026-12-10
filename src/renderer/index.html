@@ -252,6 +252,18 @@
                   <button id="btn-open-hotspot" class="btn btn-sm">Hotspot</button>
                   <button id="btn-adb-turbo" class="btn btn-sm" title="Map Android USB via adb reverse">USB Turbo (ADB)</button>
                 </div>
+                <div class="save-dir-box" style="margin-top:10px;">
+                  <span class="field-label">Creator Presets &amp; Streamer Tools</span>
+                  <div class="preset-row">
+                    <button type="button" class="btn btn-sm" data-preset="streamer">Streamer &amp; Editor</button>
+                    <button type="button" class="btn btn-sm" data-preset="photographer">Photographer &amp; Film</button>
+                    <button type="button" class="btn btn-sm" data-preset="speaker">Speaker &amp; Musician</button>
+                  </div>
+                  <div class="preset-row">
+                    <button type="button" id="btn-copy-obs-dock" class="btn btn-sm">Copy OBS Dock URL</button>
+                    <button type="button" id="btn-obs-replays" class="btn btn-sm">Link OBS Replays</button>
+                  </div>
+                </div>
               </div>
 
               <div class="card">
@@ -427,14 +439,17 @@
           <span>Hide IP Address</span>
           <input id="set-hide-ip" type="checkbox" class="switch" />
         </label>
+        <div class="setting-help">Masks LAN IPs in UI and turns Capture Shield ON (black screen in OBS/screenshots).</div>
         <label class="setting-row">
           <span>Blur File &amp; Device Names</span>
           <input id="set-streamer-mode" type="checkbox" class="switch" />
         </label>
+        <div class="setting-help">Blurs file and device names on screen and engages Capture Shield for streaming.</div>
         <label class="setting-row">
           <span>Low-Memory Mode</span>
           <input id="set-low-memory" type="checkbox" class="switch" />
         </label>
+        <div class="setting-help">Disables thumbnail preloading for older PCs with tight RAM.</div>
         <div class="setting-row">
           <span>Language</span>
           <input type="hidden" id="set-locale" value="en" />
@@ -465,6 +480,19 @@
           <input id="set-room-title" type="text" maxlength="48" placeholder="Studio Drop (optional)" class="search-input" style="max-width:170px;height:30px;" />
         </div>
         <div class="setting-row">
+          <span>Custom URL Slug</span>
+          <input id="set-custom-slug" type="text" maxlength="24" placeholder="live (optional)" class="search-input" style="max-width:170px;height:30px;" />
+        </div>
+        <div class="setting-help">Creates a short room URL such as http://beamdrop.local:5050/live.</div>
+        <div class="settings-group-label">Creator Profile Links (HTTPS)</div>
+        <div class="setting-help" style="margin-top:0;">Pin up to 4 HTTPS links (YouTube, Twitch, GitHub, Portfolio) on the guest mobile page.</div>
+        <div class="creator-links-grid" id="set-creator-links">
+          <div class="creator-link-row"><input type="text" maxlength="24" placeholder="YouTube" class="search-input cl-label" /><input type="url" maxlength="256" placeholder="https://youtube.com/@..." class="search-input cl-url" /></div>
+          <div class="creator-link-row"><input type="text" maxlength="24" placeholder="Twitch" class="search-input cl-label" /><input type="url" maxlength="256" placeholder="https://twitch.tv/..." class="search-input cl-url" /></div>
+          <div class="creator-link-row"><input type="text" maxlength="24" placeholder="GitHub" class="search-input cl-label" /><input type="url" maxlength="256" placeholder="https://github.com/..." class="search-input cl-url" /></div>
+          <div class="creator-link-row"><input type="text" maxlength="24" placeholder="Website" class="search-input cl-label" /><input type="url" maxlength="256" placeholder="https://..." class="search-input cl-url" /></div>
+        </div>
+        <div class="setting-row">
           <span>Wi-Fi QoS Speed Limit</span>
           <input type="hidden" id="set-speed-limit" value="0" />
           <div class="custom-select custom-select-sm" id="dd-speed-limit">
@@ -490,19 +518,22 @@
           <span>Short Web Name (beamdrop.local)</span>
           <input id="set-mdns" type="checkbox" class="switch" />
         </label>
+        <div class="setting-help">Advertises beamdrop.local on your subnet so phones connect without typing IPs.</div>
         <label class="setting-row">
           <span>HTTPS Encryption</span>
           <input id="set-https" type="checkbox" class="switch" />
         </label>
+        <div class="setting-help">Uses a local self-signed TLS certificate; enables WebCrypto SHA-256 on mobile.</div>
         <label class="setting-row">
           <span>100% Offline Mode</span>
           <input id="set-airgap-mode" type="checkbox" class="switch" />
         </label>
+        <div class="setting-help">Airgap Mode: blocks all outbound internet requests including GitHub update checks.</div>
         <div class="setting-row">
           <span>Auto-Expire Links</span>
           <input type="hidden" id="set-share-expiry" value="0" />
           <div class="custom-select custom-select-sm" id="dd-share-expiry">
-            <button type="button" class="custom-select-trigger"><span class="dd-label">Never</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button type="button" class="custom-select-trigger"><span class="dd-label">Never</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="custom-select-menu hidden">
               <button type="button" class="custom-select-opt active" data-val="0">Never</button>
               <button type="button" class="custom-select-opt" data-val="15">15 min</button>
@@ -546,7 +577,7 @@
           <span>Duplicate Upload Policy</span>
           <input type="hidden" id="set-duplicate-policy" value="rename" />
           <div class="custom-select custom-select-sm" id="dd-duplicate-policy">
-            <button type="button" class="custom-select-trigger"><span class="dd-label">Keep Both (Rename)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button type="button" class="custom-select-trigger"><span class="dd-label">Keep Both (Rename)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="custom-select-menu hidden">
               <button type="button" class="custom-select-opt active" data-val="rename">Keep Both (Rename)</button>
               <button type="button" class="custom-select-opt" data-val="skip">Skip Identical (SHA-256)</button>

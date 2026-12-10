@@ -688,6 +688,16 @@ test('E2E v3.2.0: 12-language live switcher, Arabic RTL, Settings stay English, 
     await win.click('#btn-hide-ip');
     await win.waitForSelector('#capture-shield-badge:not(.hidden)', { timeout: 4000 });
     assert.equal(await win.textContent('#capture-shield-badge'), 'Capture Shield: ON');
+
+    // v3.3.0 Creator Preset + Settings UX check
+    await win.click('.nav-item[data-view="connect"]');
+    await win.waitForSelector('button[data-preset="streamer"]');
+    await win.click('button[data-preset="streamer"]');
+    await win.click('#btn-open-settings');
+    await win.waitForSelector('#settings-modal:not(.hidden)');
+    assert.equal(await win.inputValue('#set-custom-slug'), 'live');
+    assert.equal(await win.inputValue('#set-room-title'), 'Stream Drops');
+    assert.ok((await win.textContent('#settings-modal')).includes('Masks LAN IPs in UI and turns Capture Shield ON'));
   } finally {
     await appInst.close().catch(() => {});
     await fsp.rm(tmpPortable, { recursive: true, force: true }).catch(() => {});

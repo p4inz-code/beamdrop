@@ -1312,6 +1312,14 @@ $('btn-open-settings').addEventListener('click', () => {
     if ($('set-locale')) syncCustomSelect?.('dd-locale', 'set-locale', s.locale || 'en');
     $('set-device-name').value = s.deviceName || '';
     if ($('set-room-title')) $('set-room-title').value = s.roomTitle || '';
+    if ($('set-custom-slug')) $('set-custom-slug').value = s.customSlug || '';
+    const linkRows = document.querySelectorAll('#set-creator-links .creator-link-row');
+    const savedLinks = Array.isArray(s.creatorLinks) ? s.creatorLinks : [];
+    linkRows.forEach((row, idx) => {
+      const l = savedLinks[idx] || {};
+      row.querySelector('.cl-label').value = l.label || '';
+      row.querySelector('.cl-url').value = l.url || '';
+    });
     if ($('set-speed-limit')) syncCustomSelect?.('dd-speed-limit', 'set-speed-limit', String(s.transferSpeedLimit || 0));
     $('set-port').value = String(s.port);
     $('set-mdns').checked = Boolean(s.enableMdns);
@@ -1393,6 +1401,11 @@ $('btn-save-settings').addEventListener('click', async () => {
     locale: $('set-locale')?.value || 'en',
     deviceName: $('set-device-name').value.trim(),
     roomTitle: $('set-room-title')?.value.trim() || '',
+    customSlug: $('set-custom-slug')?.value.trim() || '',
+    creatorLinks: Array.from(document.querySelectorAll('#set-creator-links .creator-link-row')).map((row) => ({
+      label: row.querySelector('.cl-label')?.value.trim() || '',
+      url: row.querySelector('.cl-url')?.value.trim() || ''
+    })).filter((x) => x.label && x.url),
     transferSpeedLimit: Number($('set-speed-limit')?.value || 0),
     port,
     enableMdns: $('set-mdns').checked,
@@ -1438,6 +1451,22 @@ $('btn-open-hotspot').addEventListener('click', () => window.beamdrop.openHotspo
 $('btn-adb-turbo')?.addEventListener('click', async () => {
   const res = await window.beamdrop.adbTurbo(true);
   showToast(res?.ok ? res.message : (res?.error || 'ADB USB Turbo failed'));
+});
+document.querySelectorAll('[data-preset]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const id = btn.getAttribute('data-preset');
+    await window.beamdrop.applyPreset(id);
+    showToast(`Applied ${btn.textContent} preset`);
+  });
+});
+$('btn-copy-obs-dock')?.addEventListener('click', () => {
+  const dockUrl = currentState?.obsDockUrl || `http://127.0.0.1:${currentState?.port || 5050}/dock`;
+  navigator.clipboard.writeText(dockUrl);
+  showToast(`Copied OBS Dock URL: ${dockUrl}`);
+});
+$('btn-obs-replays')?.addEventListener('click', async () => {
+  const dir = await window.beamdrop.pickObsReplays();
+  if (dir) showToast(`Auto-beaming OBS Replays from ${dir}`);
 });
 
 // System Wellbeing UI
