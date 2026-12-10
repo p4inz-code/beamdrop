@@ -270,6 +270,9 @@ function renderState(state) {
   if ($('capture-shield-badge')) {
     $('capture-shield-badge').classList.toggle('hidden', !state.captureProtected);
   }
+  if ($('about-version-label') && state.appVersion) {
+    $('about-version-label').textContent = `BeamDrop v${state.appVersion}`;
+  }
   const panicBanner = $('panic-unlock-banner');
   if (panicBanner) {
     if (state.panicLocked) {

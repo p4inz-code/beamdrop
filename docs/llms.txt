@@ -2,7 +2,7 @@
 
 > Free, 100% offline local Wi-Fi and USB file transfer app for Windows, macOS, Linux, and any phone browser. No cloud upload, no cables, and no phone app required.
 
-Latest shipped version: v3.3.0
+Latest shipped version: v3.4.0
 License: GNU GPL-3.0-or-later
 Author: Atharva Patil (p4inz-code)
 Source: https://github.com/p4inz-code/beamdrop

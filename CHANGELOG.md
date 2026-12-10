@@ -2,6 +2,13 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.4.0] - 2026-12-10 - In-App Creator Guide, Case Studies, Fresh Promo Video & UX Polish
+
+### Added & Fixed
+- **Upgraded In-App Guide (`src/renderer/index.html`, `src/renderer/app.js`)**: Added a dedicated **Creator & Pro** tab explaining Capture Shield, OBS Browser Dock, Replay Auto-Beam, Custom Slugs, Creator Links, ADB USB Turbo, QoS Limiter, and Portable Mode; added `Ctrl+Shift+B` to the Shortcuts grid; synced About version dynamically; and fixed the drag-overlay file cap label to `256 GB`.
+- **Expanded Visual Guide & Case Studies (`docs/index.html`, `docs/llms.txt`)**: Added 4 real-world playbooks (Streamers & Video Editors, Photographers & Filmmakers, Speakers & Musicians, Airgap & Portable Labs) plus step-by-step OBS Dock, ADB USB Turbo, and WebCrypto SHA-256 setup tables.
+- **Re-Recorded App Media (`docs/beamdrop-promo.mp4`, `docs/screenshots/`)**: Recorded fresh Desktop, Mobile, and 1280x720 H.264 walkthrough video directly from the live app.
+
 ## [3.3.0] - 2026-12-10 - Creator Presets, Custom Slugs, Profile Links & OBS Browser Dock
 
 ### Added

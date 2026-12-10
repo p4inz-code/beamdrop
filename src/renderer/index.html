@@ -635,6 +635,7 @@
       </div>
       <div class="segmented help-tabs" id="help-tabs">
         <button type="button" class="seg-btn active" data-help-tab="how">How It Works</button>
+        <button type="button" class="seg-btn" data-help-tab="creator">Creator &amp; Pro</button>
         <button type="button" class="seg-btn" data-help-tab="troubleshoot">Troubleshooting</button>
         <button type="button" class="seg-btn" data-help-tab="about">Shortcuts &amp; About</button>
       </div>
@@ -642,15 +643,39 @@
         <div class="guide-list">
           <div class="guide-item">
             <strong>1. Stage Any File or Folder (Up to 256 GB)</strong>
-            <p>Drop videos, photos, audio, code, or folders anywhere on the window. Files wait safely on your PC until a phone connects.</p>
+            <p>Drop videos, photos, audio, code, or folders anywhere on the window. Files stream straight from disk with zero cloud upload.</p>
           </div>
           <div class="guide-item">
-            <strong>2. Scan QR or Enter 4-Digit PIN</strong>
-            <p>Open <b>Connect</b> and scan with your phone camera. No app install needed — works straight in Safari or Chrome.</p>
+            <strong>2. Scan QR or Open Custom Slug</strong>
+            <p>Open <b>Connect</b> and scan in Safari or Chrome, or visit <code>beamdrop.local:5050/&lt;slug&gt;</code>. No phone app required.</p>
           </div>
           <div class="guide-item">
-            <strong>3. Room Mode, Subtitles &amp; USB Tethering</strong>
-            <p>Enable <b>Room Mode</b> for up to 64 devices, pair <code>.srt</code>/<code>.vtt</code> subtitles next to videos automatically, or plug in via USB tethering for Gigabit speed.</p>
+            <strong>3. Room Mode, Push Now &amp; Subtitles</strong>
+            <p>Enable <b>Room Mode</b> for up to 64 guests, click <b>Push</b> to alert connected phones live, and load <code>.srt</code>/<code>.vtt</code> subtitles automatically.</p>
+          </div>
+          <div class="guide-item">
+            <strong>4. Drag-Out, Burn 60s &amp; 12 Languages</strong>
+            <p>Drag received files straight into Premiere or Explorer, send <b>Burn 60s</b> passwords, or switch languages from the topbar dropdown (Settings stays English).</p>
+          </div>
+        </div>
+      </div>
+      <div class="help-pane hidden" id="help-pane-creator">
+        <div class="guide-list">
+          <div class="guide-item">
+            <strong>Capture Shield (Black Screen on Stream / Screenshot)</strong>
+            <p>Turning on <b>Hide IP</b>, <b>Streamer Mode</b>, or <b>Panic Lock</b> hides BeamDrop as a pure black box in OBS, Discord, Zoom, and Windows screenshots while your monitor stays readable.</p>
+          </div>
+          <div class="guide-item">
+            <strong>Safe OBS Browser Dock &amp; Replay Auto-Beam</strong>
+            <p>Use <b>Copy OBS Dock URL</b> in Connect (<code>http://127.0.0.1:&lt;port&gt;/dock</code>) for a localhost-only status widget with zero IP or PIN exposure, and link your OBS Replay folder in one click.</p>
+          </div>
+          <div class="guide-item">
+            <strong>Custom Slugs, Creator Links &amp; Audience Presets</strong>
+            <p>Apply <b>Streamer</b>, <b>Photographer</b>, or <b>Speaker</b> presets in Connect, set a custom slug like <code>/live</code>, and pin up to 4 <code>https://</code> links on the mobile page.</p>
+          </div>
+          <div class="guide-item">
+            <strong>ADB USB Turbo, QoS Limiter &amp; Portable Mode</strong>
+            <p>Use <b>USB Turbo (ADB)</b> for wired Airplane-Mode transfers, cap Wi-Fi speed at 10 or 25 MB/s in Settings, or launch with <code>--portable</code> to keep all data in <code>./data</code>.</p>
           </div>
         </div>
       </div>
@@ -674,11 +699,12 @@
         <div class="shortcut-grid">
           <div class="shortcut-row"><span>Add Files</span><kbd>Ctrl + O</kbd></div>
           <div class="shortcut-row"><span>Add Folder</span><kbd>Ctrl + Shift + O</kbd></div>
+          <div class="shortcut-row"><span>Quick-Beam Clipboard</span><kbd>Ctrl + Shift + B</kbd></div>
           <div class="shortcut-row"><span>Search Shared Files</span><kbd>Ctrl + F</kbd></div>
           <div class="shortcut-row"><span>Close Active Modal</span><kbd>Esc</kbd></div>
         </div>
         <div class="about-box">
-          <div><strong>BeamDrop v3.0.0</strong> · GNU GPL-3.0-or-later</div>
+          <div><strong id="about-version-label">BeamDrop v3.4.0</strong> · GNU GPL-3.0-or-later</div>
           <div class="about-sub">Copyright &copy; 2026 Atharva Patil · P4inz Interactive Labs (<code>p4inz-code</code>)</div>
           <div class="about-sub">Local-only Wi-Fi &amp; USB transfer · Optional GitHub Releases update check only</div>
           <div class="about-links">
@@ -699,7 +725,7 @@
   <div id="drag-overlay" class="drag-overlay">
     <div class="drag-overlay-box">
       <strong>Drop files or folders anywhere</strong>
-      <span>Staged immediately for connected phones · Up to 64 GB per file</span>
+      <span>Staged immediately for connected phones · Up to 256 GB per file</span>
     </div>
   </div>
 

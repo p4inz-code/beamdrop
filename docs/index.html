@@ -23,7 +23,7 @@
     "name": "BeamDrop",
     "operatingSystem": "Windows, macOS, Linux",
     "applicationCategory": "UtilitiesApplication",
-    "softwareVersion": "3.3.0",
+    "softwareVersion": "3.4.0",
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
     "url": "https://p4inz-code.github.io/beamdrop/",
     "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/latest",
@@ -545,14 +545,13 @@
           <path d="M8 18V6M5 9l3-3 3 3"/><path d="M16 6v12m-3-3 3 3 3-3" stroke="var(--accent)"/>
         </svg>
         <span>BeamDrop</span>
-        <span class="ver-tag">v3.3.0</span>
+        <span class="ver-tag">v3.4.0</span>
       </a>
 
       <nav class="nav-links" aria-label="Sections">
         <a href="#showcase">Interface</a>
+        <a href="#case-studies">Case Studies</a>
         <a href="#walkthrough">Workflow</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#security">Security</a>
         <a href="#settings-guide">Settings</a>
         <a href="#download">Downloads</a>
         <a href="#faq">FAQ</a>
@@ -575,8 +574,8 @@
           Move large files between Windows, macOS, Linux, and any phone browser over local Wi-Fi or USB. No cloud upload, no cables to hunt for, and no phone app to install.
         </p>
         <div class="cta-row">
-          <a class="btn-lg" href="#download">Download v3.3.0</a>
-          <a class="link-quiet" href="#showcase">View interface &rarr;</a>
+          <a class="btn-lg" href="#download">Download v3.4.0</a>
+          <a class="link-quiet" href="#case-studies">Read case studies &rarr;</a>
         </div>
         <p class="spec-line">Up to 256 GB per file · 64 devices in Room Mode · 0 bytes to cloud</p>
       </div>
@@ -643,6 +642,49 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="section" id="case-studies">
+      <div class="section-head">
+        <div>
+          <h2>Real-World Case Studies &amp; Playbooks</h2>
+          <p class="section-sub">How streamers, film crews, speakers, and offline studios configure BeamDrop for zero-friction local handoffs.</p>
+        </div>
+      </div>
+
+      <div class="matrix-2" style="margin-bottom:24px;">
+        <div class="cell">
+          <div class="cell-idx">CASE 01 · STREAMERS &amp; VIDEO EDITORS</div>
+          <strong>Live Broadcast + Instant Replay Handoff</strong>
+          <p>Apply the <strong>Streamer &amp; Editor</strong> preset in Connect. <strong>Capture Shield</strong> turns OBS/Discord/Snipping Tool captures of BeamDrop pure black, while your OBS Replay Buffer folder auto-beams clips to your editor's phone or iPad over <code>/live</code>. Dock <code>http://127.0.0.1:5050/dock</code> inside OBS for a leak-free guest and transfer counter.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">CASE 02 · PHOTOGRAPHERS &amp; FILMMAKERS</div>
+          <strong>On-Set Dailies &amp; 4K ProRes Review</strong>
+          <p>Apply <strong>Photographer &amp; Film</strong> on a laptop hotspot with zero internet. Clients scan once at <code>/dailies</code>, browse cached thumbnails, scrub multi-GB 4K footage with HTTP 206 byte-range seeking and <code>.srt</code> notes, and view your studio portfolio links pinned at the bottom.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">CASE 03 · SPEAKERS, TEACHERS &amp; MUSICIANS</div>
+          <strong>64-Phone Room Drops &amp; Live Push</strong>
+          <p>Apply <strong>Speaker &amp; Musician</strong> to enable 64-guest Room Mode with <strong>Read-Only Room</strong> locked. Click <strong>Push</strong> on any slide deck, lossless WAV stem, or link to pop a live banner across every connected phone in the room.</p>
+        </div>
+        <div class="cell">
+          <div class="cell-idx">CASE 04 · AIRGAP &amp; PORTABLE USB LABS</div>
+          <strong>Zero-Footprint Offline Transfers</strong>
+          <p>Run <code>BeamDrop.exe --portable</code> from a USB drive to keep <code>settings.json</code>, <code>trusted_devices.json</code>, and logs inside <code>./data</code>, enable <strong>100% Offline (Airgap) Mode</strong>, or plug in Android via <strong>USB Turbo (ADB)</strong> for Gigabit wired transfers with Airplane Mode on.</p>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr><th>Step-by-Step Setup</th><th>Exact Commands / Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>OBS Studio Dock</strong></td><td>In OBS: <code>Docks &rarr; Custom Browser Docks</code> &rarr; paste <code>http://127.0.0.1:5050/dock</code>. Restricted to localhost; exposes zero IP, PIN, or file names.</td></tr>
+          <tr><td><strong>Android USB Turbo (ADB)</strong></td><td>Enable USB Debugging on Android, connect USB cable, and click <strong>USB Turbo (ADB)</strong> in BeamDrop Connect (runs <code>adb reverse tcp:5050 tcp:5050</code>). Open <code>http://localhost:5050</code> on the phone.</td></tr>
+          <tr><td><strong>In-Browser SHA-256 Verify</strong></td><td>Enable <strong>HTTPS Encryption</strong> (or use <code>localhost</code> via ADB), then tap <strong>Verify SHA-256</strong> on any file card in your phone browser to confirm bit-exact integrity.</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section class="section" id="walkthrough">
@@ -933,34 +975,34 @@
 
     const OS_DATA = {
       windows: {
-        file: 'BeamDrop.Setup.3.3.0.exe',
+        file: 'BeamDrop.Setup.3.4.0.exe',
         notes: [
           '<strong>Recommended:</strong> Custom Setup wizard with Auto-Repair, post-repair receipt, Start Menu shortcuts, and Explorer right-click menu.',
-          '<strong>Portable / Unpacked:</strong> Use <code>BeamDrop.3.3.0.exe</code> (supports <code>--portable</code>) or <code>BeamDrop-3.3.0-win.zip</code>.',
+          '<strong>Portable / Unpacked:</strong> Use <code>BeamDrop.3.4.0.exe</code> (supports <code>--portable</code>) or <code>BeamDrop-3.4.0-win.zip</code>.',
           '<strong>Ignore:</strong> <code>*.blockmap</code> and <code>latest.yml</code>.'
         ],
         cmdLabel: 'Verify SHA-256 in PowerShell',
-        cmd: 'Get-FileHash .\\BeamDrop.Setup.3.3.0.exe -Algorithm SHA256'
+        cmd: 'Get-FileHash .\\BeamDrop.Setup.3.4.0.exe -Algorithm SHA256'
       },
       macos: {
-        file: 'BeamDrop-3.3.0-arm64.dmg',
+        file: 'BeamDrop-3.4.0-arm64.dmg',
         notes: [
           '<strong>Apple Silicon:</strong> Open the DMG and drag BeamDrop into Applications.',
           '<strong>First launch:</strong> Right-click BeamDrop in Applications and choose Open.',
           '<strong>Ignore:</strong> <code>latest-mac.yml</code>.'
         ],
         cmdLabel: 'Verify SHA-256 in Terminal',
-        cmd: 'shasum -a 256 BeamDrop-3.3.0-arm64.dmg'
+        cmd: 'shasum -a 256 BeamDrop-3.4.0-arm64.dmg'
       },
       linux: {
-        file: 'BeamDrop-3.3.0.AppImage / beamdrop_3.3.0_amd64.deb',
+        file: 'BeamDrop-3.4.0.AppImage / beamdrop_3.4.0_amd64.deb',
         notes: [
           '<strong>Universal AppImage:</strong> Mark executable and run directly.',
           '<strong>Debian / Ubuntu:</strong> Install the <code>.deb</code> package via <code>apt</code> or <code>dpkg</code>.',
           '<strong>Ignore:</strong> <code>latest-linux.yml</code>.'
         ],
         cmdLabel: 'Verify & run in Terminal',
-        cmd: 'sha256sum BeamDrop-3.3.0.AppImage && chmod +x BeamDrop-3.3.0.AppImage'
+        cmd: 'sha256sum BeamDrop-3.4.0.AppImage && chmod +x BeamDrop-3.4.0.AppImage'
       }
     };
 
