@@ -146,3 +146,11 @@
 - [ ] **Winget / Scoop / Homebrew Automation & Directory Launch**: Auto-update `packaging/` manifests on release tags, submit to `microsoft/winget-pkgs` and Homebrew, publish factual comparison matrix on `docs/index.html`, and launch category clips under `Powered by BeamDrop by p4inz-code`
 - [ ] **Optional Lite Mobile Receiver & Opt-In P2P Tunnel**: Pure offline phone-to-phone companion and opt-in WebRTC/TURN tunnel (disabled in `Airgap Mode`)
 - [ ] **Verified macOS & Linux Parity**: Real-hardware macOS Finder Quick Action & Linux `.desktop`/Wayland/firewall parity
+
+### Website Milestone (`docs/` 100% SaaS 3D Experience)
+- [ ] **Interactive Live Hero Controls**: Live `Toggle Capture Shield` (flips the 3D Desktop bezel into a black-screen shield preview) and `Switch Language` (`EN / ES / HI / AR RTL / JA`) directly on the hero mockup
+- [ ] **Animated 3D Data Beam & Packet Flow**: Glowing transfer arc and moving packet dots connecting the 3D Desktop and Phone frames with a live throughput pill
+- [ ] **Lightweight 3D Canvas Depth Field**: 60fps `<canvas>` perspective dot-grid and wave behind `.hero-ambient` responding to mouse parallax and scroll depth in both Dark and Light themes
+- [ ] **Exploded 3D Architecture Stack**: Interactive 3-layer isometric stack (`1. Direct Disk Stream` -> `2. Local PIN + TLS` -> `3. HTTP 206 / STORE ZIP`) fanning out in Z-space on scroll and hover
+- [ ] **Staggered Bento Motion & Cross-Page View Transitions**: `80ms` staggered child reveals in `.matrix-2` and `.matrix-3`, magnetic hover on primary pill CTAs, and `@view-transition` crossfades across all 5 pages
+- [ ] **Interactive Transfer Time-Saved Calculator & Live Room/QR Simulator**: Let visitors pick file size (`1 GB` to `256 GB`) and compare local Wi-Fi/USB time against cloud upload, plus preview Room Mode (`64 phones`) and Collect Mode directly on the site
