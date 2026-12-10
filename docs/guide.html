@@ -79,7 +79,7 @@
             <tr><td><strong>Collect Mode</strong></td><td>Hides all host files and saves guest uploads neatly into <code>Submissions/&lt;DeviceName&gt;/</code>.</td><td>Classrooms, client reviews, and fan submissions</td></tr>
             <tr><td><strong>Auto-Remove After Downloads</strong></td><td>Automatically unshares a file after <code>1x</code> or <code>5x</code> completed downloads (or keep <code>Unlimited</code>).</td><td>One-time tickets, keys, or limited drops</td></tr>
             <tr><td><strong>Wi-Fi QoS Speed Limit</strong></td><td>Caps download stream speed at <code>Unlimited</code>, <code>25 MB/s</code>, or <code>10 MB/s</code>.</td><td>Keeping shared home/office routers responsive</td></tr>
-            <tr><td><strong>HTTPS Encryption</strong></td><td>Enables local TLS certificates and unlocks client-side WebCrypto SHA-256 verification in mobile browsers.</td><td>Untrusted Wi-Fi or hash verification</td></tr>
+            <tr><td><strong>HTTPS Encryption</strong></td><td>Enables local TLS certificates and allows client-side WebCrypto SHA-256 verification in mobile browsers.</td><td>Untrusted Wi-Fi or hash verification</td></tr>
             <tr><td><strong>100% Offline (Airgap) Mode</strong></td><td>Blocks all outbound internet requests including GitHub update checks.</td><td>Strict offline studios or airgapped machines</td></tr>
             <tr><td><strong>Auto-Beam Watch Folder</strong></td><td>Automatically shares new files dropped into a chosen folder (such as OBS Replay Buffer).</td><td>Instant replay clipping and camera tethering</td></tr>
           </tbody>
@@ -133,19 +133,35 @@
       <div class="faq-list">
         <div class="faq-item open">
           <button type="button" class="faq-q">My phone cannot open the QR link on Wi-Fi<span class="faq-sign">+</span></button>
-          <div class="faq-a">Confirm both devices are on the same Wi-Fi network without guest AP isolation. In BeamDrop Connect, click <strong>Fix Firewall</strong> to allow port 5050, or use the IP dropdown on the QR card to pick your Wi-Fi adapter instead of a VPN/virtual adapter.</div>
+          <div class="faq-a">Make sure both devices are on the same Wi-Fi network and guest AP isolation is turned off. In BeamDrop Connect, click <strong>Fix Firewall</strong> to allow port 5050, or use the IP dropdown on the QR card to pick your Wi-Fi adapter instead of a VPN or virtual adapter.</div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q">Will updating overwrite my settings or trusted devices?<span class="faq-sign">+</span></button>
-          <div class="faq-a">No. Setup detects your existing install, closes background instances safely, removes stale files, shows a full post-repair receipt, and preserves your settings and trusted devices in <code>%APPDATA%\beamdrop</code>.</div>
+          <div class="faq-a">No. Setup detects your existing install, closes background instances safely, removes stale files, shows a post-repair receipt, and keeps your settings and trusted devices intact in <code>%APPDATA%\beamdrop</code>.</div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q">A 4K MKV video will not play directly in mobile Safari<span class="faq-sign">+</span></button>
-          <div class="faq-a">Enable <strong>Play MKV Videos in Browser</strong> (FFmpeg Live Remux) in Settings, or tap <strong>Open in VLC</strong> / Download on the mobile player.</div>
+          <div class="faq-a">Turn on <strong>Play MKV Videos in Browser</strong> (FFmpeg Live Remux) in Settings, or tap <strong>Open in VLC</strong> / Download on the mobile player. MP4 and MOV files scrub directly via HTTP 206 byte-range requests.</div>
         </div>
         <div class="faq-item">
-          <button type="button" class="faq-q">What happens if an upload stops mid-way or my PC restarts?<span class="faq-sign">+</span></button>
-          <div class="faq-a">BeamDrop writes <code>.meta.json</code> checkpoints alongside <code>.part</code> files so multi-GB uploads resume cleanly from the last completed chunk after a restart.</div>
+          <button type="button" class="faq-q">What happens if a multi-GB upload stops mid-way or my PC restarts?<span class="faq-sign">+</span></button>
+          <div class="faq-a">BeamDrop writes <code>.meta.json</code> checkpoints alongside <code>.part</code> files so large uploads resume from the last completed chunk after a drop or restart, then verify the final SHA-256 hash.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">What if Windows or macOS shows a first-launch warning?<span class="faq-sign">+</span></button>
+          <div class="faq-a">On Windows Defender SmartScreen, click <strong>More info</strong> and then <strong>Run anyway</strong>. On macOS, right-click BeamDrop in Applications and choose <strong>Open</strong>. You can also verify the file hash against <code>SHA256SUMS-*.txt</code> on the release page.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">How fast is Wi-Fi vs USB Tethering?<span class="faq-sign">+</span></button>
+          <div class="faq-a">On 5 GHz or Wi-Fi 6, transfers run at full local router speed without touching the internet. Over USB-C with Android USB Tethering or <strong>USB Turbo (ADB)</strong>, latency drops further and works even with Wi-Fi and mobile data turned off.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">How do Room Mode and Collect Mode keep guest files organized?<span class="faq-sign">+</span></button>
+          <div class="faq-a">Room Mode serves up to 64 phones at once and can lock uploads with Read-Only Room. Collect Mode hides host files completely and saves each guest's uploads into an isolated <code>Submissions/&lt;DeviceName&gt;/</code> folder.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">Can I run BeamDrop from a USB drive without installing it?<span class="faq-sign">+</span></button>
+          <div class="faq-a">Yes. Download the Portable build (<code>BeamDrop.4.0.0.exe</code> on Windows or <code>BeamDrop-4.0.0.AppImage</code> on Linux) and launch it with <code>--portable</code> or place an empty <code>portable.flag</code> file next to the binary.</div>
         </div>
       </div>
     </section>
@@ -190,7 +206,6 @@
     function renderWalk(key) {
       walkCards.innerHTML = (WALK_DATA[key] || WALK_DATA.pair).map((item) => `
         <article class="cell">
-          <div class="cell-idx">${item.idx}</div>
           <h3>${item.title}</h3>
           <p>${item.desc}</p>
         </article>

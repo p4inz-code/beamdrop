@@ -82,22 +82,18 @@
       </div>
       <div class="matrix-2">
         <div class="cell">
-          <div class="cell-idx">LAYER 01 · CAPTURE SHIELD</div>
           <h3>Black-Screen Protection</h3>
           <p>Engaging <strong>Hide IP</strong>, <strong>Streamer Mode</strong>, or <strong>Panic Lock</strong> activates <code>setContentProtection(true)</code> so OBS, Discord, Zoom, and Windows Snipping Tool capture a pure black window while your monitor stays readable.</p>
         </div>
         <div class="cell">
-          <div class="cell-idx">LAYER 02 · AUTH &amp; REPLAY</div>
           <h3>PIN Rate Limit + UA Binding</h3>
           <p>4-digit rotating PINs use constant-time comparison, IP lockout on brute-force attempts, 1-click PC approval, and User-Agent bound <code>HttpOnly; SameSite=Strict</code> tokens.</p>
         </div>
         <div class="cell">
-          <div class="cell-idx">LAYER 03 · PANIC LOCK &amp; AIRGAP</div>
           <h3>Instant Revocation &amp; Zero Egress</h3>
           <p>Panic Lock terminates all WebSockets (1008), invalidates every token, rotates PIN and QR secret, and engages Capture Shield. Airgap Mode blocks all outbound update checks at both IPC and updater layers.</p>
         </div>
         <div class="cell">
-          <div class="cell-idx">LAYER 04 · REDACTED LOGS</div>
           <h3>Secret-Safe Diagnostics</h3>
           <p><code>DiagnosticsLogger</code> strips PINs, bearer tokens, <code>bd_token</code>, and Wi-Fi passwords before writing rotating logs or diagnostics reports.</p>
         </div>
