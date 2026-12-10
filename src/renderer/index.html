@@ -21,8 +21,26 @@
           <span class="status-dot" id="lan-status-dot"></span>
           <span id="lan-status-text">Ready</span>
         </button>
+        <span id="capture-shield-badge" class="status-badge hidden" title="Screen Capture Protection Active (Black Screen on Share/Screenshot)">Capture Shield: ON</span>
       </div>
       <div class="window-controls">
+        <div class="custom-select custom-select-sm" id="dd-header-locale" title="Language">
+          <button type="button" class="custom-select-trigger"><span class="dd-label">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="custom-select-menu hidden">
+            <button type="button" class="custom-select-opt active" data-val="en">English (EN)</button>
+            <button type="button" class="custom-select-opt" data-val="es">Español (ES)</button>
+            <button type="button" class="custom-select-opt" data-val="hi">हिन्दी (HI)</button>
+            <button type="button" class="custom-select-opt" data-val="ar">العربية (AR)</button>
+            <button type="button" class="custom-select-opt" data-val="fr">Français (FR)</button>
+            <button type="button" class="custom-select-opt" data-val="de">Deutsch (DE)</button>
+            <button type="button" class="custom-select-opt" data-val="pt">Português (PT)</button>
+            <button type="button" class="custom-select-opt" data-val="ja">日本語 (JA)</button>
+            <button type="button" class="custom-select-opt" data-val="ko">한국어 (KO)</button>
+            <button type="button" class="custom-select-opt" data-val="zh">中文 (ZH)</button>
+            <button type="button" class="custom-select-opt" data-val="ru">Русский (RU)</button>
+            <button type="button" class="custom-select-opt" data-val="id">Indonesia (ID)</button>
+          </div>
+        </div>
         <button id="btn-hide-ip" class="win-btn" title="Hide IP (Privacy Mode)" aria-label="Hide IP" aria-pressed="false">
           <svg id="eye-ip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -89,6 +107,8 @@
 
       <!-- Main Canvas -->
       <main class="canvas">
+        <div id="update-confirm-banner" class="approval-banner hidden"></div>
+        <div id="panic-unlock-banner" class="approval-banner hidden"></div>
         <div id="approval-banner" class="approval-banner hidden"></div>
         <div id="network-alert-banner" class="approval-banner hidden"></div>
 
@@ -230,6 +250,7 @@
                 <div class="net-tools">
                   <button id="btn-fix-fw" class="btn btn-sm">Fix Firewall</button>
                   <button id="btn-open-hotspot" class="btn btn-sm">Hotspot</button>
+                  <button id="btn-adb-turbo" class="btn btn-sm" title="Map Android USB via adb reverse">USB Turbo (ADB)</button>
                 </div>
               </div>
 
@@ -424,12 +445,36 @@
               <button type="button" class="custom-select-opt" data-val="es">Español</button>
               <button type="button" class="custom-select-opt" data-val="hi">हिन्दी</button>
               <button type="button" class="custom-select-opt" data-val="ar">العربية (RTL)</button>
+              <button type="button" class="custom-select-opt" data-val="fr">Français</button>
+              <button type="button" class="custom-select-opt" data-val="de">Deutsch</button>
+              <button type="button" class="custom-select-opt" data-val="pt">Português</button>
+              <button type="button" class="custom-select-opt" data-val="ja">日本語</button>
+              <button type="button" class="custom-select-opt" data-val="ko">한국어</button>
+              <button type="button" class="custom-select-opt" data-val="zh">中文</button>
+              <button type="button" class="custom-select-opt" data-val="ru">Русский</button>
+              <button type="button" class="custom-select-opt" data-val="id">Bahasa Indonesia</button>
             </div>
           </div>
         </div>
         <div class="setting-row">
           <span>PC Display Name</span>
           <input id="set-device-name" type="text" maxlength="32" placeholder="PC (default)" class="search-input" style="max-width:170px;height:30px;" />
+        </div>
+        <div class="setting-row">
+          <span>Room / Event Title</span>
+          <input id="set-room-title" type="text" maxlength="48" placeholder="Studio Drop (optional)" class="search-input" style="max-width:170px;height:30px;" />
+        </div>
+        <div class="setting-row">
+          <span>Wi-Fi QoS Speed Limit</span>
+          <input type="hidden" id="set-speed-limit" value="0" />
+          <div class="custom-select custom-select-sm" id="dd-speed-limit">
+            <button type="button" class="custom-select-trigger"><span class="dd-label">Unlimited</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="custom-select-menu hidden">
+              <button type="button" class="custom-select-opt active" data-val="0">Unlimited</button>
+              <button type="button" class="custom-select-opt" data-val="25">25 MB/s</button>
+              <button type="button" class="custom-select-opt" data-val="10">10 MB/s</button>
+            </div>
+          </div>
         </div>
 
         <div class="settings-group-label">Network &amp; Security</div>

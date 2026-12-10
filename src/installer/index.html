@@ -551,16 +551,46 @@
     if (logLine) appendLog(`[${pct}%] ${logLine}`);
   }
 
-  function buildReadySummary(dir) {
+  let currentAppVersion = '3.2.0';
+
+  function buildReadySummary(res) {
+    const dir = res?.installDir || installedDir || '';
     const enabled = [];
     if ($('opt-context').checked) enabled.push('Explorer Menu');
     if ($('opt-shortcuts').checked) enabled.push('Shortcuts');
     if ($('opt-autostart').checked) enabled.push('Auto-Start');
     if ($('opt-firewall').checked) enabled.push('Firewall 5050');
+
+    let actionLabel = `Fresh Install (v${currentAppVersion})`;
+    let heading = `BeamDrop ${currentAppVersion} is Ready`;
+    let leadText = 'Installation completed cleanly. You can start beaming files right away.';
+    if (res?.repaired) {
+      const prev = res.previousVersion;
+      if (prev && prev === currentAppVersion) {
+        actionLabel = `Repaired (v${currentAppVersion})`;
+        heading = `BeamDrop ${currentAppVersion} Repaired`;
+        leadText = 'Existing binaries were verified and refreshed. Your settings and trusted devices were preserved.';
+      } else {
+        actionLabel = prev ? `Updated (v${prev} -> v${currentAppVersion})` : `Updated & Repaired (v${currentAppVersion})`;
+        heading = `Updated to BeamDrop ${currentAppVersion}`;
+        leadText = 'Update and repair completed cleanly. Your settings and trusted devices were preserved.';
+      }
+    }
+
+    $('h-step-4').textContent = heading;
+    const leadEl = document.querySelector('#step-4 .lead');
+    if (leadEl) leadEl.textContent = leadText;
+
+    const filesSummary = res?.fileCount
+      ? `${res.fileCount} updated${res.staleRemoved ? `, ${res.staleRemoved} stale removed` : ''}`
+      : 'Verified';
+
     $('ready-summary').innerHTML = `
+      <div class="summary-row"><span>Action</span><span>${actionLabel}</span></div>
+      <div class="summary-row"><span>Files</span><span>${filesSummary}</span></div>
+      <div class="summary-row"><span>User Data</span><span style="color:var(--success);">Settings &amp; trusted devices preserved</span></div>
       <div class="summary-row"><span>Installed To</span><span>${dir.replace(/</g, '&lt;')}</span></div>
       <div class="summary-row"><span>Integrations</span><span>${enabled.length ? enabled.join(', ') : 'Core app only'}</span></div>
-      <div class="summary-row"><span>Status</span><span style="color:var(--success);">Verified &amp; Ready</span></div>
     `;
   }
 
@@ -590,7 +620,7 @@
         return;
       }
       installedDir = res.installDir;
-      buildReadySummary(installedDir);
+      buildReadySummary(res);
       goToStep(4);
     } catch (err) {
       $('install-fill').classList.remove('running');
@@ -645,8 +675,13 @@
     if (window.installerApi) {
       window.installerApi.onProgress(applyProgress);
       const defaults = await window.installerApi.getDefaults();
-      if (defaults?.defaultInstallDir) $('install-dir').value = defaults.defaultInstallDir;
-      const ver = defaults?.appVersion || '3.1.2';
+      if (defaults?.existingInstall?.found && defaults.existingInstall.installDir) {
+        $('install-dir').value = defaults.existingInstall.installDir;
+      } else if (defaults?.defaultInstallDir) {
+        $('install-dir').value = defaults.defaultInstallDir;
+      }
+      const ver = defaults?.appVersion || '3.2.0';
+      currentAppVersion = ver;
       $('rail-meta').textContent = '';
       $('rail-meta').appendChild(document.createTextNode(`BeamDrop v${ver}`));
       $('rail-meta').appendChild(document.createElement('br'));

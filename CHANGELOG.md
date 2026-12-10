@@ -2,6 +2,18 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [3.2.0] - 2026-12-10 - Capture Shield, Auto-Repair, 12-Language i18n & Power Features
+
+### Security & Auto-Repair
+- **Capture Shield (`setContentProtection`)**: Engaging **Panic Lock**, **Hide IP**, or **Streamer Mode** turns screen captures, OBS/Discord streams, and screenshots of BeamDrop pure black while your local monitor stays readable, paired with a `Capture Shield: ON` header indicator.
+- **Auto-Repair & Update Reliability**: Added Registry `InstallLocation` + `DisplayVersion` and PE `ProductVersion` detection, PID-scoped process shutdown (`Id -ne process.pid`), 5-step `EBUSY`/`EPERM`/`EACCES` copy retries with `.bak` fallback, stale file cleanup preserving `%APPDATA%\beamdrop`, a detailed Installer Step 4 post-repair receipt, and a one-time post-update launch banner.
+
+### Global i18n, Speed & Creator Features
+- **12-Language Global i18n (Settings Excluded)**: Full Desktop & Mobile translations for `en`, `es`, `hi`, `ar` (RTL), `fr`, `de`, `pt`, `ja`, `ko`, `zh`, `ru`, and `id` with a prominent custom header switcher synced to mobile, keeping Settings and core technical terms in English.
+- **Reboot-Proof Persistent Upload Resume**: Sidecar `.meta.json` checkpoints preserve interrupted chunked uploads across restarts and clean up only expired or invalid temp files.
+- **Wi-Fi QoS Speed Limiter, ADB USB Turbo & Portable Mode**: Added `Unlimited` / `25 MB/s` / `10 MB/s` stream throttling, 1-click `adb reverse` wired Android mode, and `--portable` / `portable.flag` `./data` storage.
+- **Host "Push Now" Broadcast, WebCrypto SHA-256 & Creator Footer**: Push files directly to connected Room Mode phones, verify downloads in-browser with WebCrypto SHA-256 on secure contexts, and set a custom Room/Event title above the `Powered by BeamDrop by p4inz-code` mobile footer.
+
 ## [3.1.6] - 2026-12-10
 
 ### Added & Fixed

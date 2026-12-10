@@ -84,34 +84,34 @@
 
 ---
 
-## v3.2.0 (Planned: Security Shield, Auto-Repair, 12-Language i18n & Power Features)
+## v3.2.0 (Shipped: Security Shield, Auto-Repair, 12-Language i18n & Power Features)
 
 ### Pure Security & Black-Screen Capture Protection
-- [ ] **OS-Level Capture Shield (`setContentProtection`)**: Automatically engage `mainWindow.setContentProtection(true)` whenever **Panic Mode**, **Hide IP (`hideIp`)**, or **Streamer Mode (`streamerMode`)** is active so screen sharing (OBS, Discord, Zoom, Teams), screenshots (`Win+Shift+S`), and clipping tools capture a pure black rectangle while the local monitor stays readable
-- [ ] **Capture Shield Indicator & Hardened Panic Lock**: Show a clear `Capture Shield: ON` indicator when black-screen protection is active; Panic Lock disconnects all guests, rotates PIN and session secrets, clears shared items and clipboard secrets, engages capture protection, and blocks new sessions until unlocked
+- [x] **OS-Level Capture Shield (`setContentProtection`)**: Automatically engage `mainWindow.setContentProtection(true)` whenever **Panic Mode**, **Hide IP (`hideIp`)**, or **Streamer Mode (`streamerMode`)** is active so screen sharing (OBS, Discord, Zoom, Teams), screenshots (`Win+Shift+S`), and clipping tools capture a pure black rectangle while the local monitor stays readable
+- [x] **Capture Shield Indicator & Hardened Panic Lock**: Show a clear `Capture Shield: ON` indicator when black-screen protection is active; Panic Lock disconnects all guests, rotates PIN and session secrets, clears shared items and clipboard secrets, engages capture protection, and blocks new sessions until unlocked
 
 ### Auto-Repair, Auto-Update & Clean Post-Repair Workflow
-- [ ] **Accurate Install & Version Detection**: Query Registry `InstallLocation` + `DisplayVersion` (`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\BeamDrop`) and fall back to PE `ProductVersion` on `BeamDrop.exe` so packaged ASAR builds and custom install folders are always detected
-- [ ] **Safe Shutdown, Retries & Stale Cleanup**: Scope process termination with `Id -ne process.pid` so Setup never kills itself, upgrade `copyFileWithRetry` to 5 progressive retries (`250ms` to `1500ms`) with `.bak` rename-aside fallback, and prune stale files while preserving `%APPDATA%\beamdrop`
-- [ ] **Clean Post-Repair / Post-Update Receipt**: Show version transition (`Updated vX -> v3.2.0` or `Repaired v3.2.0`), updated/cleaned file counts, and `Settings & trusted devices preserved` on Installer Step 4 (`Ready`), plus a one-time dismissible confirmation banner (`lastSeenVersion`) on first launch
+- [x] **Accurate Install & Version Detection**: Query Registry `InstallLocation` + `DisplayVersion` (`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\BeamDrop`) and fall back to PE `ProductVersion` on `BeamDrop.exe` so packaged ASAR builds and custom install folders are always detected
+- [x] **Safe Shutdown, Retries & Stale Cleanup**: Scope process termination with `Id -ne process.pid` so Setup never kills itself, upgrade `copyFileWithRetry` to 5 progressive retries (`250ms` to `1500ms`) with `.bak` rename-aside fallback, and prune stale files while preserving `%APPDATA%\beamdrop`
+- [x] **Clean Post-Repair / Post-Update Receipt**: Show version transition (`Updated vX -> v3.2.0` or `Repaired v3.2.0`), updated/cleaned file counts, and `Settings & trusted devices preserved` on Installer Step 4 (`Ready`), plus a one-time dismissible confirmation banner (`lastSeenVersion`) on first launch
 
 ### Live Settings Sync & 12-Language Global i18n
-- [ ] **Settings Live-Sync Fix**: Emit `event:state` from `app:update-settings` and refresh mDNS when `deviceName` changes so `port`, `useHttps`, `deviceName`, `locale`, and `hideIp` apply immediately in QR, UI, and mDNS
-- [ ] **Prominent 12-Language Overhaul (Settings Excluded)**: Expand `sanitizeSettings` and `I18N` across Desktop & Mobile (`en`, `es`, `hi`, `ar` RTL, `fr`, `de`, `pt`, `ja`, `ko`, `zh`, `ru`, `id`) for all main navigation, buttons, filters, placeholders, empty states, toasts, and mobile screens, keeping Settings and core terms (`PIN`, `QR`, `HTTPS`, `SHA-256`, `Airgap`) in clear English, with a prominent custom header language selector synced to Mobile
+- [x] **Settings Live-Sync Fix**: Emit `event:state` from `app:update-settings` and refresh mDNS when `deviceName` changes so `port`, `useHttps`, `deviceName`, `locale`, and `hideIp` apply immediately in QR, UI, and mDNS
+- [x] **Prominent 12-Language Overhaul (Settings Excluded)**: Expand `sanitizeSettings` and `I18N` across Desktop & Mobile (`en`, `es`, `hi`, `ar` RTL, `fr`, `de`, `pt`, `ja`, `ko`, `zh`, `ru`, `id`) for all main navigation, buttons, filters, placeholders, empty states, toasts, and mobile screens, keeping Settings and core terms (`PIN`, `QR`, `HTTPS`, `SHA-256`, `Airgap`) in clear English, with a prominent custom header language selector synced to Mobile
 
 ### Fast Transfers & Connection Power Features
-- [ ] **Reboot-Proof Persistent Upload Resume**: Sidecar `.meta.json` checkpoints next to `.part` files so multi-GB uploads resume after PC or app restart (preserving resumable pairs instead of wiping `.part` files on startup)
-- [ ] **ADB USB Wired Turbo Mode**: 1-click `adb reverse tcp:5050 tcp:5050` for Airplane-Mode Gigabit wired Android transfers
-- [ ] **Wi-Fi QoS Speed Limiter**: `Unlimited` / `25 MB/s` / `10 MB/s` stream throttle to keep shared routers responsive
-- [ ] **Host "Push Now" Room Broadcast**: Push any shared file or link as a live banner to all connected Room Mode phones
-- [ ] **Client-Side WebCrypto SHA-256 Verification**: In-browser integrity verification with clear plain-HTTP fallback notice
-- [ ] **True Portable Mode (`--portable`)**: Self-contained `./data` settings, trusted devices, and logs next to the executable
+- [x] **Reboot-Proof Persistent Upload Resume**: Sidecar `.meta.json` checkpoints next to `.part` files so multi-GB uploads resume after PC or app restart (preserving resumable pairs instead of wiping `.part` files on startup)
+- [x] **ADB USB Wired Turbo Mode**: 1-click `adb reverse tcp:5050 tcp:5050` for Airplane-Mode Gigabit wired Android transfers
+- [x] **Wi-Fi QoS Speed Limiter**: `Unlimited` / `25 MB/s` / `10 MB/s` stream throttle to keep shared routers responsive
+- [x] **Host "Push Now" Room Broadcast**: Push any shared file or link as a live banner to all connected Room Mode phones
+- [x] **Client-Side WebCrypto SHA-256 Verification**: In-browser integrity verification with clear plain-HTTP fallback notice
+- [x] **True Portable Mode (`--portable`)**: Self-contained `./data` settings, trusted devices, and logs next to the executable
 
 ### Creator Brand & "Powered by BeamDrop by p4inz-code" Growth
-- [ ] **Custom Room Label & Branded Guest Footer**: Optional host-defined Room/Event title on the mobile page paired with a clean `Powered by BeamDrop by p4inz-code` attribution footer linking to `p4inz-code` projects and releases
+- [x] **Custom Room Label & Branded Guest Footer**: Optional host-defined Room/Event title on the mobile page paired with a clean `Powered by BeamDrop by p4inz-code` attribution footer linking to `p4inz-code` projects and releases
 
 ### v3.2.0 Verification Gate
-- [ ] **Full Audit & E2E**: Sandbox installer upgrade/repair/`EBUSY`/self-kill tests, capture-protection & Panic Lock security tests, QoS & `.meta.json` resume tests, Playwright 12-language + `ar` RTL E2E, and `dist:dir` smoke launch
+- [x] **Full Audit & E2E**: Sandbox installer upgrade/repair/`EBUSY`/self-kill tests, capture-protection & Panic Lock security tests, QoS & `.meta.json` resume tests, Playwright 12-language + `ar` RTL E2E, and `dist:dir` smoke launch
 
 ## v4.0.0 (Horizon — Ecosystem & Cross-Network)
 - [ ] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: Lightweight container for Unraid, Synology, TrueNAS & Raspberry Pi

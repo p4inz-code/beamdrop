@@ -40,6 +40,9 @@ const DEFAULT_SETTINGS = {
   autoMaskOnBlur: false,
   burnClipboardSeconds: 0,
   locale: 'en',
+  transferSpeedLimit: 0,
+  roomTitle: '',
+  lastSeenVersion: '',
   windowBounds: { width: 1240, height: 820 }
 };
 
@@ -64,8 +67,12 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const defaultShareLayout = r.defaultShareLayout === 'list' ? 'list' : 'grid';
   const expiryNum = Number(r.shareExpiryMinutes);
   const shareExpiryMinutes = [0, 15, 60].includes(expiryNum) ? expiryNum : 0;
-  const locale = ['en', 'es', 'hi', 'ar'].includes(r.locale) ? r.locale : 'en';
+  const locale = ['en', 'es', 'hi', 'ar', 'fr', 'de', 'pt', 'ja', 'ko', 'zh', 'ru', 'id'].includes(r.locale) ? r.locale : 'en';
   const duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(r.duplicatePolicy) ? r.duplicatePolicy : 'rename';
+  const speedNum = Number(r.transferSpeedLimit);
+  const transferSpeedLimit = [0, 10, 25].includes(speedNum) ? speedNum : 0;
+  const roomTitle = typeof r.roomTitle === 'string' ? r.roomTitle.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+  const lastSeenVersion = typeof r.lastSeenVersion === 'string' ? r.lastSeenVersion.replace(/[^\d.a-zA-Z-]/g, '').slice(0, 24) : '';
 
   const wb = r.windowBounds && typeof r.windowBounds === 'object' ? r.windowBounds : {};
   const w = Number.isInteger(Number(wb.width)) && Number(wb.width) >= 900 ? Number(wb.width) : 1240;
@@ -109,6 +116,9 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     autoMaskOnBlur: Boolean(r.autoMaskOnBlur),
     burnClipboardSeconds: Number(r.burnClipboardSeconds) === 60 ? 60 : 0,
     locale,
+    transferSpeedLimit,
+    roomTitle,
+    lastSeenVersion,
     windowBounds
   };
 }

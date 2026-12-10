@@ -519,7 +519,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
     await win.waitForSelector('#step-4.active', { timeout: 15000 });
     const summaryText = await win.textContent('#ready-summary');
     assert.ok(summaryText.includes(destDir));
-    assert.ok(summaryText.includes('Verified & Ready'));
+    assert.ok(summaryText.includes('Settings & trusted devices preserved'));
 
     assert.equal(await fsp.readFile(path.join(destDir, 'BeamDrop.exe'), 'utf8'), 'MZ-SANDBOX-BINARY');
     assert.equal(await fsp.readFile(path.join(destDir, 'resources', 'app.asar'), 'utf8'), 'ASAR-SANDBOX-PAYLOAD');
@@ -643,4 +643,53 @@ test('E2E Claim Proof: Live .risky-badge, Burn 60s default mask + Reveal, & WS->
   await page.click('#clip-list .card-row button:has-text("Reveal")');
   const revealedText = await page.textContent('#clip-list .card-row .row-title');
   assert.equal(revealedText, 'SECRET_KEY_9911');
+});
+
+test('E2E v3.2.0: 12-language live switcher, Arabic RTL, Settings stay English, and Capture Shield', async () => {
+  const electronBin = require('electron');
+  const tmpPortable = await fsp.mkdtemp(path.join(os.tmpdir(), 'bd-e2e-v320-'));
+  const appDataDir = path.join(tmpPortable, 'appdata');
+  await fsp.mkdir(appDataDir, { recursive: true });
+  const appInst = await electron.launch({
+    executablePath: electronBin,
+    args: ['.'],
+    cwd: path.resolve(__dirname, '..'),
+    env: { ...process.env, APPDATA: appDataDir, BEAMDROP_PORT: '0' }
+  });
+
+  try {
+    const win = await appInst.firstWindow();
+    await win.waitForSelector('#dd-header-locale .custom-select-trigger');
+
+    // Switch through key locales via prominent custom header dropdown
+    for (const [loc, expectedDir, expectedShare] of [
+      ['es', 'ltr', 'Compartir'],
+      ['hi', 'ltr', 'शेयर'],
+      ['ar', 'rtl', 'مشاركة'],
+      ['ja', 'ltr', '共有'],
+      ['zh', 'ltr', '分享'],
+      ['en', 'ltr', 'Share']
+    ]) {
+      await win.click('#dd-header-locale .custom-select-trigger');
+      await win.click(`#dd-header-locale .custom-select-opt[data-val="${loc}"]`);
+      await win.waitForFunction((l) => document.documentElement.lang === l, loc, { timeout: 4000 });
+      assert.equal(await win.evaluate(() => document.documentElement.dir), expectedDir);
+      const shareLbl = await win.textContent('.nav-item[data-view="share"] .nav-label');
+      assert.equal(shareLbl, expectedShare);
+    }
+
+    // Verify Settings modal stays in English
+    await win.click('#btn-open-settings');
+    await win.waitForSelector('#settings-modal:not(.hidden)');
+    assert.ok((await win.textContent('#settings-modal')).includes('Hide IP Address'));
+    await win.click('#btn-close-settings');
+
+    // Toggle Hide IP -> Capture Shield: ON badge appears
+    await win.click('#btn-hide-ip');
+    await win.waitForSelector('#capture-shield-badge:not(.hidden)', { timeout: 4000 });
+    assert.equal(await win.textContent('#capture-shield-badge'), 'Capture Shield: ON');
+  } finally {
+    await appInst.close().catch(() => {});
+    await fsp.rm(tmpPortable, { recursive: true, force: true }).catch(() => {});
+  }
 });

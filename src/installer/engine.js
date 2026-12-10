@@ -44,26 +44,78 @@ async function collectFiles(rootDir) {
   return { files, totalBytes };
 }
 
-async function copyFileWithRetry(src, dest, retries = 2) {
+async function copyFileWithRetry(src, dest, retries = 4) {
+  const backoffs = [250, 500, 800, 1200];
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       await fsp.copyFile(src, dest);
       return;
     } catch (err) {
-      if ((err.code === 'EBUSY' || err.code === 'EPERM') && attempt < retries && process.platform === 'win32') {
-        if (attempt === 0) {
+      const retryable = err.code === 'EBUSY' || err.code === 'EPERM' || err.code === 'EACCES';
+      if (retryable && attempt < retries) {
+        if (attempt === 0 && process.platform === 'win32') {
           await execFileAsync('powershell.exe', [
             '-NoProfile',
             '-Command',
             `Get-Process -Name BeamDrop -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne ${process.pid} } | Stop-Process -Force`
           ]);
         }
-        await new Promise((r) => setTimeout(r, 350));
+        await new Promise((r) => setTimeout(r, backoffs[attempt] || 1200));
         continue;
+      }
+      if (retryable && fs.existsSync(dest)) {
+        const bakPath = `${dest}.bak.${process.pid}`;
+        try {
+          await fsp.rename(dest, bakPath);
+          await fsp.copyFile(src, dest);
+          await fsp.rm(bakPath, { force: true }).catch(() => {});
+          return;
+        } catch {
+          // fall through and throw original error
+        }
       }
       throw err;
     }
   }
+}
+
+async function pruneStaleFiles(sourceFiles, installDir) {
+  const keep = new Set(sourceFiles.map((f) => f.rel.toLowerCase()));
+  keep.add('uninstall.cmd');
+  let removed = 0;
+
+  async function walk(cur) {
+    let entries = [];
+    try {
+      entries = await fsp.readdir(cur, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      const full = path.join(cur, ent.name);
+      const rel = path.relative(installDir, full).toLowerCase();
+      if (rel === 'data' || rel.startsWith(`data${path.sep}`)) continue;
+      if (ent.isDirectory()) {
+        await walk(full);
+        try {
+          const left = await fsp.readdir(full);
+          if (left.length === 0) await fsp.rmdir(full);
+        } catch {}
+      } else if (ent.isFile()) {
+        if (rel.includes('.bak.')) {
+          await fsp.rm(full, { force: true }).catch(() => {});
+          continue;
+        }
+        if (!keep.has(rel)) {
+          await fsp.rm(full, { force: true }).catch(() => {});
+          removed += 1;
+        }
+      }
+    }
+  }
+
+  await walk(installDir);
+  return removed;
 }
 
 async function copyPayloadWithProgress(sourceDir, installDir, onProgress) {
@@ -92,7 +144,7 @@ async function copyPayloadWithProgress(sourceDir, installDir, onProgress) {
     }
   }
 
-  return { fileCount: files.length, totalBytes };
+  return { fileCount: files.length, totalBytes, files };
 }
 
 async function applyWindowsRegistry(installDir, opts, skipRegistry = false) {
@@ -168,13 +220,51 @@ async function writeUninstallScript(installDir) {
   return scriptPath;
 }
 
-async function detectExistingInstall(installDir) {
-  if (!installDir) return { found: false, installDir: '', version: null };
-  const resolved = path.resolve(installDir);
+async function queryWindowsUninstallMeta() {
+  if (process.platform !== 'win32') return { installLocation: '', displayVersion: null };
+  const res = await execFileAsync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop']);
+  if (!res.ok) return { installLocation: '', displayVersion: null };
+  const locMatch = /InstallLocation\s+REG_SZ\s+(.+)/i.exec(res.stdout);
+  const verMatch = /DisplayVersion\s+REG_SZ\s+([^\r\n]+)/i.exec(res.stdout);
+  return {
+    installLocation: locMatch ? locMatch[1].trim() : '',
+    displayVersion: verMatch ? verMatch[1].trim() : null
+  };
+}
+
+async function readExeProductVersion(exePath) {
+  if (process.platform !== 'win32' || !fs.existsSync(exePath)) return null;
+  const safePath = exePath.replace(/'/g, "''");
+  const res = await execFileAsync('powershell.exe', [
+    '-NoProfile',
+    '-Command',
+    `(Get-Item -LiteralPath '${safePath}').VersionInfo.ProductVersion`
+  ]);
+  const v = res.ok ? res.stdout.trim() : '';
+  return /^\d+\.\d+\.\d+/.test(v) ? v.split(/[\s+]/)[0] : null;
+}
+
+async function detectExistingInstall(installDir, opts = {}) {
+  const skipRegistry = Boolean(opts.skipRegistry);
+  let resolved = installDir ? path.resolve(installDir) : '';
+  let regMeta = { installLocation: '', displayVersion: null };
+
+  if (!skipRegistry && process.platform === 'win32') {
+    regMeta = await queryWindowsUninstallMeta();
+    if ((!resolved || !fs.existsSync(path.join(resolved, 'BeamDrop.exe'))) && regMeta.installLocation) {
+      const regResolved = path.resolve(regMeta.installLocation);
+      if (fs.existsSync(path.join(regResolved, 'BeamDrop.exe'))) {
+        resolved = regResolved;
+      }
+    }
+  }
+
+  if (!resolved) return { found: false, installDir: '', version: null };
   const exePath = path.join(resolved, 'BeamDrop.exe');
   if (!fs.existsSync(exePath)) {
     return { found: false, installDir: resolved, version: null };
   }
+
   let version = null;
   try {
     const pkgPath = path.join(resolved, 'resources', 'app', 'package.json');
@@ -184,6 +274,12 @@ async function detectExistingInstall(installDir) {
     }
   } catch {
     // ignore missing unpacked pkg
+  }
+  if (!version && regMeta.displayVersion) {
+    version = regMeta.displayVersion;
+  }
+  if (!version && !opts.skipExeVersion) {
+    version = await readExeProductVersion(exePath);
   }
   return { found: true, installDir: resolved, version };
 }
@@ -213,7 +309,7 @@ async function installBeamDrop(opts, hooks = {}) {
     throw new Error('Install folder cannot be the temporary setup folder.');
   }
 
-  const existing = await detectExistingInstall(resolvedDest);
+  const existing = await detectExistingInstall(resolvedDest, { skipRegistry });
   if (existing.found) {
     onProgress?.({
       pct: 1,
@@ -221,14 +317,21 @@ async function installBeamDrop(opts, hooks = {}) {
       logLine: `Auto-Repair: Existing BeamDrop${existing.version ? ` v${existing.version}` : ''} found in ${resolvedDest}`
     });
     if (process.platform === 'win32' && !skipRegistry) {
-      await execFileAsync('taskkill', ['/F', '/IM', 'BeamDrop.exe']).catch(() => {});
-      await new Promise((r) => setTimeout(r, 350));
+      await execFileAsync('taskkill', ['/F', '/FI', `PID ne ${process.pid}`, '/IM', 'BeamDrop.exe']).catch(() => {});
+      await new Promise((r) => setTimeout(r, 450));
     }
   }
 
   onProgress?.({ pct: 2, status: existing.found ? 'Repairing & updating files...' : 'Preparing installation...', logLine: `Target directory: ${resolvedDest}` });
 
-  const { fileCount, totalBytes } = await copyPayloadWithProgress(resolvedSrc, resolvedDest, onProgress);
+  const { fileCount, totalBytes, files } = await copyPayloadWithProgress(resolvedSrc, resolvedDest, onProgress);
+  let staleRemoved = 0;
+  if (existing.found) {
+    staleRemoved = await pruneStaleFiles(files, resolvedDest);
+    if (staleRemoved > 0) {
+      onProgress?.({ pct: 74, status: 'Cleaning stale files...', logLine: `Auto-Repair: Removed ${staleRemoved} stale file(s)` });
+    }
+  }
 
   onProgress?.({ pct: 76, status: 'Creating uninstaller...', logLine: `Copied ${fileCount} files (${totalBytes} bytes)` });
   await writeUninstallScript(resolvedDest);
@@ -268,7 +371,15 @@ async function installBeamDrop(opts, hooks = {}) {
   }
 
   onProgress?.({ pct: 100, status: 'Finalizing installation...', logLine: existing.found ? 'BeamDrop auto-repair & update complete.' : 'BeamDrop installation complete.' });
-  return { ok: true, installDir: resolvedDest, fileCount, totalBytes, repaired: existing.found };
+  return {
+    ok: true,
+    installDir: resolvedDest,
+    fileCount,
+    totalBytes,
+    repaired: existing.found,
+    previousVersion: existing.version || null,
+    staleRemoved
+  };
 }
 
 module.exports = {

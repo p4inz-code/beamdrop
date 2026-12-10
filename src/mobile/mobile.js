@@ -256,10 +256,110 @@ async function loadInitialData(silent = false) {
     const filesData = await filesRes.json();
     const clipData = await clipRes.json();
     applyReadOnlyRoom(Boolean(filesData.readOnlyRoom));
+    if (filesData.locale) applyMobileLocale(filesData.locale);
+    applyRoomTitle(filesData.roomTitle || '');
+    if (filesData.roomPush) showRoomPushBanner(filesData.roomPush);
     renderFiles(filesData.files || []);
     renderClipboard(clipData.entries || []);
   } catch {
     if (!silent) showToast('Could not reach PC');
+  }
+}
+
+const MOBILE_I18N = {
+  en: { disconnect: 'Disconnect', search: 'Search files...', sendTitle: 'Send Files to PC', chooseFiles: 'Choose Files', sendClip: 'Send', filesTab: 'Files', sendTab: 'Send', clipTab: 'Text & Links', download: 'Download', verify: 'Verify SHA-256' },
+  es: { disconnect: 'Desconectar', search: 'Buscar archivos...', sendTitle: 'Enviar archivos al PC', chooseFiles: 'Elegir archivos', sendClip: 'Enviar', filesTab: 'Archivos', sendTab: 'Enviar', clipTab: 'Texto y Enlaces', download: 'Descargar', verify: 'Verificar SHA-256' },
+  hi: { disconnect: 'डिस्कनेक्ट', search: 'फ़ाइलें खोजें...', sendTitle: 'PC पर फ़ाइलें भेजें', chooseFiles: 'फ़ाइलें चुनें', sendClip: 'भेजें', filesTab: 'फ़ाइलें', sendTab: 'भेजें', clipTab: 'टेक्स्ट और लिंक', download: 'डाउनलोड', verify: 'SHA-256 जांचें' },
+  ar: { disconnect: 'قطع الاتصال', search: 'ابحث عن الملفات...', sendTitle: 'إرسال ملفات إلى الكمبيوتر', chooseFiles: 'اختر الملفات', sendClip: 'إرسال', filesTab: 'الملفات', sendTab: 'إرسال', clipTab: 'النصوص والروابط', download: 'تنزيل', verify: 'تحقق SHA-256' },
+  fr: { disconnect: 'Déconnecter', search: 'Rechercher...', sendTitle: 'Envoyer vers PC', chooseFiles: 'Choisir fichiers', sendClip: 'Envoyer', filesTab: 'Fichiers', sendTab: 'Envoyer', clipTab: 'Texte et Liens', download: 'Télécharger', verify: 'Vérifier SHA-256' },
+  de: { disconnect: 'Trennen', search: 'Dateien suchen...', sendTitle: 'An PC senden', chooseFiles: 'Dateien wählen', sendClip: 'Senden', filesTab: 'Dateien', sendTab: 'Senden', clipTab: 'Text & Links', download: 'Download', verify: 'SHA-256 prüfen' },
+  pt: { disconnect: 'Desconectar', search: 'Buscar arquivos...', sendTitle: 'Enviar para o PC', chooseFiles: 'Escolher arquivos', sendClip: 'Enviar', filesTab: 'Arquivos', sendTab: 'Enviar', clipTab: 'Texto e Links', download: 'Baixar', verify: 'Verificar SHA-256' },
+  ja: { disconnect: '切断', search: 'ファイルを検索...', sendTitle: 'PCへ送信', chooseFiles: 'ファイル選択', sendClip: '送信', filesTab: 'ファイル', sendTab: '送信', clipTab: 'テキスト・URL', download: '保存', verify: 'SHA-256 検証' },
+  ko: { disconnect: '연결 해제', search: '파일 검색...', sendTitle: 'PC로 보내기', chooseFiles: '파일 선택', sendClip: '보내기', filesTab: '파일', sendTab: '보내기', clipTab: '텍스트 및 링크', download: '다운로드', verify: 'SHA-256 확인' },
+  zh: { disconnect: '断开', search: '搜索文件...', sendTitle: '发送到电脑', chooseFiles: '选择文件', sendClip: '发送', filesTab: '文件', sendTab: '发送', clipTab: '文本与链接', download: '下载', verify: '校验 SHA-256' },
+  ru: { disconnect: 'Отключить', search: 'Поиск файлов...', sendTitle: 'Отправить на ПК', chooseFiles: 'Выбрать файлы', sendClip: 'Отправить', filesTab: 'Файлы', sendTab: 'Отправить', clipTab: 'Текст и Ссылки', download: 'Скачать', verify: 'SHA-256' },
+  id: { disconnect: 'Putus', search: 'Cari file...', sendTitle: 'Kirim ke PC', chooseFiles: 'Pilih File', sendClip: 'Kirim', filesTab: 'File', sendTab: 'Kirim', clipTab: 'Teks & Tautan', download: 'Unduh', verify: 'Cek SHA-256' }
+};
+
+let currentMobileLocale = 'en';
+let lastRoomPushId = '';
+
+function applyMobileLocale(locale = 'en') {
+  currentMobileLocale = MOBILE_I18N[locale] ? locale : 'en';
+  const d = MOBILE_I18N[currentMobileLocale];
+  document.documentElement.lang = currentMobileLocale;
+  document.documentElement.dir = currentMobileLocale === 'ar' ? 'rtl' : 'ltr';
+  if ($('btn-disconnect')) $('btn-disconnect').textContent = d.disconnect;
+  if ($('file-search')) $('file-search').placeholder = d.search;
+  const sendHero = document.querySelector('.send-hero-title');
+  if (sendHero) sendHero.textContent = d.sendTitle;
+  if ($('btn-send-files')) $('btn-send-files').textContent = d.chooseFiles;
+  if ($('btn-send-clip')) $('btn-send-clip').textContent = d.sendClip;
+}
+
+function applyRoomTitle(roomTitle) {
+  const badge = $('room-title-badge');
+  if (!badge) return;
+  if (roomTitle) {
+    badge.textContent = roomTitle;
+    badge.classList.remove('hidden');
+  } else {
+    badge.textContent = '';
+    badge.classList.add('hidden');
+  }
+}
+
+function showRoomPushBanner(push) {
+  const banner = $('room-push-banner');
+  if (!banner || !push || !push.id || push.id === lastRoomPushId) return;
+  lastRoomPushId = push.id;
+  banner.textContent = '';
+  const msg = document.createElement('span');
+  msg.textContent = `Host Pushed: ${push.title || 'New Item'}`;
+  banner.appendChild(msg);
+  if (push.url && /^(https?:\/\/|\/api\/)/i.test(push.url)) {
+    const link = document.createElement('a');
+    link.className = 'btn btn-sm btn-primary';
+    link.href = push.url;
+    link.textContent = 'Open';
+    if (/^https?:\/\//i.test(push.url)) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+    }
+    banner.appendChild(link);
+  }
+  const dismiss = document.createElement('button');
+  dismiss.className = 'btn-link';
+  dismiss.textContent = 'Dismiss';
+  dismiss.addEventListener('click', () => banner.classList.add('hidden'));
+  banner.appendChild(dismiss);
+  banner.classList.remove('hidden');
+}
+
+async function verifyFileSha256(file, btnEl) {
+  if (!window.isSecureContext || !window.crypto?.subtle) {
+    showToast('WebCrypto SHA-256 requires HTTPS or localhost/ADB');
+    return;
+  }
+  if (file.size > 250 * 1024 * 1024) {
+    showToast('File too large for in-browser SHA-256');
+    return;
+  }
+  const orig = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = 'Hashing...';
+  try {
+    const res = await apiFetch(`/api/files/${encodeURIComponent(file.id)}/download`);
+    const buf = await res.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    btnEl.textContent = `SHA: ${hex.slice(0, 10)}...`;
+    showToast(`SHA-256: ${hex.slice(0, 16)}...`);
+  } catch {
+    btnEl.textContent = orig;
+    showToast('SHA-256 check failed');
+  } finally {
+    btnEl.disabled = false;
   }
 }
 
@@ -308,6 +408,13 @@ function connectWebSocket() {
       renderFiles(msg.payload || []);
     } else if (msg.type === 'clipboard:updated') {
       renderClipboard(msg.payload || []);
+    } else if (msg.type === 'room:push') {
+      showRoomPushBanner(msg.payload);
+    } else if (msg.type === 'state:updated') {
+      if (msg.payload?.locale) applyMobileLocale(msg.payload.locale);
+      if (msg.payload?.roomTitle !== undefined) applyRoomTitle(msg.payload.roomTitle);
+      if (msg.payload?.readOnlyRoom !== undefined) applyReadOnlyRoom(msg.payload.readOnlyRoom);
+      if (msg.payload?.roomPush) showRoomPushBanner(msg.payload.roomPush);
     } else if (msg.type === 'session:revoked') {
       logout();
       $('auth-status').textContent = 'Disconnected by PC.';
@@ -711,8 +818,16 @@ function renderFiles(files, force = false) {
     dlLink.className = isVideo || isImage || isAudio || isText ? 'btn btn-sm' : 'btn btn-primary btn-sm';
     dlLink.href = downloadUrl;
     dlLink.setAttribute('download', file.isDirectory ? `${file.name}.zip` : file.name);
-    dlLink.textContent = file.isDirectory ? 'Download .ZIP' : 'Download';
+    dlLink.textContent = file.isDirectory ? 'Download .ZIP' : (MOBILE_I18N[currentMobileLocale]?.download || 'Download');
     actions.appendChild(dlLink);
+
+    if (!file.isDirectory) {
+      const verifyBtn = document.createElement('button');
+      verifyBtn.className = 'btn btn-sm';
+      verifyBtn.textContent = MOBILE_I18N[currentMobileLocale]?.verify || 'Verify SHA-256';
+      verifyBtn.addEventListener('click', () => verifyFileSha256(file, verifyBtn));
+      actions.appendChild(verifyBtn);
+    }
 
     body.appendChild(info);
     body.appendChild(actions);

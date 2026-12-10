@@ -47,7 +47,41 @@ let lastAdapterSig = '';
 let lastReachable = true;
 let probeTick = 0;
 let watchFolderHandle = null;
+let panicLocked = false;
 const watchDebounceTimers = new Map();
+
+function resolvePortableDataDir() {
+  const baseDir = app.isPackaged ? path.dirname(process.execPath) : process.cwd();
+  const hasFlag = process.argv.includes('--portable') || fs.existsSync(path.join(baseDir, 'portable.flag'));
+  if (!hasFlag) return null;
+  return path.join(baseDir, 'data');
+}
+
+const portableDataDir = resolvePortableDataDir();
+if (portableDataDir) {
+  try {
+    fs.mkdirSync(portableDataDir, { recursive: true });
+    app.setPath('userData', portableDataDir);
+  } catch {
+    // ignore if readonly
+  }
+}
+
+function isCaptureProtected() {
+  const s = settingsStore?.get();
+  return Boolean(panicLocked || s?.hideIp || s?.streamerMode);
+}
+
+function syncCaptureProtection() {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  const protectedOn = isCaptureProtected();
+  try {
+    mainWindow.setContentProtection(protectedOn);
+  } catch {
+    // unsupported platform
+  }
+  return protectedOn;
+}
 
 function escapeWifiField(val) {
   return String(val || '').replace(/([\\;,:"])/g, '\\$1');
@@ -194,6 +228,10 @@ async function buildAppState() {
     linuxFirewallCmd: getLinuxFirewallCommand(server.port),
     settings,
     platform: process.platform,
+    portableMode: Boolean(portableDataDir),
+    panicLocked,
+    captureProtected: isCaptureProtected(),
+    appVersion: app.getVersion(),
     requireApproval: server.requireApproval,
     roomMode: server.roomMode,
     readOnlyRoom: server.readOnlyRoom,
@@ -274,6 +312,7 @@ async function createWindow() {
   });
 
   await mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  syncCaptureProtection();
 }
 
 function createTray() {
@@ -328,7 +367,10 @@ async function startServerFromSettings() {
     oneTimeShare: settings.oneTimeShare,
     duplicatePolicy: settings.duplicatePolicy,
     instantOpen: settings.instantOpen,
-    lowMemoryMode: settings.lowMemoryMode
+    lowMemoryMode: settings.lowMemoryMode,
+    locale: settings.locale,
+    transferSpeedLimit: settings.transferSpeedLimit,
+    roomTitle: settings.roomTitle
   });
 
   server.on('files:changed', (files) => sendToRenderer('event:files', files));
@@ -514,17 +556,21 @@ function registerIpc() {
     server.duplicatePolicy = next.duplicatePolicy;
     server.instantOpen = next.instantOpen;
     server.lowMemoryMode = next.lowMemoryMode;
+    server.locale = next.locale;
+    server.transferSpeedLimit = next.transferSpeedLimit;
+    server.roomTitle = next.roomTitle;
     server.setShareExpiryMinutes(next.shareExpiryMinutes);
     server.setWatchSync(next.watchDir, next.watchSyncMode);
     if (prev.globalHotkey !== next.globalHotkey) {
       syncGlobalHotkey(next.globalHotkey);
     }
+    syncCaptureProtection();
 
     const needsRestart = prev.port !== next.port || prev.useHttps !== next.useHttps;
     if (needsRestart) {
       await server.stop();
       await startServerFromSettings();
-    } else if (prev.enableMdns !== next.enableMdns || prev.airgapMode !== next.airgapMode) {
+    } else if (prev.enableMdns !== next.enableMdns || prev.airgapMode !== next.airgapMode || prev.deviceName !== next.deviceName) {
       if (next.enableMdns && !next.airgapMode) {
         mdns.start({
           port: server.port,
@@ -535,6 +581,9 @@ function registerIpc() {
       } else {
         mdns.stop();
       }
+    }
+    if (prev.locale !== next.locale || prev.roomTitle !== next.roomTitle) {
+      server.broadcastState();
     }
     const state = await buildAppState();
     sendToRenderer('event:state', state);
@@ -554,7 +603,11 @@ function registerIpc() {
     server.duplicatePolicy = next.duplicatePolicy;
     server.instantOpen = next.instantOpen;
     server.lowMemoryMode = next.lowMemoryMode;
+    server.locale = next.locale;
+    server.transferSpeedLimit = next.transferSpeedLimit;
+    server.roomTitle = next.roomTitle;
     syncGlobalHotkey(next.globalHotkey);
+    syncCaptureProtection();
     stopWatchFolder();
     setWindowsContextMenu(false);
     const state = await buildAppState();
@@ -648,10 +701,50 @@ function registerIpc() {
 
   ipcMain.handle('app:panic-lock', async () => {
     cachedQrUrl = '';
+    panicLocked = true;
     server?.panicLock();
+    syncCaptureProtection();
     const state = await buildAppState();
     sendToRenderer('event:state', state);
     return state;
+  });
+
+  ipcMain.handle('app:panic-unlock', async () => {
+    panicLocked = false;
+    syncCaptureProtection();
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
+  ipcMain.handle('app:ack-update-banner', async () => {
+    await settingsStore.update({ lastSeenVersion: app.getVersion() });
+    const state = await buildAppState();
+    sendToRenderer('event:state', state);
+    return state;
+  });
+
+  ipcMain.handle('app:push-room', async (_e, payload) => {
+    if (!server) return { ok: false };
+    const { title, url, fileId } = payload && typeof payload === 'object' ? payload : {};
+    return server.pushRoomBroadcast({ title, url, fileId });
+  });
+
+  ipcMain.handle('app:adb-turbo', async (_e, enable = true) => {
+    const port = Number(server?.port || 5050);
+    if (!Number.isInteger(port) || port <= 0) return { ok: false, error: 'Invalid port' };
+    const args = enable ? ['reverse', `tcp:${port}`, `tcp:${port}`] : ['reverse', '--remove', `tcp:${port}`];
+    return new Promise((resolve) => {
+      execFile('adb', args, { windowsHide: true, timeout: 6000 }, (err, stdout, stderr) => {
+        if (err) {
+          const msg = err.code === 'ENOENT'
+            ? 'adb not found on PATH (install Android Platform Tools)'
+            : (stderr || err.message || 'No USB-debugging Android device found').trim();
+          return resolve({ ok: false, error: msg });
+        }
+        resolve({ ok: true, active: Boolean(enable), port, message: (stdout || '').trim() || `USB Turbo active on port ${port}` });
+      });
+    });
   });
 
   ipcMain.handle('app:revoke-session', (_e, sessionId) => server.revokeSessionById(sessionId));
@@ -889,7 +982,7 @@ async function runInstallerWindow() {
   ipcMain.handle('installer:get-defaults', async () => ({
     defaultInstallDir,
     appVersion: app.getVersion(),
-    existingInstall: await detectExistingInstall(defaultInstallDir)
+    existingInstall: await detectExistingInstall(defaultInstallDir, { skipRegistry })
   }));
   ipcMain.handle('installer:browse-dir', async (_e, currentDir) => {
     const res = await dialog.showOpenDialog(win, {

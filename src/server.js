@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { EventEmitter } = require('events');
+const { Transform } = require('stream');
 const { WebSocketServer } = require('ws');
 const archiver = require('archiver');
 const QRCode = require('qrcode');
@@ -180,6 +181,10 @@ class BeamDropServer extends EventEmitter {
     this.duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(options.duplicatePolicy) ? options.duplicatePolicy : 'rename';
     this.instantOpen = Boolean(options.instantOpen);
     this.lowMemoryMode = Boolean(options.lowMemoryMode);
+    this.locale = ['en', 'es', 'hi', 'ar', 'fr', 'de', 'pt', 'ja', 'ko', 'zh', 'ru', 'id'].includes(options.locale) ? options.locale : 'en';
+    this.transferSpeedLimit = [0, 10, 25].includes(Number(options.transferSpeedLimit)) ? Number(options.transferSpeedLimit) : 0;
+    this.roomTitle = typeof options.roomTitle === 'string' ? options.roomTitle.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+    this.roomBroadcast = null;
 
     this.pin = options.pin || generatePin();
     this.qrSecret = crypto.randomBytes(16).toString('hex');
@@ -214,12 +219,59 @@ class BeamDropServer extends EventEmitter {
     this.ffmpegAvailable = ffInfo.available;
     this.ffmpegHwEncoder = ffInfo.hwEncoder;
     this.logger?.info('Server', `Initialized (ffmpeg=${this.ffmpegAvailable}, encoder=${this.ffmpegHwEncoder || 'none'})`);
-    // Clean up orphaned .part files from any previous unclean shutdown
+    // Restore valid resumable .part + .meta.json pairs; clean orphaned or expired temp files
     try {
-      const entries = await fsp.readdir(this.getTempDir());
+      const tmpDir = this.getTempDir();
+      const entries = await fsp.readdir(tmpDir);
+      const validIds = new Set();
+      const now = Date.now();
       for (const name of entries) {
-        if (name.endsWith('.part')) {
-          await fsp.rm(path.join(this.getTempDir(), name), { force: true }).catch(() => {});
+        if (!name.endsWith('.meta.json')) continue;
+        const metaPath = path.join(tmpDir, name);
+        try {
+          const meta = JSON.parse(await fsp.readFile(metaPath, 'utf8'));
+          const ageMs = now - Number(meta.lastActivityAt || meta.startedAt || 0);
+          const partName = `${meta.id}.part`;
+          const partPath = resolveSafePath(tmpDir, partName);
+          if (
+            meta.id &&
+            meta.fingerprint &&
+            Number.isInteger(meta.totalSize) &&
+            meta.totalSize > 0 &&
+            ageMs >= 0 &&
+            ageMs < 24 * 60 * 60 * 1000 &&
+            fs.existsSync(partPath)
+          ) {
+            const dest = await this.resolveUniqueDestination(meta.filename || 'upload.bin');
+            this.uploads.set(meta.id, {
+              id: meta.id,
+              fingerprint: String(meta.fingerprint).slice(0, 128),
+              filename: dest.filename,
+              finalPath: dest.fullPath,
+              tempPath: partPath,
+              metaPath,
+              fh: null,
+              totalSize: meta.totalSize,
+              chunkSize: Number(meta.chunkSize) || 8 * 1024 * 1024,
+              totalChunks: Number(meta.totalChunks) || 1,
+              receivedChunks: new Set(Array.isArray(meta.receivedChunks) ? meta.receivedChunks : []),
+              receivedBytes: Number(meta.receivedBytes) || 0,
+              startedAt: Number(meta.startedAt) || now,
+              lastActivityAt: Number(meta.lastActivityAt) || now,
+              lastEmitAt: 0,
+              deviceName: String(meta.deviceName || 'Phone'),
+              writing: Promise.resolve()
+            });
+            validIds.add(partName);
+            validIds.add(name);
+          }
+        } catch {
+          // corrupt meta; will be cleaned below
+        }
+      }
+      for (const name of entries) {
+        if ((name.endsWith('.part') || name.endsWith('.meta.json')) && !validIds.has(name)) {
+          await fsp.rm(path.join(tmpDir, name), { force: true }).catch(() => {});
         }
       }
     } catch {
@@ -619,6 +671,37 @@ class BeamDropServer extends EventEmitter {
     return true;
   }
 
+  broadcastState() {
+    this.broadcast('state:updated', {
+      locale: this.locale,
+      roomTitle: this.roomTitle,
+      readOnlyRoom: this.readOnlyRoom,
+      roomPush: this.roomBroadcast
+    });
+  }
+
+  pushRoomBroadcast({ title = '', url = '', fileId = '' } = {}) {
+    let cleanTitle = typeof title === 'string' ? title.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 100) : '';
+    let cleanUrl = '';
+    if (fileId && this.sharedItems.has(fileId)) {
+      const item = this.sharedItems.get(fileId);
+      cleanTitle = cleanTitle || item.name;
+      cleanUrl = `/api/files/${encodeURIComponent(fileId)}/download`;
+    } else if (typeof url === 'string' && /^(https?:\/\/|\/api\/)/i.test(url.trim())) {
+      cleanUrl = url.trim().slice(0, 512);
+    }
+    if (!cleanTitle && !cleanUrl) return { ok: false, error: 'Nothing to broadcast' };
+    this.roomBroadcast = {
+      id: crypto.randomUUID(),
+      title: cleanTitle || cleanUrl,
+      url: cleanUrl,
+      fileId: fileId && this.sharedItems.has(fileId) ? fileId : '',
+      createdAt: Date.now()
+    };
+    this.broadcast('room:push', this.roomBroadcast);
+    return { ok: true, push: this.roomBroadcast };
+  }
+
   async getQrDataUrl(url) {
     return QRCode.toDataURL(url, {
       errorCorrectionLevel: 'Q',
@@ -800,7 +883,10 @@ class BeamDropServer extends EventEmitter {
         return sendJson(res, 200, {
           files: this.getPublicFileList(),
           readOnlyRoom: this.readOnlyRoom,
-          hwEncoder: this.ffmpegHwEncoder
+          hwEncoder: this.ffmpegHwEncoder,
+          locale: this.locale,
+          roomTitle: this.roomTitle,
+          roomPush: this.roomBroadcast
         });
       }
 
@@ -1058,14 +1144,38 @@ class BeamDropServer extends EventEmitter {
       }
     });
 
+    const limitMbps = Number(this.transferSpeedLimit) || 0;
+    let outputStream = stream;
+    if (limitMbps > 0) {
+      const limitBps = limitMbps * 1024 * 1024;
+      const throttleStart = Date.now();
+      let throttleBytes = 0;
+      const throttle = new Transform({
+        transform(chunk, _enc, cb) {
+          throttleBytes += chunk.length;
+          const expectedMs = (throttleBytes / limitBps) * 1000;
+          const elapsedMs = Date.now() - throttleStart;
+          const delayMs = Math.max(0, Math.round(expectedMs - elapsedMs));
+          if (delayMs > 4) {
+            setTimeout(() => cb(null, chunk), delayMs);
+          } else {
+            cb(null, chunk);
+          }
+        }
+      });
+      throttle.on('error', () => {});
+      outputStream = stream.pipe(throttle);
+    }
+
     res.on('close', () => {
       if (!res.writableFinished && !stream.destroyed) {
         stream.destroy();
+        if (outputStream !== stream && !outputStream.destroyed) outputStream.destroy();
         if (meta.trackDownload) emitProgress('cancelled');
       }
     });
 
-    stream.pipe(res);
+    outputStream.pipe(res);
   }
 
   async handleFileTransfer(req, res, id, mode, session) {
@@ -1534,10 +1644,13 @@ class BeamDropServer extends EventEmitter {
     const chunkSize = Math.min(Math.max(requestedChunk, 64 * 1024), 16 * 1024 * 1024);
     const fingerprint = typeof body.fingerprint === 'string' ? body.fingerprint.slice(0, 128) : '';
 
-    // Resume existing upload if fingerprint matches an active partial upload
+    // Resume existing upload if fingerprint matches an active or persisted partial upload
     if (fingerprint) {
       for (const existing of this.uploads.values()) {
         if (existing.fingerprint === fingerprint && existing.totalSize === totalSize) {
+          if (!existing.fh) {
+            existing.fh = await fsp.open(existing.tempPath, 'r+');
+          }
           existing.lastActivityAt = Date.now();
           return sendJson(res, 200, {
             uploadId: existing.id,
@@ -1559,6 +1672,7 @@ class BeamDropServer extends EventEmitter {
     const dest = await this.resolveUniqueDestination(body.filename || 'upload.bin');
     const uploadId = crypto.randomUUID();
     const tempPath = resolveSafePath(this.getTempDir(), `${uploadId}.part`);
+    const metaPath = resolveSafePath(this.getTempDir(), `${uploadId}.meta.json`);
     const fh = await fsp.open(tempPath, 'w+');
     const totalChunks = Math.ceil(totalSize / chunkSize);
 
@@ -1568,6 +1682,7 @@ class BeamDropServer extends EventEmitter {
       filename: dest.filename,
       finalPath: dest.fullPath,
       tempPath,
+      metaPath,
       fh,
       totalSize,
       chunkSize,
@@ -1583,6 +1698,7 @@ class BeamDropServer extends EventEmitter {
 
     try {
       this.uploads.set(uploadId, upload);
+      await this.saveUploadMeta(upload);
       this.emit('transfer:update', this.serializeUpload(upload));
     } catch (err) {
       this.reservedPaths.delete(dest.fullPath);
@@ -1641,12 +1757,16 @@ class BeamDropServer extends EventEmitter {
     }
 
     upload.writing = upload.writing.then(async () => {
+      if (!upload.fh) upload.fh = await fsp.open(upload.tempPath, 'r+');
       await upload.fh.write(buf, 0, buf.length, offset);
       if (!upload.receivedChunks.has(chunkIndex)) {
         upload.receivedChunks.add(chunkIndex);
         upload.receivedBytes += buf.length;
       }
       upload.lastActivityAt = Date.now();
+      if (upload.receivedChunks.size % 4 === 0 || upload.receivedChunks.size === upload.totalChunks) {
+        await this.saveUploadMeta(upload);
+      }
     });
     await upload.writing;
 
@@ -1786,8 +1906,9 @@ class BeamDropServer extends EventEmitter {
       const actualSha256 = await computeFileSha256(upload.tempPath);
       if (!timingSafeEqualStr(actualSha256, expectedSha256)) {
         this.uploads.delete(uploadId);
-    this.reservedPaths.delete(upload.finalPath);
+        this.reservedPaths.delete(upload.finalPath);
         await fsp.rm(upload.tempPath, { force: true }).catch(() => {});
+        if (upload.metaPath) await fsp.rm(upload.metaPath, { force: true }).catch(() => {});
         this.logger?.warn('Upload', `SHA-256 mismatch for ${uploadId}`);
         return sendJson(res, 422, { error: 'SHA-256 checksum mismatch; file discarded' });
       }
@@ -1806,6 +1927,7 @@ class BeamDropServer extends EventEmitter {
               this.uploads.delete(uploadId);
               this.reservedPaths.delete(upload.finalPath);
               await fsp.rm(upload.tempPath, { force: true }).catch(() => {});
+              if (upload.metaPath) await fsp.rm(upload.metaPath, { force: true }).catch(() => {});
               return sendJson(res, 200, { completed: true, skipped: true, reason: 'identical_sha256' });
             }
           }
@@ -1830,6 +1952,7 @@ class BeamDropServer extends EventEmitter {
     }
     this.uploads.delete(uploadId);
     this.reservedPaths.delete(upload.finalPath);
+    if (upload.metaPath) await fsp.rm(upload.metaPath, { force: true }).catch(() => {});
 
     const added = await this.addSharedPaths([upload.finalPath], 'phone');
     const summary = {
@@ -1847,6 +1970,28 @@ class BeamDropServer extends EventEmitter {
     this.emit('transfer:update', summary);
 
     return sendJson(res, 200, { completed: true, sha256Verified, file: added[0] || null });
+  }
+
+  async saveUploadMeta(upload) {
+    if (!upload?.metaPath || !upload.fingerprint) return;
+    const payload = {
+      id: upload.id,
+      fingerprint: upload.fingerprint,
+      filename: upload.filename,
+      totalSize: upload.totalSize,
+      chunkSize: upload.chunkSize,
+      totalChunks: upload.totalChunks,
+      receivedChunks: Array.from(upload.receivedChunks),
+      receivedBytes: upload.receivedBytes,
+      startedAt: upload.startedAt,
+      lastActivityAt: upload.lastActivityAt,
+      deviceName: upload.deviceName
+    };
+    try {
+      await fsp.writeFile(upload.metaPath, JSON.stringify(payload), 'utf8');
+    } catch {
+      // ignore non-fatal meta write failure
+    }
   }
 
   async handleUploadCancel(res, uploadId) {
@@ -2022,8 +2167,13 @@ class BeamDropServer extends EventEmitter {
     if (this.wsHeartbeatTimer) clearInterval(this.wsHeartbeatTimer);
 
     for (const up of this.uploads.values()) {
-      await up.fh.close().catch(() => {});
-      await fsp.rm(up.tempPath, { force: true }).catch(() => {});
+      if (up.fingerprint) {
+        await this.saveUploadMeta(up);
+        await up.fh?.close().catch(() => {});
+      } else {
+        await up.fh?.close().catch(() => {});
+        await fsp.rm(up.tempPath, { force: true }).catch(() => {});
+      }
     }
     this.uploads.clear();
     this.thumbCache.clear();

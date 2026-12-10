@@ -144,11 +144,24 @@ function switchView(viewName) {
 }
 
 const I18N = {
-  en: { share: 'Share', connect: 'Connect', transfers: 'Transfers', clipboard: 'Text & Links', title: 'Shared Files' },
-  es: { share: 'Compartir', connect: 'Conectar', transfers: 'Transferencias', clipboard: 'Texto y Enlaces', title: 'Archivos Compartidos' },
-  hi: { share: 'शेयर', connect: 'कनेक्ट', transfers: 'ट्रांसफर', clipboard: 'टेक्स्ट और लिंक', title: 'साझा फ़ाइलें' },
-  ar: { share: 'مشاركة', connect: 'اتصال', transfers: 'التحويلات', clipboard: 'النصوص والروابط', title: 'الملفات المشتركة' }
+  en: { share: 'Share', connect: 'Connect', transfers: 'Transfers', clipboard: 'Text & Links', title: 'Shared Files', connectTitle: 'Connect Phone', transfersTitle: 'Transfer Queue', clipboardTitle: 'Text & Links', addFiles: '+ Add Files', addFolder: '+ Add Folder', clearAll: 'Clear All', ready: 'Ready', copyLink: 'Copy Link', newPin: 'New PIN', disconnectAll: 'Disconnect All', clearHistory: 'Clear History', pasteSend: 'Paste & Send', sendText: 'Send', dropTitle: 'Drop files or folders here', dropSub: 'Or click + Add Files to beam to your phone', filterAll: 'All', filterVideo: 'Videos', filterImage: 'Images', filterAudio: 'Audio', remove: 'Remove', push: 'Push' },
+  es: { share: 'Compartir', connect: 'Conectar', transfers: 'Transferencias', clipboard: 'Texto y Enlaces', title: 'Archivos Compartidos', connectTitle: 'Conectar Teléfono', transfersTitle: 'Cola de Transferencias', clipboardTitle: 'Texto y Enlaces', addFiles: '+ Añadir Archivos', addFolder: '+ Añadir Carpeta', clearAll: 'Limpiar Todo', ready: 'Listo', copyLink: 'Copiar Enlace', newPin: 'Nuevo PIN', disconnectAll: 'Desconectar Todo', clearHistory: 'Limpiar Historial', pasteSend: 'Pegar y Enviar', sendText: 'Enviar', dropTitle: 'Suelta archivos o carpetas aquí', dropSub: 'O pulsa + Añadir Archivos para enviar', filterAll: 'Todo', filterVideo: 'Videos', filterImage: 'Imágenes', filterAudio: 'Audio', remove: 'Quitar', push: 'Enviar' },
+  hi: { share: 'शेयर', connect: 'कनेक्ट', transfers: 'ट्रांसफर', clipboard: 'टेक्स्ट और लिंक', title: 'साझा फ़ाइलें', connectTitle: 'फ़ोन कनेक्ट करें', transfersTitle: 'ट्रांसफर कतार', clipboardTitle: 'टेक्स्ट और लिंक', addFiles: '+ फ़ाइलें जोड़ें', addFolder: '+ फ़ोल्डर जोड़ें', clearAll: 'सब हटाएं', ready: 'तैयार', copyLink: 'लिंक कॉपी करें', newPin: 'नया PIN', disconnectAll: 'सभी डिस्कनेक्ट करें', clearHistory: 'इतिहास साफ़ करें', pasteSend: 'पेस्ट और भेजें', sendText: 'भेजें', dropTitle: 'फ़ाइलें या फ़ोल्डर यहाँ छोड़ें', dropSub: 'या फ़ोन पर भेजने के लिए + फ़ाइलें जोड़ें दबाएं', filterAll: 'सभी', filterVideo: 'वीडियो', filterImage: 'फ़ोटो', filterAudio: 'ऑडियो', remove: 'हटाएं', push: 'पुश' },
+  ar: { share: 'مشاركة', connect: 'اتصال', transfers: 'التحويلات', clipboard: 'النصوص والروابط', title: 'الملفات المشتركة', connectTitle: 'توصيل الهاتف', transfersTitle: 'قائمة التحويلات', clipboardTitle: 'النصوص والروابط', addFiles: '+ إضافة ملفات', addFolder: '+ إضافة مجلد', clearAll: 'مسح الكل', ready: 'جاهز', copyLink: 'نسخ الرابط', newPin: 'PIN جديد', disconnectAll: 'قطع الكل', clearHistory: 'مسح السجل', pasteSend: 'لصق وإرسال', sendText: 'إرسال', dropTitle: 'أسقط الملفات أو المجلدات هنا', dropSub: 'أو اضغط + إضافة ملفات للإرسال', filterAll: 'الكل', filterVideo: 'فيديو', filterImage: 'صور', filterAudio: 'صوت', remove: 'إزالة', push: 'بث' },
+  fr: { share: 'Partager', connect: 'Connecter', transfers: 'Transferts', clipboard: 'Texte et Liens', title: 'Fichiers Partagés', connectTitle: 'Connecter le Téléphone', transfersTitle: 'File de Transferts', clipboardTitle: 'Texte et Liens', addFiles: '+ Ajouter Fichiers', addFolder: '+ Ajouter Dossier', clearAll: 'Tout Effacer', ready: 'Prêt', copyLink: 'Copier le Lien', newPin: 'Nouveau PIN', disconnectAll: 'Tout Déconnecter', clearHistory: 'Effacer Historique', pasteSend: 'Coller et Envoyer', sendText: 'Envoyer', dropTitle: 'Déposez des fichiers ou dossiers ici', dropSub: 'Ou cliquez sur + Ajouter Fichiers', filterAll: 'Tout', filterVideo: 'Vidéos', filterImage: 'Images', filterAudio: 'Audio', remove: 'Retirer', push: 'Pousser' },
+  de: { share: 'Teilen', connect: 'Verbinden', transfers: 'Übertragungen', clipboard: 'Text & Links', title: 'Geteilte Dateien', connectTitle: 'Telefon Verbinden', transfersTitle: 'Warteschlange', clipboardTitle: 'Text & Links', addFiles: '+ Dateien', addFolder: '+ Ordner', clearAll: 'Alle Leeren', ready: 'Bereit', copyLink: 'Link Kopieren', newPin: 'Neuer PIN', disconnectAll: 'Alle Trennen', clearHistory: 'Verlauf Leeren', pasteSend: 'Einfügen & Senden', sendText: 'Senden', dropTitle: 'Dateien oder Ordner hier ablegen', dropSub: 'Oder auf + Dateien klicken', filterAll: 'Alle', filterVideo: 'Videos', filterImage: 'Bilder', filterAudio: 'Audio', remove: 'Entfernen', push: 'Push' },
+  pt: { share: 'Compartilhar', connect: 'Conectar', transfers: 'Transferências', clipboard: 'Texto e Links', title: 'Arquivos Compartilhados', connectTitle: 'Conectar Celular', transfersTitle: 'Fila de Transferência', clipboardTitle: 'Texto e Links', addFiles: '+ Adicionar Arquivos', addFolder: '+ Adicionar Pasta', clearAll: 'Limpar Tudo', ready: 'Pronto', copyLink: 'Copiar Link', newPin: 'Novo PIN', disconnectAll: 'Desconectar Tudo', clearHistory: 'Limpar Histórico', pasteSend: 'Colar e Enviar', sendText: 'Enviar', dropTitle: 'Solte arquivos ou pastas aqui', dropSub: 'Ou clique em + Adicionar Arquivos', filterAll: 'Todos', filterVideo: 'Vídeos', filterImage: 'Imagens', filterAudio: 'Áudio', remove: 'Remover', push: 'Enviar' },
+  ja: { share: '共有', connect: '接続', transfers: '転送', clipboard: 'テキスト・URL', title: '共有ファイル', connectTitle: 'スマホ接続', transfersTitle: '転送キュー', clipboardTitle: 'テキスト・URL', addFiles: '+ ファイル追加', addFolder: '+ フォルダ追加', clearAll: 'すべて削除', ready: '準備完了', copyLink: 'リンクをコピー', newPin: '新しいPIN', disconnectAll: 'すべて切断', clearHistory: '履歴を消去', pasteSend: '貼り付けて送信', sendText: '送信', dropTitle: 'ここにファイルやフォルダをドロップ', dropSub: 'または「+ ファイル追加」をクリック', filterAll: 'すべて', filterVideo: '動画', filterImage: '画像', filterAudio: '音声', remove: '削除', push: '配信' },
+  ko: { share: '공유', connect: '연결', transfers: '전송', clipboard: '텍스트 및 링크', title: '공유된 파일', connectTitle: '휴대폰 연결', transfersTitle: '전송 대기열', clipboardTitle: '텍스트 및 링크', addFiles: '+ 파일 추가', addFolder: '+ 폴더 추가', clearAll: '모두 지우기', ready: '준비됨', copyLink: '링크 복사', newPin: '새 PIN', disconnectAll: '모두 연결 해제', clearHistory: '기록 지우기', pasteSend: '붙여넣기 및 전송', sendText: '보내기', dropTitle: '파일이나 폴더를 여기에 놓으세요', dropSub: '또는 + 파일 추가를 클릭하세요', filterAll: '전체', filterVideo: '동영상', filterImage: '이미지', filterAudio: '오디오', remove: '제거', push: '푸시' },
+  zh: { share: '分享', connect: '连接', transfers: '传输', clipboard: '文本与链接', title: '已分享文件', connectTitle: '连接手机', transfersTitle: '传输队列', clipboardTitle: '文本与链接', addFiles: '+ 添加文件', addFolder: '+ 添加文件夹', clearAll: '全部清除', ready: '就绪', copyLink: '复制链接', newPin: '新 PIN', disconnectAll: '全部断开', clearHistory: '清除记录', pasteSend: '粘贴并发送', sendText: '发送', dropTitle: '将文件或文件夹拖放到此处', dropSub: '或点击 + 添加文件 立即传输', filterAll: '全部', filterVideo: '视频', filterImage: '图片', filterAudio: '音频', remove: '移除', push: '推送' },
+  ru: { share: 'Обмен', connect: 'Подключение', transfers: 'Передачи', clipboard: 'Текст и Ссылки', title: 'Общие файлы', connectTitle: 'Подключить телефон', transfersTitle: 'Очередь передач', clipboardTitle: 'Текст и Ссылки', addFiles: '+ Добавить файлы', addFolder: '+ Добавить папку', clearAll: 'Очистить всё', ready: 'Готово', copyLink: 'Копировать', newPin: 'Новый PIN', disconnectAll: 'Отключить всех', clearHistory: 'Очистить историю', pasteSend: 'Вставить', sendText: 'Отправить', dropTitle: 'Перетащите файлы или папки сюда', dropSub: 'Или нажмите + Добавить файлы', filterAll: 'Все', filterVideo: 'Видео', filterImage: 'Фото', filterAudio: 'Аудио', remove: 'Удалить', push: 'Пуш' },
+  id: { share: 'Bagikan', connect: 'Hubungkan', transfers: 'Transfer', clipboard: 'Teks & Tautan', title: 'File Dibagikan', connectTitle: 'Hubungkan Ponsel', transfersTitle: 'Antrean Transfer', clipboardTitle: 'Teks & Tautan', addFiles: '+ Tambah File', addFolder: '+ Tambah Folder', clearAll: 'Hapus Semua', ready: 'Siap', copyLink: 'Salin Tautan', newPin: 'PIN Baru', disconnectAll: 'Putus Semua', clearHistory: 'Hapus Riwayat', pasteSend: 'Tempel & Kirim', sendText: 'Kirim', dropTitle: 'Lepas file atau folder di sini', dropSub: 'Atau klik + Tambah File', filterAll: 'Semua', filterVideo: 'Video', filterImage: 'Gambar', filterAudio: 'Audio', remove: 'Hapus', push: 'Kirim' }
 };
+
+function t(key) {
+  const loc = currentState?.settings?.locale || 'en';
+  return (I18N[loc] && I18N[loc][key]) || I18N.en[key] || key;
+}
 
 function applyLocale(locale = 'en') {
   const dict = I18N[locale] || I18N.en;
@@ -159,8 +172,45 @@ function applyLocale(locale = 'en') {
     const lbl = btn.querySelector('.nav-label');
     if (lbl && map[btn.dataset.view]) lbl.textContent = map[btn.dataset.view];
   });
-  const dropTitle = document.querySelector('.drop-title');
-  if (dropTitle) dropTitle.textContent = dict.title;
+  const titles = {
+    '#view-share .drop-title': dict.title,
+    '#view-connect .drop-title': dict.connectTitle,
+    '#view-transfers .drop-title': dict.transfersTitle,
+    '#view-clipboard .drop-title': dict.clipboardTitle
+  };
+  for (const [sel, text] of Object.entries(titles)) {
+    const el = document.querySelector(sel);
+    if (el) el.textContent = text;
+  }
+  const setText = (id, text) => { if ($(id)) $(id).textContent = text; };
+  setText('btn-add-files', dict.addFiles);
+  setText('btn-add-folder', dict.addFolder);
+  setText('btn-clear-shared', dict.clearAll);
+  setText('btn-copy-url', dict.copyLink);
+  setText('btn-regen-pin', dict.newPin);
+  setText('btn-revoke', dict.disconnectAll);
+  setText('btn-clear-transfers', dict.clearHistory);
+  setText('btn-paste-send', dict.pasteSend);
+  setText('btn-send-clip', dict.sendText);
+  if ($('lan-status-text') && $('lan-status-text').textContent === 'Ready') {
+    $('lan-status-text').textContent = dict.ready;
+  }
+  const emptyH = document.querySelector('#empty-state h3');
+  const emptyP = document.querySelector('#empty-state p');
+  if (emptyH) emptyH.textContent = dict.dropTitle;
+  if (emptyP) emptyP.textContent = dict.dropSub;
+  const filterMap = { all: dict.filterAll, video: dict.filterVideo, image: dict.filterImage, audio: dict.filterAudio };
+  document.querySelectorAll('#filter-pills .pill').forEach((p) => {
+    if (filterMap[p.dataset.filter]) p.textContent = filterMap[p.dataset.filter];
+  });
+  const hdrDd = $('dd-header-locale');
+  if (hdrDd) {
+    const lbl = hdrDd.querySelector('.dd-label');
+    if (lbl) lbl.textContent = String(locale || 'en').toUpperCase();
+    hdrDd.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.classList.toggle('active', opt.dataset.val === locale);
+    });
+  }
 }
 
 function announceSr(text) {
@@ -216,6 +266,34 @@ function renderState(state) {
     hideBtn.setAttribute('aria-pressed', String(hideIp));
     hideBtn.classList.toggle('active-privacy', hideIp);
     hideBtn.title = hideIp ? 'Show IP (Privacy Mode On)' : 'Hide IP (Privacy Mode)';
+  }
+  if ($('capture-shield-badge')) {
+    $('capture-shield-badge').classList.toggle('hidden', !state.captureProtected);
+  }
+  const panicBanner = $('panic-unlock-banner');
+  if (panicBanner) {
+    if (state.panicLocked) {
+      panicBanner.classList.remove('hidden');
+      panicBanner.innerHTML = '<span><strong>Panic Lock Active</strong> — Screen capture shield ON and guest access locked.</span><button type="button" id="btn-panic-unlock" class="btn btn-sm btn-primary">Unlock</button>';
+      $('btn-panic-unlock')?.addEventListener('click', () => window.beamdrop.panicUnlock());
+    } else {
+      panicBanner.classList.add('hidden');
+      panicBanner.textContent = '';
+    }
+  }
+  const updBanner = $('update-confirm-banner');
+  if (updBanner) {
+    const seen = state.settings?.lastSeenVersion || '';
+    const curVer = state.appVersion || '';
+    if (!seen && curVer) {
+      window.beamdrop.ackUpdateBanner?.();
+    } else if (seen && curVer && seen !== curVer) {
+      updBanner.classList.remove('hidden');
+      updBanner.innerHTML = `<span><strong>Updated to BeamDrop v${curVer}</strong> — Settings and trusted devices preserved.</span><button type="button" id="btn-ack-update" class="btn btn-sm">Dismiss</button>`;
+      $('btn-ack-update')?.addEventListener('click', () => window.beamdrop.ackUpdateBanner());
+    } else {
+      updBanner.classList.add('hidden');
+    }
   }
 
   if (qrMode === 'beam' && $('qr-img').src !== state.qrDataUrl) {
@@ -591,9 +669,18 @@ function renderFiles(files, force = false) {
         actions.appendChild(spacer);
       }
 
+      const pushBtn = document.createElement('button');
+      pushBtn.className = 'btn btn-sm';
+      pushBtn.textContent = t('push');
+      pushBtn.addEventListener('click', async () => {
+        const res = await window.beamdrop.pushRoom({ fileId: file.id, title: file.name });
+        showToast(res?.ok ? `Pushed "${file.name}" to Room` : 'Push failed');
+      });
+      actions.appendChild(pushBtn);
+
       const remBtn = document.createElement('button');
       remBtn.className = 'btn btn-sm';
-      remBtn.textContent = 'Remove';
+      remBtn.textContent = t('remove');
       remBtn.addEventListener('click', () => window.beamdrop.removeSharedItem(file.id));
       actions.appendChild(remBtn);
 
@@ -652,9 +739,18 @@ function renderFiles(files, force = false) {
         prevBtn.addEventListener('click', () => openMediaPreview(file));
         btns.appendChild(prevBtn);
       }
+      const pushBtn = document.createElement('button');
+      pushBtn.className = 'btn btn-sm';
+      pushBtn.textContent = t('push');
+      pushBtn.addEventListener('click', async () => {
+        const res = await window.beamdrop.pushRoom({ fileId: file.id, title: file.name });
+        showToast(res?.ok ? `Pushed "${file.name}" to Room` : 'Push failed');
+      });
+      btns.appendChild(pushBtn);
+
       const remBtn = document.createElement('button');
       remBtn.className = 'btn btn-sm';
-      remBtn.textContent = 'Remove';
+      remBtn.textContent = t('remove');
       remBtn.addEventListener('click', () => window.beamdrop.removeSharedItem(file.id));
       btns.appendChild(remBtn);
 
@@ -1215,6 +1311,8 @@ $('btn-open-settings').addEventListener('click', () => {
     if ($('set-low-memory')) $('set-low-memory').checked = Boolean(s.lowMemoryMode);
     if ($('set-locale')) syncCustomSelect?.('dd-locale', 'set-locale', s.locale || 'en');
     $('set-device-name').value = s.deviceName || '';
+    if ($('set-room-title')) $('set-room-title').value = s.roomTitle || '';
+    if ($('set-speed-limit')) syncCustomSelect?.('dd-speed-limit', 'set-speed-limit', String(s.transferSpeedLimit || 0));
     $('set-port').value = String(s.port);
     $('set-mdns').checked = Boolean(s.enableMdns);
     $('set-https').checked = Boolean(s.useHttps);
@@ -1294,6 +1392,8 @@ $('btn-save-settings').addEventListener('click', async () => {
     lowMemoryMode: Boolean($('set-low-memory')?.checked),
     locale: $('set-locale')?.value || 'en',
     deviceName: $('set-device-name').value.trim(),
+    roomTitle: $('set-room-title')?.value.trim() || '',
+    transferSpeedLimit: Number($('set-speed-limit')?.value || 0),
     port,
     enableMdns: $('set-mdns').checked,
     useHttps: $('set-https').checked,
@@ -1335,6 +1435,10 @@ $('btn-fix-fw').addEventListener('click', async () => {
   showToast(ok ? 'Firewall rule added' : 'Firewall prompt cancelled');
 });
 $('btn-open-hotspot').addEventListener('click', () => window.beamdrop.openHotspot());
+$('btn-adb-turbo')?.addEventListener('click', async () => {
+  const res = await window.beamdrop.adbTurbo(true);
+  showToast(res?.ok ? res.message : (res?.error || 'ADB USB Turbo failed'));
+});
 
 // System Wellbeing UI
 function renderWellbeing(wb) {
@@ -1730,7 +1834,8 @@ function syncCustomSelect(ddId, inputId, val) {
 [
   ['dd-locale', 'set-locale'],
   ['dd-share-expiry', 'set-share-expiry'],
-  ['dd-duplicate-policy', 'set-duplicate-policy']
+  ['dd-duplicate-policy', 'set-duplicate-policy'],
+  ['dd-speed-limit', 'set-speed-limit']
 ].forEach(([ddId, inputId]) => {
   const dd = $(ddId);
   if (!dd) return;
@@ -1751,6 +1856,28 @@ function syncCustomSelect(ddId, inputId, val) {
   });
   document.addEventListener('click', () => menu?.classList.add('hidden'));
 });
+
+(function initHeaderLocaleDropdown() {
+  const dd = $('dd-header-locale');
+  if (!dd) return;
+  const trigger = dd.querySelector('.custom-select-trigger');
+  const menu = dd.querySelector('.custom-select-menu');
+  trigger?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.custom-select-menu').forEach((m) => {
+      if (m !== menu) m.classList.add('hidden');
+    });
+    menu?.classList.toggle('hidden');
+  });
+  dd.querySelectorAll('.custom-select-opt').forEach((opt) => {
+    opt.addEventListener('click', async () => {
+      const val = opt.dataset.val || 'en';
+      menu?.classList.add('hidden');
+      await window.beamdrop.updateSettings({ locale: val });
+    });
+  });
+  document.addEventListener('click', () => menu?.classList.add('hidden'));
+})();
 
 (function initCustomTooltips() {
   const tip = document.createElement('div');
