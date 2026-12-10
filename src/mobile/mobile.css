@@ -50,6 +50,8 @@ body {
   color: var(--text);
   font-weight: 500;
   min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
 }
 
 .hidden {
@@ -58,6 +60,7 @@ body {
 
 .screen {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -92,9 +95,9 @@ body {
 .brand-mark {
   width: 40px;
   height: 40px;
-  border-radius: 4px;
-  background: rgba(99, 102, 241, 0.14);
-  border: 1px solid rgba(99, 102, 241, 0.28);
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.28);
   color: var(--accent);
   display: grid;
   place-items: center;
@@ -175,6 +178,9 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .topbar-actions {
@@ -268,20 +274,30 @@ body {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.filter-pills::-webkit-scrollbar {
+  display: none;
 }
 
 .pill {
   background: var(--surface);
   color: var(--muted);
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: 5px;
   padding: 6px 12px;
   font-size: 12px;
   white-space: nowrap;
+  touch-action: manipulation;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 110ms ease;
+}
+.pill:active {
+  transform: scale(0.96);
 }
 
 .pill.active {
-  background: rgba(99, 102, 241, 0.14);
+  background: rgba(59, 130, 246, 0.14);
   color: var(--accent);
   border-color: var(--accent);
 }
@@ -1057,4 +1073,24 @@ input[type="checkbox"]:checked::after {
   background: rgba(245, 158, 11, 0.16);
   color: var(--warn);
   border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+@media (pointer: coarse) {
+  .search-input,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .conn-label {
+    display: none;
+  }
+}
+
+.btn,
+.btn-icon,
+.nav-btn,
+.q-seg-btn {
+  touch-action: manipulation;
 }
