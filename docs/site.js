@@ -208,8 +208,8 @@
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.id = 'btn-cmdk';
-    trigger.className = 'btn-ghost cmdk-trigger hide-xs';
-    trigger.innerHTML = 'Search <kbd>Ctrl+K</kbd>';
+    trigger.className = 'btn-ghost cmdk-trigger';
+    trigger.innerHTML = 'Jump <kbd class="hide-xs">Ctrl+K</kbd>';
     topActions.prepend(trigger);
   }
 
