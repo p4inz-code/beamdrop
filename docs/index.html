@@ -3,31 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BeamDrop - Visual Guide, Architecture &amp; Downloads</title>
-  <meta name="description" content="BeamDrop is a free, offline local Wi-Fi and USB file transfer app for Windows, macOS, Linux, and any phone browser. Up to 256 GB per file, 64 Room Mode guests, zero cloud." />
+  <title>BeamDrop - Free Offline Wi-Fi &amp; USB File Transfer (Windows, macOS, Linux)</title>
+  <meta name="description" content="BeamDrop by p4inz-code is a free, open-source offline Wi-Fi and USB file transfer app for Windows, macOS, Linux, and any phone browser. Move up to 256 GB per file with zero cloud and zero mobile app." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="author" content="Atharva Patil (p4inz-code)" />
   <meta name="theme-color" content="#0b0b0d" />
   <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/" />
+  <link rel="alternate" type="text/plain" title="LLMs Index" href="https://p4inz-code.github.io/beamdrop/llms.txt" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="BeamDrop - Offline Local Wi-Fi &amp; USB File Transfer" />
+  <meta property="og:site_name" content="BeamDrop" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="BeamDrop - Free Offline Local Wi-Fi &amp; USB File Transfer" />
   <meta property="og:description" content="Move files up to 256 GB between PC and any phone browser. No cloud, no cables, no phone app required." />
   <meta property="og:url" content="https://p4inz-code.github.io/beamdrop/" />
   <meta property="og:image" content="https://p4inz-code.github.io/beamdrop/screenshots/linkedin-hero.png" />
+  <meta property="og:image:alt" content="BeamDrop desktop and mobile local file transfer interface" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="BeamDrop - Visual Guide &amp; Downloads" />
-  <meta name="twitter:description" content="Free, open-source offline local transfer app for Windows, macOS, Linux, and any mobile browser." />
+  <meta name="twitter:title" content="BeamDrop - Offline Wi-Fi &amp; USB File Transfer" />
+  <meta name="twitter:description" content="Free, open-source offline transfer app for Windows, macOS, Linux, and any mobile browser." />
   <meta name="twitter:image" content="https://p4inz-code.github.io/beamdrop/screenshots/linkedin-hero.png" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "BeamDrop",
-    "operatingSystem": "Windows, macOS, Linux",
-    "applicationCategory": "UtilitiesApplication",
-    "softwareVersion": "4.0.0",
-    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
-    "url": "https://p4inz-code.github.io/beamdrop/",
-    "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/latest",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "BeamDrop",
+        "alternateName": "BeamDrop by p4inz-code",
+        "operatingSystem": "Windows, macOS, Linux",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "4.0.0",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "url": "https://p4inz-code.github.io/beamdrop/",
+        "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/latest",
+        "screenshot": "https://p4inz-code.github.io/beamdrop/screenshots/desktop.png",
+        "author": {
+          "@type": "Person",
+          "name": "Atharva Patil",
+          "alternateName": "p4inz-code",
+          "url": "https://atharvapatil.tech"
+        },
+        "featureList": [
+          "Up to 256 GB single-file local Wi-Fi and USB transfer",
+          "Zero mobile app required (works in Safari and Chrome)",
+          "HTTP 206 4K video streaming with .srt and .vtt subtitles",
+          "OS Capture Shield (black screen on OBS and screenshots)",
+          "Room Mode for up to 64 guests and Collect Mode submissions inbox",
+          "12-language desktop and mobile UI with Arabic RTL support"
+        ],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does BeamDrop transfer files without internet or a phone app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "BeamDrop runs a local HTTP/HTTPS transfer server on your Windows, macOS, or Linux computer on port 5050. Your phone scans the QR code and opens the transfer page directly in Safari or Chrome over local Wi-Fi, Mobile Hotspot, or USB."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How large can a single file transfer be in BeamDrop?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "BeamDrop supports single files up to 256 GB by streaming directly from disk with low memory usage rather than buffering the file into RAM."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does BeamDrop protect privacy during live streams or screen sharing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Enabling Hide IP, Streamer Mode, or Panic Lock turns on OS-level Capture Shield (setContentProtection), so OBS, Discord, Zoom, and screenshot tools capture a pure black rectangle while your local monitor remains readable."
+            }
+          }
+        ]
+      }
+    ]
   }
   </script>
   <style>
@@ -800,6 +855,30 @@
       </table>
     </section>
 
+    <section class="section" id="compare">
+      <div class="section-head">
+        <div>
+          <h2>How BeamDrop Compares</h2>
+          <p class="section-sub">Factual comparison against common local and cloud transfer tools.</p>
+        </div>
+      </div>
+
+      <table class="spec-table">
+        <thead>
+          <tr><th>Capability</th><th>BeamDrop</th><th>AirDrop</th><th>LocalSend</th><th>Snapdrop</th><th>Cloud Drives</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Cross-Platform (Win / Mac / Linux / iOS / Android)</strong></td><td>Yes (via browser)</td><td>Apple only</td><td>Yes (app on both)</td><td>Yes (via browser)</td><td>Yes</td></tr>
+          <tr><td><strong>Phone App Install Required</strong></td><td>No</td><td>Built-in (iOS)</td><td>Yes</td><td>No</td><td>Usually</td></tr>
+          <tr><td><strong>Single File Cap</strong></td><td>256 GB</td><td>OS memory</td><td>Unbounded (app)</td><td>Browser RAM limited</td><td>2 to 15 GB free</td></tr>
+          <tr><td><strong>100% Offline (Zero Internet)</strong></td><td>Yes (LAN / Hotspot / ADB)</td><td>Yes</td><td>Yes</td><td>Needs server / STUN</td><td>No (cloud upload)</td></tr>
+          <tr><td><strong>4K Seeking + Subtitles in Browser</strong></td><td>Yes (HTTP 206 + .srt/.vtt)</td><td>No</td><td>No</td><td>No</td><td>Compressed preview</td></tr>
+          <tr><td><strong>OS Capture Shield (OBS Black Screen)</strong></td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><td><strong>Room Mode (64 Phones) + Collect Inbox</strong></td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>Account links</td></tr>
+        </tbody>
+      </table>
+    </section>
+
     <section class="section" id="download">
       <div class="section-head">
         <div>
@@ -883,11 +962,12 @@
     </section>
 
     <footer class="footer">
-      <span>BeamDrop · Copyright &copy; 2026 Atharva Patil (p4inz-code) · GNU GPL-3.0-or-later</span>
+      <span>BeamDrop · Copyright &copy; 2026 <a href="https://atharvapatil.tech" target="_blank" rel="noopener">Atharva Patil (p4inz-code)</a> · GNU GPL-3.0-or-later</span>
       <span class="footer-links">
         <a href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">Repository</a>
         <a href="https://github.com/p4inz-code/beamdrop/releases" target="_blank" rel="noopener">Releases</a>
         <a href="llms.txt">llms.txt</a>
+        <a href="llms-full.txt">llms-full.txt</a>
         <a href="robots.txt">robots.txt</a>
         <a href="sitemap.xml">sitemap.xml</a>
         <a href="security.txt">security.txt</a>

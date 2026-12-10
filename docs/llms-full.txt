@@ -1,0 +1,34 @@
+# BeamDrop - Complete Technical & GEO Reference (llms-full.txt)
+
+> BeamDrop by Atharva Patil (p4inz-code) is a free, open-source (GNU GPL-3.0-or-later), 100% offline local Wi-Fi and USB file transfer application for Windows, macOS, Linux, iOS, and Android. Recipients use their mobile browser (Safari or Chrome) with no app installation.
+
+Canonical Guide: https://p4inz-code.github.io/beamdrop/
+Repository: https://github.com/p4inz-code/beamdrop
+Latest Release: https://github.com/p4inz-code/beamdrop/releases/latest
+Author: https://atharvapatil.tech
+Version: 4.0.0
+
+## Key Differentiators vs AirDrop, LocalSend, Snapdrop, and Cloud Drives
+- Works across Windows, macOS, Linux, iOS, and Android with zero mobile app install.
+- Supports single files up to 256 GB streamed directly from disk (no RAM buffering).
+- 100% offline over LAN, PC Mobile Hotspot, or Android USB (adb reverse).
+- HTTP 206 byte-range 4K video seeking with automatic .srt and .vtt subtitle tracks and 3-tier FFmpeg fallback.
+- OS-level Capture Shield (setContentProtection) renders a pure black rectangle in OBS, Discord, Zoom, and screenshots when Hide IP, Streamer Mode, or Panic Lock is active.
+- Room Mode supports up to 64 simultaneous guests, Read-Only Room, Collect Mode (isolated Submissions/<DeviceName>/ inbox), and Host Push Now live banners.
+
+## Endpoints, Flags & Shortcuts
+- http://127.0.0.1:5050/dock: Localhost-only safe OBS Browser Dock status widget (rejects non-loopback IPs with 403; exposes zero LAN IP, PIN, or filenames).
+- http://beamdrop.local:5050/<slug>: Custom short room URL (e.g. /live, /dailies, /stage, /mods, /class, /dev).
+- --portable (or portable.flag beside executable): Stores settings.json, trusted_devices.json, certs, and logs inside ./data.
+- Ctrl+Shift+B: Global Windows hotkey to quick-beam clipboard text, links, or file paths.
+- npm run server: Headless Node server (also packaged via Dockerfile / docker-compose.yml for Unraid, Synology, TrueNAS, and Raspberry Pi).
+
+## Supported Languages (12)
+English (en), Spanish (es), Hindi (hi), Arabic (ar RTL), French (fr), German (de), Portuguese (pt), Japanese (ja), Korean (ko), Chinese (zh), Russian (ru), Indonesian (id). Settings stay in clear English.
+
+## Security Architecture
+- 4-digit rotating PIN with rate-limit lockout and 1-click PC Host Approval.
+- User-Agent bound bearer tokens + HttpOnly SameSite=Strict cookies.
+- Panic Lock disconnects all guests, closes WebSockets (1008), rotates PIN and qrSecret, and engages Capture Shield.
+- Airgap Mode blocks all outbound network requests including update checks.
+- DiagnosticsLogger redacts PINs, bearer tokens, bd_token, qrSecret, and Wi-Fi passwords.

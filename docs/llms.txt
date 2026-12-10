@@ -29,6 +29,7 @@ Guide: https://p4inz-code.github.io/beamdrop/
 
 ## Documentation Files
 - Visual Guide: https://p4inz-code.github.io/beamdrop/
+- Full GEO Reference: https://p4inz-code.github.io/beamdrop/llms-full.txt
 - Feature Comparison: https://github.com/p4inz-code/beamdrop/blob/main/docs/COMPARISON.md
 - Known Issues: https://github.com/p4inz-code/beamdrop/blob/main/docs/KNOWN_ISSUES.md
 - Security Policy: https://p4inz-code.github.io/beamdrop/security.txt
