@@ -119,19 +119,30 @@
 - [x] **1-Click Creator Presets**: Streamer & Editor, Photographer & Film, Speaker & Musician profiles
 - [x] **In-App Creator Guide, Settings Explanations & Fresh Promo Media**: Dedicated **Creator & Pro** guide tab, inline Settings descriptions, Visual Guide case studies, and re-recorded `beamdrop-promo.mp4`
 
-## v3.5.0 (Planned: Insane Security Hard-Gate & Multi-Category Power)
-- [ ] **Symlink & Windows Junction Escape Tests (`tests/security_hardgate.test.js`)**: Prove junctions/symlinks inside shared folders or `saveDir` cannot read or zip external host files
-- [ ] **Command-Injection & Argument-Smuggling Fuzzing**: Fuzz `$(...)`, `&`, and `--vf=...` payloads across FFmpeg, `adb`, `netsh`, and Explorer launch paths
-- [ ] **Electron Sandbox & CSP Runtime Audit**: Automated test asserting `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, and strict CSP on every window
-- [ ] **Slowloris, Header-Flood & Memory-DoS Suite**: Half-open connection timeouts, oversized header/JSON limits, and concurrent upload exhaustion guards
-- [ ] **Airgap Zero-Egress Proof**: Runtime hook proving zero outbound internet requests when `airgapMode: true`
-- [ ] **Updater HTTPS-Downgrade & Tamper-Binary Rejection**: Block `http://` redirects and reject 1-byte tampered update payloads via `SHA256SUMS`
-- [ ] **CRLF Header-Injection & Zip-Slip Tests**: Block `\r\n` `Content-Disposition` smuggling and `../` entries in `/api/zip`
-- [ ] **Multi-Category Presets & Power Tools**: Add **Gamers & Handhelds** (Steam Deck / mod-pack / save-file sync), **Students & Classrooms** (campus-firewall QR room drop), and **Developers & Homelabbers** (`curl`/token CLI upload & ADB APK sideloading)
+## v4.0.0 (Mega Master Plan: Truth Audit, Hard-Gate Security, Smooth UI & Ecosystem)
 
-## v4.0.0 (Horizon: Ecosystem, Mass Adoption & GitHub Growth)
-- [ ] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: Lightweight container for Unraid, Synology, TrueNAS & Raspberry Pi
-- [ ] **Optional Lite Mobile Receiver Companion**: Native iOS/Android receiver for pure offline phone-to-phone transfers with no PC
-- [ ] **Opt-In P2P Internet Tunnel (`WebRTC` / `TURN`)**: Cross-network transfers when off-LAN (disabled in `Airgap Mode`)
+### Truth-Only Integrity, Error Logging & Debugging
+- [ ] **Truth-Only Audit (Zero Fakes / Decoys / Placeholders)**: Sync `README.md` (`BeamDrop.Setup.<ver>.exe`, exact 17.5s video runtime, comparison table), verify `/api/thumb/:id` and docs media have zero fake previews, and add automated version-sync checks across docs
+- [ ] **Error Logging & Secret Redaction (`src/logger.js`)**: Expand ring buffer to 250 lines, capture full stack traces (`logError`), redact PINs, `bd_token`, `qrSecret`, and Wi-Fi passwords, forward renderer `window.onerror` / `unhandledrejection` to main, and surface actionable error banners instead of silent catches
+- [ ] **In-App Debug Log Viewer & Export**: Live `All` / `Errors` log drawer in System Wellbeing / Settings with 1-click **Copy Report** and **Save Debug Log (.txt)**
+
+### Smooth, Non-"Vibe-Coded" UI & In-App Services
+- [ ] **Anti-Vibe-Coded Craft & 60fps Composite Motion**: Strip leftover `01/02/03` decorative eyebrow clutter, enforce `transform`/`opacity` composite-only animations (`180ms cubic-bezier(0.22, 1, 0.36, 1)`), `scale(0.97)` press feedback, `tabular-nums` for zero layout jitter on speeds/PINs/counts, and consistent `28px` topbar control baseline
+- [ ] **Tabbed Settings & Actionable Empty State**: Split Settings into 4 clean tabs (`General`, `Creator & Room`, `Network & Security`, `Transfers & Debug`), highlight active Creator Presets, add `+ Add Files` & `Show QR` actions in empty Share view, and add a dedicated Panic Lock card in Connect
+- [ ] **Custom Installer & In-App Service Polish**: Step 1 mode/safety banner + Uninstall action, Step 2 free-space & write-permission pre-check, Step 4 `Open Install Folder` button, Software Update release highlights + `SHA-256 Verified` badge, System Wellbeing loopback self-check, live Tray status/actions, 3-button Host Approval (`Allow Once`, `Allow & Trust`, `Block`), and compact 360px mobile footer
+
+### Mega Product & Multi-Category Power Features
+- [ ] **Collect Mode (Guest Submissions Inbox)**: Receive-only room saving guest uploads into `Submissions/<DeviceName>/` without exposing host files
+- [ ] **Projector / Poster QR Card Export**: 1-click PNG poster export (`Scan to join <Room Title> · Powered by BeamDrop by p4inz-code`)
+- [ ] **Smart Folder Delta Sync & Download Counter**: Skip unchanged files on repeated folder drops, track `Downloaded Nx` per item, and support `1x` / `5x` / `Unlimited` auto-expire
+- [ ] **Multi-Category Presets & Guest Room Theme**: Add **Gamers & Handhelds**, **Students & Classrooms**, and **Developers & Homelabbers** presets plus Light/Dark/Accent customization for guest rooms
+- [ ] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: `Dockerfile` + `docker-compose.yml` for Unraid, Synology, TrueNAS & Raspberry Pi
+
+### Insane Security Hard-Gate & 3x Red/Purple/Blue Team Verification
+- [ ] **7 Hard-Gate Attack Suites (`tests/security_hardgate.test.js`)**: Symlink & Windows junction escape, command-injection/flag-smuggling fuzzing (`ffmpeg`, `adb`, `netsh`, Explorer), Electron Sandbox & CSP runtime audit, Slowloris/header-flood/memory-DoS, Airgap zero-egress proof, updater HTTPS-downgrade & 1-byte tamper rejection, and CRLF header-injection / Zip-Slip tests
+- [ ] **3x End-to-End UI, Button & Backend Audit**: Click and verify every Desktop, Mobile, and Installer button, every IPC handler, and every backend route 3 times across Red Team (exploit), Blue Team (defense/logging), and Purple Team (detection + recovery), generating `SECURITY_REPORT.md` strictly from live test runs
+
+### Ecosystem, Package Managers & GitHub Growth
+- [ ] **Winget / Scoop / Homebrew Automation & Directory Launch**: Auto-update `packaging/` manifests on release tags, submit to `microsoft/winget-pkgs` and Homebrew, publish factual comparison matrix on `docs/index.html`, and launch category clips under `Powered by BeamDrop by p4inz-code`
+- [ ] **Optional Lite Mobile Receiver & Opt-In P2P Tunnel**: Pure offline phone-to-phone companion and opt-in WebRTC/TURN tunnel (disabled in `Airgap Mode`)
 - [ ] **Verified macOS & Linux Parity**: Real-hardware macOS Finder Quick Action & Linux `.desktop`/Wayland/firewall parity
-- [ ] **GitHub Community & Visibility Engine**: `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/` (Bug, Feature, Security), Good First Issues, GitHub Discussions, repository topics, and regular creator/category showcase releases under `Powered by BeamDrop by p4inz-code`
