@@ -166,3 +166,12 @@
 - [x] **Open-Source Trust & Transparency Bar**: Direct verifiable links to the `40/40` test summary, `SHA256SUMS`, `SECURITY.md`, `KNOWN_ISSUES.md`, and shareable deep-links (`#creators`, `#studios`, `#airgap`, `#classrooms`)
 - [x] **Custom Kinetic Promo Video Showcase**: Replace raw video controls on `beamdrop-promo.mp4` with custom SaaS player chrome, clickable chapter pills (`Drop`, `QR Scan`, `Stream`, `Shield`), and ambient rim glow
 - [x] **Zero-CLS 60fps & `prefers-reduced-motion` Guarantee**: GPU-composited `transform`/`opacity` animations only, full `prefers-reduced-motion` static fallback, and automated Playwright multi-viewport (`1440x900`, `1280x800`, `375x812`) Dark/Light verification across all 5 pages
+
+### v4.0.1 Release, Self-Contained Website & Browser Lite Plan
+- [ ] **Ship `v4.0.1` Multi-Platform Release (`1 TB` + `ZIP64` + Installer Fix)**: Bump `package.json` to `4.0.1`, update all direct release links across `docs/` and `README.md`, and trigger CI release builds for Windows, macOS, and Linux so shipped binaries match the `1 TB` website spec
+- [ ] **Zero-GitHub-Bounce Download & Docs Experience**: Keep visitors inside `docs/` for everything except `GitHub Issues` (support/requests) and `GitHub Repo` (for developers):
+  - Embed `SHA256SUMS` hashes and full `v4.0.1` / `v4.0.0` / `v3.3.0` / `v3.2.0` release notes inline in `downloads.html` instead of bouncing to GitHub release HTML pages
+  - Direct `.exe` / `.dmg` / `.deb` / `.AppImage` asset download links (`releases/download/...`) so browsers start saving the installer immediately
+  - Inline Known Issues and Security Policy summaries inside `guide.html` and `security.html`
+- [ ] **Role-by-Role Interactive Playbook & First-Launch Onboarding (`index.html` & `guide.html`)**: Clear role switcher (`PC-to-PC`, `PC-to-Phone`, `Streamers & YouTubers`, `Photo & Video Studios`, `Classrooms`, `Airgapped Labs`) + `Free Forever vs Paid Custom Builds` comparison + 1-line SmartScreen / Gatekeeper first-launch tip right under download buttons
+- [ ] **BeamDrop Web Lite (`docs/web.html`, Browser / WASM Companion)**: Zero-install browser-to-browser P2P mode using WebRTC DataChannels, 100% offline QR/copy-paste signaling, WebCrypto SHA-256 verification, and File System Access / OPFS streaming with a clear upgrade path to Desktop BeamDrop (`1 TB`, `ZIP64`, `Capture Shield`)
