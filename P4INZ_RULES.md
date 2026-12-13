@@ -112,6 +112,10 @@ owner's word. Before a release: lint and tests pass, the installer audit passes 
 real-app test is done, every visible string is read, and the owner has tried the final beta. A release
 is only "shipped" when it is published, not a draft.
 
+If the repo has a website or web pages (such as `docs/`), every release must also audit and refresh all
+web pages before shipping: update the version numbers, direct download links, checksums, release notes,
+and feature info, and verify every button and page in a real browser.
+
 ## 10. Privacy and safety
 
 - No telemetry, and no data leaves a user's computer unless the user sends it.
@@ -138,4 +142,4 @@ checklist, security review). The short list is in `docs/SKILLS_TOP5.md` where it
 
 ---
 
-*Version 2, 2026-12-05 (rule 1 now covers previews and a shared custom part set, added on the owner's word). Owner: Atharva Patil | P4inz. This file is the same in every p4inz-code repo.*
+*Version 3, 2026-12-13 (rule 9 now requires a full website audit and refresh on every release, added on the owner's word). Owner: Atharva Patil | P4inz. This file is the same in every p4inz-code repo.*
