@@ -22,6 +22,7 @@
       </a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="index.html">Overview</a>
+        <a href="web.html">Web Lite</a>
         <a href="guide.html">Guide &amp; Settings</a>
         <a href="creators.html">Creators &amp; OBS</a>
         <a href="security.html">Security</a>
@@ -108,23 +109,30 @@
             <tr>
               <td><strong>v3.3.0</strong></td>
               <td>Creator Presets, OBS Browser Dock, /live URL slugs, in-app multi-release updater</td>
-              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.3.0" target="_blank" rel="noopener">View v3.3.0 Assets</a></td>
-              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.3.0" target="_blank" rel="noopener">Release Page</a></td>
+              <td><button type="button" class="btn-ghost" data-notes="v3.3.0">View Release Notes</button></td>
+              <td><a href="#download">Use v4.0.0 Above (Recommended)</a></td>
             </tr>
             <tr>
               <td><strong>v3.2.0</strong></td>
               <td>Post-repair receipt, full localization coverage, settings reference improvements</td>
-              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.2.0" target="_blank" rel="noopener">View v3.2.0 Assets</a></td>
-              <td><a href="https://github.com/p4inz-code/beamdrop/releases/tag/v3.2.0" target="_blank" rel="noopener">Release Page</a></td>
+              <td><button type="button" class="btn-ghost" data-notes="v3.2.0">View Release Notes</button></td>
+              <td><a href="#download">Use v4.0.0 Above (Recommended)</a></td>
             </tr>
             <tr>
               <td><strong>v3.1.x - v2.0.0</strong></td>
               <td>Sequential port fallback, PWA receiver, custom Setup wizard, HTTP 206 seeking</td>
-              <td><a href="https://github.com/p4inz-code/beamdrop/releases" target="_blank" rel="noopener">Browse GitHub Releases</a></td>
-              <td><a href="https://github.com/p4inz-code/beamdrop/releases" target="_blank" rel="noopener">All Archives</a></td>
+              <td><button type="button" class="btn-ghost" data-notes="v3.1.x">View Release Notes</button></td>
+              <td><a href="guide.html">Read Docs</a></td>
             </tr>
           </tbody>
         </table>
+      </div>
+      <div class="cmd-box" id="inline-notes-box" style="margin-top:16px;">
+        <div class="cmd-head">
+          <span class="cmd-label" id="inline-notes-title">v4.0.0 Release Notes &amp; Checksum Commands</span>
+          <a href="https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/SHA256SUMS-windows-latest.txt" class="btn-ghost" download>Save SHA256SUMS</a>
+        </div>
+        <div class="cmd-code" id="inline-notes-body">v4.0.0 includes Capture Shield (OBS black-screen protection), Airgap Mode, Room Mode (64 phones), Collect Mode, 12 UI languages, and Custom Auto-Repair Setup.</div>
       </div>
       <div class="trust-bar">
         <span><strong>Need custom limits, features, or a studio build?</strong> Paid custom builds (higher limits, pre-configured defaults, custom branding, or specific OS/arch targets) are available on request.</span>
@@ -180,7 +188,7 @@ npm run server</pre>
           url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.0.0/BeamDrop.Setup.4.0.0.exe',
           notes: [
             '<strong>Setup Wizard:</strong> Auto-Repair for existing installs, Start Menu shortcuts, optional firewall rule, and Explorer right-click menu.',
-            '<strong>Preserves User Data:</strong> Settings and trusted devices stay intact across updates.'
+            '<strong>First launch:</strong> If Windows SmartScreen warns, click <strong>More info</strong> -> <strong>Run anyway</strong>. Settings and trusted devices stay intact across updates.'
           ],
           cmdLabel: 'Verify SHA-256 in PowerShell',
           cmd: 'Get-FileHash .\\BeamDrop.Setup.4.0.0.exe -Algorithm SHA256',
@@ -312,6 +320,19 @@ npm run server</pre>
         document.getElementById('pm-code').textContent = p.cmd;
         document.getElementById('pm-foot').textContent = p.foot;
         document.getElementById('pm-copy').setAttribute('data-copy', p.cmd);
+      });
+    });
+
+    const INLINE_NOTES = {
+      'v3.3.0': 'v3.3.0: Added 6 one-click Creator Presets, localhost-only OBS Custom Browser Dock (/dock), custom /live URL slugs, pinned Creator Profile links, and in-app multi-release updater.',
+      'v3.2.0': 'v3.2.0: Added post-repair Setup receipt, reboot-proof .meta.json upload resume, Wi-Fi QoS speed caps, and 12-language UI localization.',
+      'v3.1.x': 'v3.1.x - v2.0.0: Added sequential port fallback, PWA mobile receiver, custom 4-step Setup wizard, and HTTP 206 4K video seeking with .srt/.vtt subtitles.'
+    };
+    document.querySelectorAll('[data-notes]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ver = btn.getAttribute('data-notes');
+        document.getElementById('inline-notes-title').textContent = `${ver} Release Notes`;
+        document.getElementById('inline-notes-body').textContent = INLINE_NOTES[ver] || INLINE_NOTES['v3.3.0'];
       });
     });
   </script>

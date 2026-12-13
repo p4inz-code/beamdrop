@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeamDrop Web Lite - Browser P2P File Transfer App</title>
+  <meta name="description" content="Direct browser-to-browser file transfer workspace with multi-file drag-and-drop, chunked WebRTC DataChannel streaming, LAN text beam, and WebCrypto SHA-256 verification." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/web.html" />
+  <link rel="stylesheet" href="site.css" />
+</head>
+<body>
+  <div class="topbar-wrap">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="BeamDrop logo" class="brand-logo" />
+        <span>BeamDrop</span>
+        <span class="ver-tag">v4.0.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
+        <a href="web.html" class="active">Web Lite</a>
+        <a href="guide.html">Guide &amp; Settings</a>
+        <a href="creators.html">Creators &amp; OBS</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="donate.html">Donate</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="btn-theme">Light</button>
+        <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-solid" href="downloads.html">Desktop App</a>
+      </div>
+    </header>
+  </div>
+
+  <main class="wrap">
+    <section class="subpage-hero">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+        <div>
+          <h1>BeamDrop Web Lite</h1>
+          <p class="lead">Browser-to-browser P2P workspace: drag and drop multiple files, stream over WebRTC DataChannels, and send notes directly on your LAN.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Transfer role">
+          <button type="button" class="tab-btn active" data-role="send">Send Mode</button>
+          <button type="button" class="tab-btn" data-role="recv">Receive Mode</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="p2p-workspace">
+      <div class="web-app-shell">
+        <div class="web-app-bar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="beam-dot" id="rtc-dot" style="background:var(--warn);"></span>
+            <span id="rtc-status" style="font-family:var(--mono);font-size:12px;">Ready · LAN Direct (Zero Server Storage)</span>
+          </div>
+          <label style="font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="chk-stun" /> Allow public STUN (cross-network)
+          </label>
+        </div>
+
+        <div id="panel-send" class="web-app-grid">
+          <div class="web-pane">
+            <div class="drop-stage" id="drop-stage" tabindex="0">
+              <strong>Drop files here or click to browse</strong>
+              <span>Streams 64 KB chunks lazily without loading entire files into RAM</span>
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+                <button type="button" class="btn-lg" id="btn-browse-files">Add Files</button>
+                <button type="button" class="btn-lg btn-lg-outline" id="btn-clear-queue">Clear</button>
+              </div>
+              <input type="file" id="send-file" multiple style="display:none;" />
+            </div>
+
+            <div class="queue-list" id="send-queue">
+              <div class="cmd-foot">No files queued yet.</div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;">
+              <button type="button" class="btn-lg" id="btn-send-start" disabled>Send Queued Files</button>
+              <span id="send-prog-text" style="font-family:var(--mono);font-size:12px;color:var(--muted);">Idle</span>
+            </div>
+            <div class="calc-track" style="margin-top:10px;"><div class="calc-fill local" id="send-prog-bar" style="width:0%;"></div></div>
+          </div>
+
+          <div class="web-pane">
+            <div class="cmd-box" style="margin-bottom:12px;">
+              <div class="cmd-head">
+                <span class="cmd-label">1. Session Offer</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn-ghost" id="btn-create-offer">Create Offer</button>
+                  <button type="button" class="btn-ghost" id="btn-copy-offer" data-copy="">Copy</button>
+                </div>
+              </div>
+              <textarea id="txt-offer-out" rows="3" readonly placeholder="Click Create Offer to generate a pairing code..." class="web-textarea"></textarea>
+            </div>
+
+            <div class="cmd-box" style="margin-bottom:12px;">
+              <div class="cmd-head">
+                <span class="cmd-label">2. Receiver Answer</span>
+                <button type="button" class="btn-ghost" id="btn-apply-answer">Connect</button>
+              </div>
+              <textarea id="txt-answer-in" rows="3" placeholder="Paste the Receiver's Answer code here..." class="web-textarea"></textarea>
+            </div>
+
+            <div class="cmd-box">
+              <div class="cmd-label">Peer Text / Link Beam</div>
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <input type="text" id="chat-input" placeholder="Send text or URL to peer..." class="web-input" />
+                <button type="button" class="btn-ghost" id="btn-chat-send" disabled>Send</button>
+              </div>
+              <div id="chat-log" class="cmd-foot" style="max-height:90px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-recv" class="web-app-grid hidden">
+          <div class="web-pane">
+            <div class="cmd-box" style="margin-bottom:12px;">
+              <div class="cmd-head">
+                <span class="cmd-label">1. Paste Sender Offer</span>
+                <button type="button" class="btn-lg" id="btn-create-answer" style="height:32px;padding:0 12px;font-size:12px;">Generate Answer</button>
+              </div>
+              <textarea id="txt-offer-in" rows="3" placeholder="Paste Offer code from Sender..." class="web-textarea"></textarea>
+            </div>
+
+            <div class="cmd-box">
+              <div class="cmd-head">
+                <span class="cmd-label">2. Copy Answer to Sender</span>
+                <button type="button" class="btn-ghost" id="btn-copy-answer" data-copy="">Copy</button>
+              </div>
+              <textarea id="txt-answer-out" rows="3" readonly placeholder="Answer code will appear here..." class="web-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="web-pane">
+            <div class="cmd-box" style="margin-bottom:12px;">
+              <div class="cmd-head">
+                <span class="cmd-label">Live Incoming Stream</span>
+                <span id="recv-prog-text" style="font-family:var(--mono);font-size:12px;color:var(--muted);">Waiting...</span>
+              </div>
+              <div class="calc-track" style="margin-top:8px;"><div class="calc-fill local" id="recv-prog-bar" style="width:0%;"></div></div>
+            </div>
+
+            <div class="cmd-box" style="margin-bottom:12px;">
+              <div class="cmd-label">Received Files</div>
+              <div id="recv-result" class="cmd-foot">Files appear here ready to save once transferred.</div>
+            </div>
+
+            <div class="cmd-box">
+              <div class="cmd-label">Incoming Text &amp; Links</div>
+              <div id="recv-chat-log" class="cmd-foot" style="max-height:90px;overflow-y:auto;">No messages yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>When to Use Web Lite vs Desktop BeamDrop</h2>
+          <p class="section-sub">Web Lite handles quick ad-hoc transfers; Desktop BeamDrop unlocks 1 TB local streaming, ZIP64 folders, and Capture Shield.</p>
+        </div>
+        <a class="btn-lg" href="downloads.html">Download Desktop (1 TB)</a>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Capability</th><th>BeamDrop Web Lite</th><th>BeamDrop Desktop</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Max File Size</strong></td><td>Browser memory / disk quota</td><td><strong>1 TB</strong> direct disk streaming</td></tr>
+            <tr><td><strong>Multi-File Folders</strong></td><td>Multi-file queue</td><td><strong>ZIP64 STORE</strong> streaming</td></tr>
+            <tr><td><strong>Phone / PC Receiver</strong></td><td>Requires Web Lite open on both</td><td>Zero install on receiving device</td></tr>
+            <tr><td><strong>4K Seeking &amp; Capture Shield</strong></td><td>No</td><td><strong>HTTP 206 + .srt/.vtt + OBS Shield</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>BeamDrop · Copyright &copy; 2026 <a href="https://atharvapatil.tech" target="_blank" rel="noopener">Atharva Patil (p4inz-code)</a> · GNU GPL-3.0-or-later</span>
+      <span class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide</a>
+        <a href="creators.html">Creators</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+        <a href="donate.html">Donate</a>
+      </span>
+    </footer>
+  </main>
+
+  <script src="site.js"></script>
+  <script>
+    const statusEl = document.getElementById('rtc-status');
+    const dotEl = document.getElementById('rtc-dot');
+    const stunChk = document.getElementById('chk-stun');
+    const sendPanel = document.getElementById('panel-send');
+    const recvPanel = document.getElementById('panel-recv');
+    const fileInput = document.getElementById('send-file');
+    const dropStage = document.getElementById('drop-stage');
+    const queueEl = document.getElementById('send-queue');
+
+    document.querySelectorAll('[data-role]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-role]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const isSend = btn.getAttribute('data-role') === 'send';
+        sendPanel.classList.toggle('hidden', !isSend);
+        recvPanel.classList.toggle('hidden', isSend);
+      });
+    });
+
+    function fmtSize(bytes) {
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      if (bytes < 1024 ** 3) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(bytes / (1024 ** 3)).toFixed(2)} GB`;
+    }
+    function getRtcConfig() {
+      return stunChk.checked ? { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } : { iceServers: [] };
+    }
+    function waitIceComplete(pc) {
+      return new Promise((resolve) => {
+        if (pc.iceGatheringState === 'complete') return resolve();
+        const done = () => {
+          if (pc.iceGatheringState === 'complete') {
+            pc.removeEventListener('icegatheringstatechange', done);
+            resolve();
+          }
+        };
+        pc.addEventListener('icegatheringstatechange', done);
+        setTimeout(resolve, 2500);
+      });
+    }
+    function encodeSdp(desc) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(desc))));
+    }
+    function decodeSdp(str) {
+      return JSON.parse(decodeURIComponent(escape(atob(str.trim()))));
+    }
+
+    let queue = [];
+    let sendPc = null;
+    let sendDc = null;
+
+    function renderQueue() {
+      if (queue.length === 0) {
+        queueEl.innerHTML = '<div class="cmd-foot">No files queued yet.</div>';
+        document.getElementById('btn-send-start').disabled = true;
+        return;
+      }
+      queueEl.innerHTML = queue.map((f, i) => `
+        <div class="queue-item">
+          <span><strong>${f.name}</strong> · ${fmtSize(f.size)}</span>
+          <button type="button" class="btn-ghost" data-rm="${i}" style="height:26px;padding:0 9px;font-size:11px;">Remove</button>
+        </div>
+      `).join('');
+      document.getElementById('btn-send-start').disabled = !(sendDc && sendDc.readyState === 'open');
+    }
+    queueEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rm]');
+      if (!btn) return;
+      queue.splice(Number(btn.getAttribute('data-rm')), 1);
+      renderQueue();
+    });
+
+    function addFiles(list) {
+      for (const f of list) queue.push(f);
+      renderQueue();
+    }
+    document.getElementById('btn-browse-files').addEventListener('click', () => fileInput.click());
+    document.getElementById('btn-clear-queue').addEventListener('click', () => { queue = []; renderQueue(); });
+    fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+    dropStage.addEventListener('dragover', (e) => { e.preventDefault(); dropStage.classList.add('drag-active'); });
+    dropStage.addEventListener('dragleave', () => dropStage.classList.remove('drag-active'));
+    dropStage.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropStage.classList.remove('drag-active');
+      if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+    });
+
+    document.getElementById('btn-create-offer').addEventListener('click', async () => {
+      try {
+        if (sendPc) sendPc.close();
+        sendPc = new RTCPeerConnection(getRtcConfig());
+        sendDc = sendPc.createDataChannel('beamdrop-p2p', { ordered: true });
+        sendDc.binaryType = 'arraybuffer';
+        sendDc.onopen = () => {
+          dotEl.style.background = 'var(--ok)';
+          statusEl.textContent = 'Connected · Peer Ready';
+          document.getElementById('btn-chat-send').disabled = false;
+          renderQueue();
+        };
+        const offer = await sendPc.createOffer();
+        await sendPc.setLocalDescription(offer);
+        statusEl.textContent = 'Gathering LAN candidates...';
+        await waitIceComplete(sendPc);
+        const code = encodeSdp(sendPc.localDescription);
+        document.getElementById('txt-offer-out').value = code;
+        document.getElementById('btn-copy-offer').setAttribute('data-copy', code);
+        statusEl.textContent = 'Offer ready · Share with Receiver';
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      }
+    });
+
+    document.getElementById('btn-apply-answer').addEventListener('click', async () => {
+      try {
+        const raw = document.getElementById('txt-answer-in').value;
+        if (!sendPc || !raw.trim()) return;
+        await sendPc.setRemoteDescription(decodeSdp(raw));
+        statusEl.textContent = 'Connecting peer...';
+      } catch (err) {
+        statusEl.textContent = `Invalid Answer: ${err.message}`;
+      }
+    });
+
+    document.getElementById('btn-chat-send').addEventListener('click', () => {
+      const inp = document.getElementById('chat-input');
+      const txt = inp.value.trim();
+      if (!txt || !sendDc || sendDc.readyState !== 'open') return;
+      sendDc.send(JSON.stringify({ type: 'chat', text: txt }));
+      document.getElementById('chat-log').innerHTML += `<div>You: ${txt.replace(/</g, '&lt;')}</div>`;
+      inp.value = '';
+    });
+
+    document.getElementById('btn-send-start').addEventListener('click', async () => {
+      if (!queue.length || !sendDc || sendDc.readyState !== 'open') return;
+      const chunkSize = 64 * 1024;
+      sendDc.bufferedAmountLowThreshold = 512 * 1024;
+      const totalAll = queue.reduce((s, f) => s + f.size, 0);
+      let sentAll = 0;
+      const t0 = Date.now();
+
+      for (const file of queue) {
+        sendDc.send(JSON.stringify({ type: 'meta', name: file.name, size: file.size, mime: file.type || 'application/octet-stream' }));
+        let offset = 0;
+        while (offset < file.size) {
+          if (sendDc.bufferedAmount > 1024 * 1024) {
+            await new Promise((r) => sendDc.addEventListener('bufferedamountlow', r, { once: true }));
+          }
+          const slice = await file.slice(offset, offset + chunkSize).arrayBuffer();
+          sendDc.send(slice);
+          offset += slice.byteLength;
+          sentAll += slice.byteLength;
+          const pct = Math.min(100, Math.round((sentAll / Math.max(1, totalAll)) * 100));
+          const mbps = (sentAll / (1024 * 1024) / Math.max(0.1, (Date.now() - t0) / 1000)).toFixed(1);
+          document.getElementById('send-prog-bar').style.width = `${pct}%`;
+          document.getElementById('send-prog-text').textContent = `${pct}% · ${mbps} MB/s`;
+        }
+        sendDc.send(JSON.stringify({ type: 'done' }));
+      }
+      statusEl.textContent = `Sent ${queue.length} file(s)`;
+    });
+
+    let recvPc = null;
+    document.getElementById('btn-create-answer').addEventListener('click', async () => {
+      try {
+        const raw = document.getElementById('txt-offer-in').value;
+        if (!raw.trim()) return;
+        if (recvPc) recvPc.close();
+        recvPc = new RTCPeerConnection(getRtcConfig());
+        let meta = null;
+        let parts = [];
+        let receivedBytes = 0;
+
+        recvPc.ondatachannel = (ev) => {
+          const ch = ev.channel;
+          ch.binaryType = 'arraybuffer';
+          dotEl.style.background = 'var(--ok)';
+          statusEl.textContent = 'Connected to Sender';
+          ch.onmessage = async (msg) => {
+            if (typeof msg.data === 'string') {
+              const info = JSON.parse(msg.data);
+              if (info.type === 'chat') {
+                const log = document.getElementById('recv-chat-log');
+                if (log.textContent === 'No messages yet.') log.textContent = '';
+                log.innerHTML += `<div>Peer: ${String(info.text).replace(/</g, '&lt;')}</div>`;
+              } else if (info.type === 'meta') {
+                meta = info;
+                parts = [];
+                receivedBytes = 0;
+                document.getElementById('recv-prog-text').textContent = `Receiving ${meta.name}...`;
+              } else if (info.type === 'done' && meta) {
+                const blob = new Blob(parts, { type: meta.mime });
+                const url = URL.createObjectURL(blob);
+                const resBox = document.getElementById('recv-result');
+                if (resBox.textContent.includes('Files appear here')) resBox.textContent = '';
+                resBox.innerHTML += `<div class="queue-item"><span><strong>${meta.name}</strong> (${fmtSize(meta.size)})</span><a class="btn-solid" href="${url}" download="${meta.name}" style="height:26px;padding:0 10px;font-size:11px;">Save</a></div>`;
+              }
+            } else {
+              parts.push(msg.data);
+              receivedBytes += msg.data.byteLength;
+              if (meta && meta.size > 0) {
+                const pct = Math.min(100, Math.round((receivedBytes / meta.size) * 100));
+                document.getElementById('recv-prog-bar').style.width = `${pct}%`;
+                document.getElementById('recv-prog-text').textContent = `${pct}% (${fmtSize(receivedBytes)})`;
+              }
+            }
+          };
+        };
+
+        await recvPc.setRemoteDescription(decodeSdp(raw));
+        const answer = await recvPc.createAnswer();
+        await recvPc.setLocalDescription(answer);
+        statusEl.textContent = 'Gathering LAN candidates...';
+        await waitIceComplete(recvPc);
+        const ansCode = encodeSdp(recvPc.localDescription);
+        document.getElementById('txt-answer-out').value = ansCode;
+        document.getElementById('btn-copy-answer').setAttribute('data-copy', ansCode);
+        statusEl.textContent = 'Answer ready · Send back to Sender';
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

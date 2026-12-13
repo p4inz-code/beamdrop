@@ -17,61 +17,16 @@
     });
   }
 
-  // Lightweight 60fps 3D Canvas Depth Field
-  const heroCanvas = document.getElementById('hero-canvas');
-  if (heroCanvas && !reducedMotion) {
-    const ctx = heroCanvas.getContext('2d');
-    let cw = 0;
-    let ch = 0;
-    let mx = 0;
-    let my = 0;
-    let t = 0;
-    function resizeCanvas() {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      cw = heroCanvas.clientWidth || 1000;
-      ch = heroCanvas.clientHeight || 560;
-      heroCanvas.width = Math.floor(cw * dpr);
-      heroCanvas.height = Math.floor(ch * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas, { passive: true });
-    window.addEventListener('mousemove', (e) => {
-      mx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      my = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-    }, { passive: true });
-
-    function drawField() {
-      t += 0.014;
-      ctx.clearRect(0, 0, cw, ch);
-      const isLight = root.getAttribute('data-theme') === 'light';
-      const cols = 22;
-      const rows = 10;
-      const horizonY = ch * 0.28;
-      const spreadX = cw * 1.18;
-      const scrollShift = Math.min(1, window.scrollY / 600) * 24;
-
-      for (let r = 1; r <= rows; r++) {
-        const depth = r / rows;
-        const yBase = horizonY + Math.pow(depth, 1.55) * (ch * 0.72) - scrollShift * depth;
-        const alpha = (0.08 + depth * 0.24) * (isLight ? 0.85 : 1);
-        ctx.fillStyle = isLight
-          ? `rgba(37, 99, 235, ${alpha.toFixed(3)})`
-          : `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
-        for (let c = 0; c <= cols; c++) {
-          const nx = c / cols - 0.5;
-          const wave = Math.sin(nx * 5 + t + r * 0.45) * 5 * depth;
-          const x = cw * 0.5 + nx * spreadX * (0.35 + depth * 0.85) + mx * 18 * depth;
-          const y = yBase + wave + my * 10 * depth;
-          const rad = 0.9 + depth * 1.45;
-          ctx.beginPath();
-          ctx.arc(x, y, rad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      requestAnimationFrame(drawField);
-    }
-    requestAnimationFrame(drawField);
+  // Subtle tactile click feedback on primary buttons and tabs (respects reduced-motion)
+  if (!reducedMotion) {
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.btn-lg, .btn-solid, .btn-ghost, .tab-btn, .ctrl-pill, .distro-mode-btn, .island-btn');
+      if (!btn) return;
+      btn.classList.remove('is-pressed');
+      void btn.offsetWidth;
+      btn.classList.add('is-pressed');
+      setTimeout(() => btn.classList.remove('is-pressed'), 320);
+    });
   }
 
   // 3D Hero Stage + Scroll-Driven Showcase Unfold
@@ -192,6 +147,8 @@
   // Global Ctrl+K / Cmd+K SaaS Command Palette
   const CMD_ITEMS = [
     { label: 'Overview & 3D Hardware Stage', cat: 'Page', href: 'index.html' },
+    { label: 'BeamDrop Web Lite (Browser P2P)', cat: 'Page', href: 'web.html' },
+    { label: 'Role Playbook (PC-to-PC, Streamers, Studios)', cat: 'Roles', href: 'index.html#roles' },
     { label: 'Direct Releases (Setup vs Portable)', cat: 'Download', href: 'downloads.html#download' },
     { label: 'All Releases Archive (v4.0.0 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
     { label: 'Transfer Time-Saved Calculator & Phone Sandbox', cat: 'Interactive', href: 'index.html#simulator' },

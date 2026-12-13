@@ -295,13 +295,22 @@ class AppUpdater extends EventEmitter {
       const candPart = `${candPath}.part`;
       let candSha = null;
       if (sumText) candSha = parseSha256Sums(sumText, candidate.name);
-      try {
-        return await this._streamToDisk(candidate, candPath, candPart, candSha);
-      } catch (err) {
-        lastErr = err;
-        if (this.cancelled || /SHA-256 verification failed/i.test(err.message)) {
-          throw err;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        if (this.cancelled) throw new Error('Download cancelled');
+        try {
+          return await this._streamToDisk(candidate, candPath, candPart, candSha);
+        } catch (err) {
+          lastErr = err;
+          if (this.cancelled || /SHA-256 verification failed|HTTP 404/i.test(err.message)) {
+            break;
+          }
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 600));
+          }
         }
+      }
+      if (this.cancelled || (lastErr && /SHA-256 verification failed/i.test(lastErr.message))) {
+        throw lastErr;
       }
     }
     if (lastErr && /HTTP 404/i.test(lastErr.message)) {
@@ -349,7 +358,8 @@ class AppUpdater extends EventEmitter {
                 const elapsed = Math.max(0.1, (now - startedAt) / 1000);
                 const speedBps = downloadedBytes / elapsed;
                 const percent = totalBytes > 0 ? Math.min(100, Math.round((downloadedBytes / totalBytes) * 100)) : 0;
-                this.emit('progress', { percent, downloadedBytes, totalBytes, speedBps });
+                const etaSec = speedBps > 0 && totalBytes > downloadedBytes ? Math.ceil((totalBytes - downloadedBytes) / speedBps) : null;
+                this.emit('progress', { percent, downloadedBytes, totalBytes, speedBps, etaSec });
               }
             });
 

@@ -70,6 +70,7 @@
       </a>
       <nav class="nav-links" aria-label="Main navigation">
         <a href="index.html" class="active">Overview</a>
+        <a href="web.html">Web Lite</a>
         <a href="guide.html">Guide &amp; Settings</a>
         <a href="creators.html">Creators &amp; OBS</a>
         <a href="security.html">Security</a>
@@ -86,7 +87,6 @@
 
   <main class="wrap">
     <section class="hero-3d-section">
-      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-ambient" aria-hidden="true"></div>
       <div class="hero-center">
         <div class="hero-pill">
@@ -107,18 +107,20 @@
               <button type="button" class="distro-mode-btn active" data-distro="setup">Setup Installer</button>
               <button type="button" class="distro-mode-btn" data-distro="portable">Portable</button>
             </div>
-            <a class="btn-lg btn-lg-outline" href="downloads.html#releases">All Releases</a>
           </div>
           <div class="distro-meta">
             <span id="hero-dl-file">BeamDrop.Setup.4.0.0.exe</span>
-            <span>|</span>
-            <button type="button" class="distro-os-btn active" data-hero-os="windows">Windows</button>
-            <button type="button" class="distro-os-btn" data-hero-os="macos">macOS</button>
-            <button type="button" class="distro-os-btn" data-hero-os="linux">Linux</button>
+            <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="distro-os-btn active" data-hero-os="windows">Windows</button>
+              <button type="button" class="distro-os-btn" data-hero-os="macos">macOS</button>
+              <button type="button" class="distro-os-btn" data-hero-os="linux">Linux</button>
+              <a href="downloads.html#releases" style="font-size:11.5px;color:var(--accent-2);text-decoration:none;margin-left:4px;">All Releases &rarr;</a>
+            </div>
           </div>
         </div>
 
         <p class="spec-line">Up to 1 TB per file · 64 Room Mode guests · 12 languages · 0 bytes to cloud</p>
+        <p class="spec-line" style="margin-top:8px;">First launch: Windows SmartScreen &rarr; <strong>More info</strong> &rarr; <strong>Run anyway</strong> · macOS &rarr; Right-click &rarr; <strong>Open</strong> · <a href="web.html" style="color:var(--accent-2);">Or try Web Lite in browser</a></p>
       </div>
 
       <div class="hero-controls" aria-label="Interactive hero mockup controls">
@@ -173,16 +175,35 @@
       </div>
 
       <div class="trust-bar">
-        <span><strong>Verified Open Source:</strong> Automated unit, security hard-gate, and end-to-end checks on every release.</span>
+        <span><strong>Verified Open Source:</strong> 41/41 automated tests and 7 security hard-gate suites. <button type="button" class="btn-ghost" style="margin-left:8px;height:26px;font-size:11.5px;" data-copy="https://p4inz-code.github.io/beamdrop/">Copy Share Link</button></span>
         <span class="trust-links">
+          <a href="web.html">Web Lite</a>
           <a href="security.html">Security Hard-Gate</a>
-          <a href="downloads.html#releases">SHA256SUMS</a>
+          <a href="downloads.html#releases">Checksums</a>
           <a href="creators.html#streamers">#creators</a>
           <a href="creators.html#studios">#studios</a>
           <a href="creators.html#labs">#airgap</a>
           <a href="creators.html#classrooms">#classrooms</a>
         </span>
       </div>
+    </section>
+
+    <section class="section" id="roles">
+      <div class="section-head">
+        <div>
+          <h2>Built for Every Workflow</h2>
+          <p class="section-sub">Pick your setup to see the best connection mode, recommended options, and what you can transfer.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="User roles">
+          <button type="button" class="tab-btn active" data-rolecard="pc2pc">PC-to-PC</button>
+          <button type="button" class="tab-btn" data-rolecard="phone">PC-to-Phone</button>
+          <button type="button" class="tab-btn" data-rolecard="streamer">YouTubers &amp; Streamers</button>
+          <button type="button" class="tab-btn" data-rolecard="studio">Photo &amp; Video Studios</button>
+          <button type="button" class="tab-btn" data-rolecard="class">Classrooms</button>
+          <button type="button" class="tab-btn" data-rolecard="airgap">Airgap &amp; USB</button>
+        </div>
+      </div>
+      <div class="wizard-box" id="role-out"></div>
     </section>
 
     <section class="section" id="story-stage">
@@ -420,6 +441,18 @@ Content-Range: bytes 0-1048575/14200000000</pre>
         </div>
       </div>
 
+      <div class="table-wrap" style="margin-bottom:24px;">
+        <table class="spec-table">
+          <thead>
+            <tr><th>Tier</th><th>Included</th><th>Best For</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Free Forever (Open Source)</strong></td><td>1 TB single-file cap, ZIP64 folders, 64-device Room Mode, Collect Inbox, OBS Capture Shield, 12 languages, Airgap Mode</td><td>Everyone, solo creators, studios, and classrooms</td></tr>
+            <tr><td><strong>Paid Custom Builds (On Request)</strong></td><td>Higher custom limits, pre-configured ports/branding, custom installer defaults, or dedicated OS/arch builds via <a href="https://github.com/p4inz-code/beamdrop/issues" target="_blank" rel="noopener">GitHub Issues</a> or <a href="https://atharvapatil.tech" target="_blank" rel="noopener">atharvapatil.tech</a></td><td>Teams, events, and commercial studios</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="table-wrap">
         <table class="spec-table">
           <thead>
@@ -456,6 +489,70 @@ Content-Range: bytes 0-1048575/14200000000</pre>
 
   <script src="site.js"></script>
   <script>
+    const ROLE_DATA = {
+      pc2pc: {
+        title: 'PC-to-PC (Windows, macOS & Linux)',
+        mode: 'Wi-Fi, Ethernet LAN, or Laptop Hotspot',
+        opts: ['Open http://<LAN-IP>:5050 or beamdrop.local:5050 in any browser on the second PC', 'Nothing to install on the receiving computer', 'Chunked 16 MB resume handles multi-hundred-GB transfers cleanly'],
+        action: 'Open Downloads ->'
+      },
+      phone: {
+        title: 'PC-to-Phone & Phone-to-PC',
+        mode: 'Wi-Fi QR, Hotspot, or Android USB Turbo (ADB)',
+        opts: ['Scan QR with iOS Camera or Android Lens -> enter 4-digit PIN -> click Allow', 'Trust Device skips future PIN prompts on your own phone', 'Stream 4K MP4/MOV/MKV with .srt/.vtt subtitles via HTTP 206'],
+        action: 'Try Phone Sandbox ->'
+      },
+      streamer: {
+        title: 'Streamers & YouTubers',
+        mode: 'Localhost OBS Dock + LAN Wi-Fi',
+        opts: ['Streamer Mode / Hide IP turns OBS & screenshots pure black (Capture Shield)', 'OBS Custom Browser Dock: http://127.0.0.1:5050/dock (zero IP/PIN leak)', 'Auto-Beam Watch Folder auto-stages OBS Replay Buffer clips'],
+        action: 'Open Creator Playbooks ->'
+      },
+      studio: {
+        title: 'Photo & Video Studios',
+        mode: 'On-Set Hotspot or 10GbE / Wi-Fi 6 LAN',
+        opts: ['Read-Only Room (/dailies) blocks accidental uploads/deletes from client iPads', 'Cached 320px thumbnails load RAW & video grids immediately', 'Wi-Fi QoS Speed Cap keeps shared routers responsive'],
+        action: 'Open Creator Playbooks ->'
+      },
+      class: {
+        title: 'Classrooms, Workshops & Events',
+        mode: 'Local Wi-Fi (Up to 64 Guests)',
+        opts: ['Collect Mode isolates guest uploads into Submissions/<DeviceName>/', 'Push Now sends a live notification banner to every connected browser', '12 UI languages including Arabic RTL'],
+        action: 'Open Guide ->'
+      },
+      airgap: {
+        title: 'Airgapped Labs & USB-Stick Portable',
+        mode: 'Zero-Internet LAN, ADB USB, or --portable',
+        opts: ['Airgap Mode blocks all outbound network/update checks', '--portable flag keeps config & logs inside local ./data', 'Auto-Expire (1x / 5x downloads) & Burn 60s secret notes'],
+        action: 'Open Security Proof ->'
+      }
+    };
+    const ROLE_HREFS = { pc2pc: 'downloads.html', phone: '#simulator', streamer: 'creators.html', studio: 'creators.html', class: 'guide.html', airgap: 'security.html' };
+    function renderRole(key) {
+      const r = ROLE_DATA[key] || ROLE_DATA.pc2pc;
+      document.getElementById('role-out').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h3>${r.title}</h3>
+          <code>${r.mode}</code>
+        </div>
+        <div class="wizard-grid">
+          <ul class="dl-list" style="margin-bottom:0;">${r.opts.map((o) => `<li>${o}</li>`).join('')}</ul>
+          <div class="cmd-box" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+            <div class="cmd-label">Ready to use?</div>
+            <a class="btn-lg" href="${ROLE_HREFS[key] || 'guide.html'}">${r.action}</a>
+          </div>
+        </div>
+      `;
+    }
+    renderRole('pc2pc');
+    document.querySelectorAll('[data-rolecard]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-rolecard]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        renderRole(b.getAttribute('data-rolecard'));
+      });
+    });
+
     // Python.org-style Hero Direct Download Selector
     const HERO_DISTROS = {
       windows: {
@@ -671,30 +768,46 @@ Content-Range: bytes 0-1048575/14200000000</pre>
     });
     updateCalc(1);
 
-    // Live Phone Receiver Sandbox
+    // Live Phone Receiver Sandbox (Interactive Preview + Notes)
     const SANDBOX_VIEWS = {
       files: `
-        <div class="phone-item"><span>Studio_4K_Cut.mkv (14.2 GB)</span><code>HTTP 206</code></div>
-        <div class="phone-item"><span>Design_Assets/ (64 files)</span><code>STORE ZIP</code></div>
-        <div class="phone-item"><span>IMG_4021_RAW.jpg (18 MB)</span><code>Save</code></div>
+        <button type="button" class="phone-item" data-sb-act="Seeking Studio_4K_Cut.mkv via HTTP 206" style="width:100%;background:transparent;border:none;color:inherit;cursor:pointer;text-align:left;"><span>Studio_4K_Cut.mkv (14.2 GB)</span><code>HTTP 206</code></button>
+        <button type="button" class="phone-item" data-sb-act="Streaming Design_Assets.zip (ZIP64 STORE)" style="width:100%;background:transparent;border:none;color:inherit;cursor:pointer;text-align:left;"><span>Design_Assets/ (64 files)</span><code>ZIP64</code></button>
+        <button type="button" class="phone-item" data-sb-act="Saved IMG_4021_RAW.jpg (18.4 MB)" style="width:100%;background:transparent;border:none;color:inherit;cursor:pointer;text-align:left;"><span>IMG_4021_RAW.jpg (18 MB)</span><code>Save</code></button>
       `,
       collect: `
-        <p style="color:var(--muted);margin-bottom:10px;">Guest upload inbox is active. Files are saved into an isolated timestamped folder with SHA-256 verification.</p>
-        <code>POST /api/upload/chunk (verified)</code>
+        <p style="color:var(--muted);margin-bottom:10px;">Guest upload inbox is active. Files save into an isolated timestamped folder with SHA-256 verification.</p>
+        <button type="button" class="btn-ghost" data-sb-act="Verified chunked upload (SHA-256 OK)">Simulate Guest Upload</button>
       `,
       room: `
         <div class="phone-item"><span>Room Capacity</span><strong>12 / 64 phones</strong></div>
-        <div class="phone-item"><span>Push Notification</span><code>Ready</code></div>
         <div class="phone-item"><span>Read-Only Lock</span><code>Enabled</code></div>
+        <div style="margin-top:8px;"><button type="button" class="btn-ghost" data-sb-act="Push Now alert sent to 12 phones">Trigger Push Alert</button></div>
       `,
       notes: `
-        <p style="color:var(--muted);margin-bottom:8px;">Two-way LAN clipboard &amp; pinned creator links:</p>
-        <code>https://atharvapatil.tech</code>
+        <div style="display:flex;gap:6px;margin-bottom:8px;">
+          <input type="text" id="sb-note-inp" placeholder="Type note to PC..." style="flex:1;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;" />
+          <button type="button" class="btn-ghost" id="sb-note-btn">Send</button>
+        </div>
+        <code id="sb-note-out">https://atharvapatil.tech</code>
       `
     };
     const sbScreen = document.getElementById('sandbox-screen');
+    const sbStatus = document.getElementById('sandbox-status');
     function renderSandbox(key) {
       sbScreen.innerHTML = SANDBOX_VIEWS[key] || SANDBOX_VIEWS.files;
+      sbScreen.querySelectorAll('[data-sb-act]').forEach((el) => {
+        el.addEventListener('click', () => {
+          sbStatus.textContent = el.getAttribute('data-sb-act');
+        });
+      });
+      document.getElementById('sb-note-btn')?.addEventListener('click', () => {
+        const v = document.getElementById('sb-note-inp')?.value.trim();
+        if (v) {
+          document.getElementById('sb-note-out').textContent = v;
+          sbStatus.textContent = 'Sent note to PC';
+        }
+      });
     }
     renderSandbox('files');
     document.querySelectorAll('[data-sb]').forEach((b) => {
