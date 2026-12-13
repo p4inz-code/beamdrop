@@ -89,8 +89,7 @@ class BeamStreamServer {
       quality: '1080p60',
       bitrateMbps: 12,
       audioEnabled: true,
-      controllerLayout: 'gamepad',
-      gameUrl: ''
+      controllerLayout: 'gamepad'
     };
 
     this.tokens = new Map();

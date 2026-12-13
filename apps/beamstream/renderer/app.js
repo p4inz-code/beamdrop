@@ -164,6 +164,29 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('pin-label').textContent = `PIN: ${appState.pin}`;
   $('sdk-ws-url').textContent = `ws://127.0.0.1:${appState.port}/ws/game-sdk`;
 
+  const adapterMenu = $('adapter-menu');
+  if (adapterMenu && Array.isArray(appState.interfaces)) {
+    adapterMenu.innerHTML = '';
+    appState.interfaces.forEach((iface) => {
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.className = `custom-select-opt${iface.address === appState.recommendedAddress ? ' active' : ''}`;
+      opt.textContent = `${iface.name} (${iface.kind || 'lan'})`;
+      opt.onclick = () => {
+        const nextUrl = `http://${iface.address}:${appState.port}/stream`;
+        appState.url = nextUrl;
+        $('adapter-label').textContent = iface.name;
+        $('net-label').textContent = `${iface.address}:${appState.port}`;
+        adapterMenu.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        $('cs-adapter').classList.remove('open');
+      };
+      adapterMenu.appendChild(opt);
+    });
+    if (appState.interfaces[0]) $('adapter-label').textContent = appState.interfaces[0].name;
+  }
+  $('cs-adapter').querySelector('.custom-select-trigger').onclick = () => $('cs-adapter').classList.toggle('open');
+
   connectHostWs();
   await refreshSources();
 
