@@ -170,7 +170,7 @@ class BeamDropServer extends EventEmitter {
     this.ffmpegRemux = Boolean(options.ffmpegRemux);
     this.ffmpegAvailable = false;
     this.ffmpegHwEncoder = null;
-    this.maxFileSize = options.maxFileSize ?? 256 * 1024 * 1024 * 1024; // 256 GB
+    this.maxFileSize = options.maxFileSize ?? 1024 * 1024 * 1024 * 1024; // 1 TB
     this.requireApproval = options.requireApproval ?? true;
     this.roomMode = Boolean(options.roomMode);
     this.collectMode = Boolean(options.collectMode);
@@ -1697,8 +1697,8 @@ class BeamDropServer extends EventEmitter {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(zipName)}`
     });
 
-    // Level 0 (STORE): near-zero CPU usage so 1GB+ video/photo bundles stream cool & fast
-    const archive = archiver('zip', { store: true });
+    // Level 0 (STORE) + ZIP64: near-zero CPU usage and supports 4 GB+ to 1 TB archives
+    const archive = archiver('zip', { store: true, forceZip64: true });
     archive.on('error', () => {
       if (!res.writableEnded) {
         try {
@@ -1749,10 +1749,12 @@ class BeamDropServer extends EventEmitter {
     }
     const body = await readJsonBody(req, 16 * 1024);
     if (typeof body.totalSize !== 'number' || !Number.isFinite(body.totalSize) || body.totalSize < 0 || body.totalSize > this.maxFileSize) {
-      return sendJson(res, 400, { error: `Invalid file size (max ${Math.round(this.maxFileSize / (1024 ** 3))} GB)` });
+      const gb = Math.round(this.maxFileSize / (1024 ** 3));
+      const limitLabel = gb >= 1024 && gb % 1024 === 0 ? `${gb / 1024} TB` : `${gb} GB`;
+      return sendJson(res, 400, { error: `Invalid file size (max ${limitLabel})` });
     }
     const totalSize = body.totalSize;
-    const requestedChunk = Number(body.chunkSize) || 8 * 1024 * 1024;
+    const requestedChunk = totalSize > 128 * 1024 ** 3 ? 16 * 1024 * 1024 : (Number(body.chunkSize) || 8 * 1024 * 1024);
     const chunkSize = Math.min(Math.max(requestedChunk, 64 * 1024), 16 * 1024 * 1024);
     const fingerprint = typeof body.fingerprint === 'string' ? body.fingerprint.slice(0, 128) : '';
 

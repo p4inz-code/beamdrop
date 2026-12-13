@@ -10,7 +10,7 @@ Releases: https://github.com/p4inz-code/beamdrop/releases/latest
 Guide: https://p4inz-code.github.io/beamdrop/
 
 ## Core Capabilities
-- Single files up to 256 GB streamed directly from disk with minimal RAM usage
+- Single files up to 1 TB streamed directly from disk with minimal RAM usage (ZIP64 STORE for folders)
 - HTTP 206 byte-range 4K video seeking in mobile Safari and Chrome with automatic .srt and .vtt subtitle loading
 - Zero-compression STORE ZIP streaming for folders and multi-file downloads
 - Room Mode supporting up to 64 simultaneous guest browsers with optional Read-Only Room lock

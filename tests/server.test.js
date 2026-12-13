@@ -621,8 +621,8 @@ test('v1.3.0: SettingsStore, DiagnosticsLogger, HTTPS TLS, and Upload SHA-256 ve
   assert.ok(dupZipBuf.includes(Buffer.from('clip.mp4', 'utf8')));
   assert.ok(dupZipBuf.includes(Buffer.from('clip (1).mp4', 'utf8')));
 
-  // 8. UA-bound session token rejection + 256GB limit + pruneMissingSharedItems
-  assert.equal(httpServer.maxFileSize, 256 * 1024 * 1024 * 1024);
+  // 8. UA-bound session token rejection + 1 TB limit + pruneMissingSharedItems
+  assert.equal(httpServer.maxFileSize, 1024 * 1024 * 1024 * 1024);
 
   const stolenUaRes = await fetch(`${base}/api/files`, {
     headers: { Authorization: `Bearer ${pair.token}`, 'User-Agent': 'EvilAttackerCurl/1.0' }
@@ -1188,4 +1188,40 @@ test('v3.1.6 Gate: Updater multi-release picker sorting & offline Visual Guide',
   const guideHtml = await fsp.readFile(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
   const dlHtml = await fsp.readFile(path.join(__dirname, '..', 'docs', 'downloads.html'), 'utf8');
   assert.ok(guideHtml.includes('Your files,') && dlHtml.includes('Direct Installers'));
+});
+
+test('v4.0.0 1 TB Limit Gate: 512 GB upload init auto-chunks at 16 MB and rejects > 1 TB', async (t) => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'bd-1tb-'));
+  t.after(async () => fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}));
+
+  const srv = new BeamDropServer({ port: 0, host: '127.0.0.1', saveDir: tmp, requireApproval: false });
+  srv.checkDiskSpace = async () => true; // simulate > 1 TB free disk for metadata init test
+  await srv.start();
+  t.after(async () => srv.stop());
+
+  const base = `http://127.0.0.1:${srv.port}`;
+  const pairRes = await fetch(`${base}/api/auth/pair`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'UnitTest/1.0' },
+    body: JSON.stringify({ pin: srv.pin, deviceName: 'StudioPC' })
+  });
+  const { token } = await pairRes.json();
+
+  const init512 = await fetch(`${base}/api/upload/init`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': 'UnitTest/1.0' },
+    body: JSON.stringify({ fileName: 'raw_dailies.mov', totalSize: 512 * 1024 * 1024 * 1024, chunkSize: 8 * 1024 * 1024 })
+  });
+  assert.equal(init512.status, 200);
+  const data512 = await init512.json();
+  assert.equal(data512.chunkSize, 16 * 1024 * 1024);
+
+  const over1tb = await fetch(`${base}/api/upload/init`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'User-Agent': 'UnitTest/1.0' },
+    body: JSON.stringify({ fileName: 'too_big.bin', totalSize: 1024 * 1024 * 1024 * 1024 + 1 })
+  });
+  assert.equal(over1tb.status, 400);
+  const errData = await over1tb.json();
+  assert.match(errData.error, /max 1 TB/);
 });

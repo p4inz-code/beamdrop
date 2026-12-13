@@ -567,7 +567,7 @@ function renderFiles(files, force = false) {
 
   const totalBytes = files.reduce((acc, f) => acc + (f.size || 0), 0);
   $('nav-files-count').textContent = String(files.length);
-  $('share-summary').textContent = `${files.length} item${files.length === 1 ? '' : 's'} · ${formatBytes(totalBytes)} · Up to 256 GB per file`;
+  $('share-summary').textContent = `${files.length} item${files.length === 1 ? '' : 's'} · ${formatBytes(totalBytes)} · Up to 1 TB per file`;
 
   const container = $('files-container');
   container.textContent = '';

@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">BeamDrop</h1>
-<p align="center"><b>Send 256 GB videos, RAW photos, folders, audio, and links computer-to-computer or PC-to-phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on the receiving Windows, Mac, Linux, or phone browser.</p>
+<p align="center"><b>Send 1 TB videos, RAW photos, folders, audio, and links computer-to-computer or PC-to-phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on the receiving Windows, Mac, Linux, or phone browser.</p>
 
 <p align="center">
   <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="https://img.shields.io/github/v/release/p4inz-code/beamdrop?style=flat-square&labelColor=24211f&color=be3a26&label=release" alt="Latest release"></a>
@@ -17,7 +17,7 @@
 
 Sending a 10 GB video to your phone shouldn't require uploading it to a cloud drive, hunting for a USB cable, or installing an ad-filled app.
 
-BeamDrop runs a small transfer server right on your computer. Drop files or folders into the window (or drop them into your **Auto-Beam Watch Folder**, or right-click **Send with BeamDrop** in Windows Explorer), point your phone camera at the QR code, click **Allow** on your PC, and everything moves at full local Wi-Fi or USB tethering speed, up to **256 GB per file**. Nothing leaves your own network.
+BeamDrop runs a small transfer server right on your computer. Drop files or folders into the window (or drop them into your **Auto-Beam Watch Folder**, or right-click **Send with BeamDrop** in Windows Explorer), point your phone camera at the QR code, click **Allow** on your PC, and everything moves at full local Wi-Fi or USB tethering speed, up to **1 TB per file**. Nothing leaves your own network.
 
 > **Watch the 17-second walkthrough video:** [docs/beamdrop-promo.mp4](docs/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
 
@@ -50,7 +50,7 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can verify that your download matches what was built.
 
-> **Need a custom build for your studio, event, or team?** Custom builds (pre-configured ports, branding, or tailored OS/arch targets) are distributed on request via [GitHub Issues](https://github.com/p4inz-code/beamdrop/issues) or [atharvapatil.tech](https://atharvapatil.tech).
+> **Need custom limits, tailored features, or a branded studio build?** Paid custom builds (pre-configured defaults, higher limits, custom branding, or specific OS/arch targets) are available on request via [GitHub Issues](https://github.com/p4inz-code/beamdrop/issues) or [atharvapatil.tech](https://atharvapatil.tech).
 
 <p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
 
@@ -64,7 +64,7 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 
 ## Built for real-world files
 
-- **Large files without choking RAM**: Zero-copy 8 MB chunks, `1 MB` disk streams, and up to **32** concurrent upload streams handle files up to **256 GB** while keeping memory around 40 to 60 MB.
+- **Large files without choking RAM**: Zero-copy 8 MB / 16 MB chunks, `1 MB` disk streams, ZIP64 folder streaming, and up to **32** concurrent upload streams handle files up to **1 TB** while keeping memory around 40 to 60 MB.
 - **Play, transcode, and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, live `Original` / `1080p` / `720p` hardware-accelerated FFmpeg transcoding via `NVENC`/`QuickSync`/`AMF`, or `Open in VLC`), pinch/tap-zoom photos, play continuous audio playlists (`Prev`/`Next`), and read text/code/logs (up to **2 MB** preview cap).
 - **One-to-many, Read-Only Room, QR-Only & 1-tap ZIP**: Flip on **Room Mode** under **Connect** for up to **128** devices, lock rooms with **Read-Only Room** (block guest uploads), switch to **QR-Only Mode** (disable 4-digit PIN), share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Download All (.ZIP)** on mobile.
 - **PC-to-PC Radar, Watch Sync, `Ctrl+V` & CLI QR**: Auto-discover nearby BeamDrop PCs over mDNS, sync uploads into your **Two-Way Watch Folder**, press `Ctrl+V` to beam clipboard screenshots as PNG, or run `node src/cli.js send <path>` for a terminal ASCII QR code.

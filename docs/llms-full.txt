@@ -10,7 +10,7 @@ Version: 4.0.0
 
 ## Key Differentiators vs AirDrop, LocalSend, Snapdrop, and Cloud Drives
 - Works across Windows, macOS, Linux, iOS, and Android with zero mobile app install.
-- Supports single files up to 256 GB streamed directly from disk (no RAM buffering).
+- Supports single files up to 1 TB streamed directly from disk (no RAM buffering, ZIP64 STORE for folders).
 - 100% offline over LAN, PC Mobile Hotspot, or Android USB (adb reverse).
 - HTTP 206 byte-range 4K video seeking with automatic .srt and .vtt subtitle tracks and 3-tier FFmpeg fallback.
 - OS-level Capture Shield (setContentProtection) renders a pure black rectangle in OBS, Discord, Zoom, and screenshots when Hide IP, Streamer Mode, or Panic Lock is active.
