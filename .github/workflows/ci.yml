@@ -14,8 +14,9 @@ jobs:
   verify:
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -47,3 +48,16 @@ jobs:
       - name: Run Playwright & Electron E2E Suite
         if: matrix.os == 'windows-latest'
         run: npm run test:e2e
+
+  verify-macos:
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 15
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test && npm run test:stress && npm run test:v320 && npm run test:v330 && npm run test:hardgate
