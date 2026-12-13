@@ -67,24 +67,14 @@
     }
     if (reducedMotion) return;
 
-    if (stage3d && (pointerActive || sy > 20)) {
-      stage3d.style.animation = 'none';
+    if (stage3d && pointerActive && window.matchMedia('(pointer: fine)').matches) {
       const prog = Math.min(1, Math.max(0, sy / 520));
-      const rx = pointerActive ? hoverRx : 9 - prog * 14;
-      const ry = pointerActive ? hoverRy : -4 + prog * 6;
-      const sc = 1 - prog * 0.05;
+      const rx = hoverRx;
+      const ry = hoverRy;
+      const sc = 1 - prog * 0.03;
       stage3d.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
-    }
-
-    if (mediaStageEl) {
-      const rect = mediaStageEl.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const centerOffset = (rect.top + rect.height / 2 - vh / 2) / vh;
-      const clamped = Math.max(-1, Math.min(1, centerOffset));
-      const rx = clamped * 14;
-      const ry = clamped * -4;
-      const sc = 1 - Math.abs(clamped) * 0.06;
-      mediaStageEl.style.transform = `perspective(1400px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+    } else if (stage3d && !pointerActive) {
+      stage3d.style.transform = '';
     }
   }
 
