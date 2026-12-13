@@ -422,8 +422,20 @@
         <strong>Settings</strong>
         <button id="btn-close-settings" class="btn btn-sm">Close</button>
       </div>
-      <div class="settings-grid settings-scroll">
-        <div class="settings-group-label">Interface &amp; Privacy</div>
+      <div class="settings-toolbar">
+        <input id="settings-search" type="text" class="search-input" placeholder="Search settings..." />
+        <div class="settings-cat-tabs" id="settings-cat-tabs" role="tablist" aria-label="Settings categories">
+          <button type="button" class="seg-btn active" data-scat="all">All</button>
+          <button type="button" class="seg-btn" data-scat="appearance">Appearance</button>
+          <button type="button" class="seg-btn" data-scat="privacy">Privacy &amp; OBS</button>
+          <button type="button" class="seg-btn" data-scat="creators">Creators</button>
+          <button type="button" class="seg-btn" data-scat="transfers">Transfers</button>
+          <button type="button" class="seg-btn" data-scat="system">System</button>
+        </div>
+      </div>
+      <div class="settings-grid settings-scroll" id="settings-grid">
+        <div class="settings-section" data-scat="appearance">
+        <div class="settings-group-label">Appearance &amp; Language</div>
         <div class="setting-row">
           <span>Appearance</span>
           <div class="segmented" id="theme-seg">
@@ -488,6 +500,9 @@
           <span>PC Display Name</span>
           <input id="set-device-name" type="text" maxlength="32" placeholder="PC (default)" class="search-input" style="max-width:170px;height:30px;" />
         </div>
+        </div>
+        <div class="settings-section" data-scat="creators">
+        <div class="settings-group-label">Creators &amp; Room</div>
         <div class="setting-row">
           <span>Room / Event Title</span>
           <input id="set-room-title" type="text" maxlength="48" placeholder="Studio Drop (optional)" class="search-input" style="max-width:170px;height:30px;" />
@@ -517,7 +532,9 @@
             </div>
           </div>
         </div>
+        </div>
 
+        <div class="settings-section" data-scat="privacy">
         <div class="settings-group-label">Network &amp; Security</div>
         <div class="setting-row">
           <span>Connection Port</span>
@@ -558,7 +575,9 @@
           <span>Temporary Private Session</span>
           <button id="btn-ephemeral-preset" type="button" class="btn btn-sm">Start</button>
         </div>
+        </div>
 
+        <div class="settings-section" data-scat="transfers">
         <div class="settings-group-label">Transfers &amp; Watch Folder</div>
         <label class="setting-row">
           <span>Play MKV Videos in Browser</span>
@@ -627,7 +646,9 @@
           <span>Auto-Mask PIN &amp; QR on Window Blur</span>
           <input id="set-auto-mask" type="checkbox" class="switch" />
         </label>
+        </div>
 
+        <div class="settings-section" data-scat="system">
         <div class="settings-group-label">System &amp; Updates</div>
         <label class="setting-row">
           <span>Minimize to Tray on Close</span>
@@ -645,6 +666,7 @@
           <span>Start When PC Turns On</span>
           <input id="set-login" type="checkbox" class="switch" />
         </label>
+        </div>
       </div>
       <div class="modal-footer">
         <div class="btn-row">

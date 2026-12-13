@@ -1815,6 +1815,25 @@ body.streamer-mode .session-name:hover {
   pointer-events: none;
 }
 
+.settings-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.settings-cat-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .clip-burn-opt {
   display: inline-flex;
   align-items: center;

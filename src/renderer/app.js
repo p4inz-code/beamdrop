@@ -1330,7 +1330,68 @@ $('btn-ephemeral-preset')?.addEventListener('click', async () => {
   showToast('Ephemeral Session active (15 min + One-Time + Clear on Quit)');
 });
 
+let activeSettingsCat = 'all';
+
+function filterSettingsView(cat, query) {
+  activeSettingsCat = cat || 'all';
+  const q = (query || '').trim().toLowerCase();
+  const sections = document.querySelectorAll('#settings-modal .settings-section');
+  const tabs = document.querySelectorAll('#settings-cat-tabs .seg-btn');
+  tabs.forEach((btn) => {
+    const isMatch = !q && btn.dataset.scat === activeSettingsCat;
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+  });
+  sections.forEach((sec) => {
+    const rows = sec.querySelectorAll('.setting-row');
+    if (q) {
+      let anyRowVisible = false;
+      rows.forEach((row) => {
+        const text = (row.textContent || '').toLowerCase();
+        const nextEl = row.nextElementSibling;
+        const helpText = nextEl && nextEl.classList.contains('setting-help') ? (nextEl.textContent || '').toLowerCase() : '';
+        const match = text.includes(q) || helpText.includes(q) || (sec.querySelector('.settings-group-label')?.textContent || '').toLowerCase().includes(q);
+        row.style.display = match ? '' : 'none';
+        if (nextEl && nextEl.classList.contains('setting-help')) {
+          nextEl.style.display = match ? '' : 'none';
+        }
+        if (match) anyRowVisible = true;
+      });
+      sec.style.display = anyRowVisible ? '' : 'none';
+    } else {
+      rows.forEach((row) => {
+        row.style.display = '';
+        const nextEl = row.nextElementSibling;
+        if (nextEl && nextEl.classList.contains('setting-help')) {
+          nextEl.style.display = '';
+        }
+      });
+      const showSec = activeSettingsCat === 'all' || sec.dataset.scat === activeSettingsCat;
+      sec.style.display = showSec ? '' : 'none';
+    }
+  });
+}
+
+if ($('settings-cat-tabs')) {
+  $('settings-cat-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    if ($('settings-search')) $('settings-search').value = '';
+    filterSettingsView(btn.dataset.scat || 'all', '');
+  });
+}
+
+if ($('settings-search')) {
+  $('settings-search').addEventListener('input', (e) => {
+    filterSettingsView(activeSettingsCat, e.target.value);
+  });
+}
+
 $('btn-open-settings').addEventListener('click', () => {
+  if ($('settings-search')) {
+    $('settings-search').value = '';
+    filterSettingsView('all', '');
+  }
   if (currentState && currentState.settings) {
     const s = currentState.settings;
     applyTheme(s.theme || 'dark');
