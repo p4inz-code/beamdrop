@@ -163,6 +163,14 @@
           <button type="button" class="faq-q">Can I run BeamDrop from a USB drive without installing it?<span class="faq-sign">+</span></button>
           <div class="faq-a">Yes. Download the Portable build (<code>BeamDrop.4.0.0.exe</code> on Windows or <code>BeamDrop-4.0.0.AppImage</code> on Linux) and launch it with <code>--portable</code> or place an empty <code>portable.flag</code> file next to the binary.</div>
         </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">Should I download Setup Installer or Portable?<span class="faq-sign">+</span></button>
+          <div class="faq-a"><strong>Setup Installer</strong> (<code>BeamDrop.Setup.*.exe</code> / <code>.dmg</code> / <code>.deb</code>) is best for your main PC: it adds Start Menu shortcuts, optional Explorer right-click <em>Send with BeamDrop</em>, firewall rules, and Auto-Repair on updates while keeping your settings. <strong>Portable</strong> (<code>BeamDrop.*.exe</code> / <code>.zip</code> / <code>.AppImage</code>) is best for USB sticks, work/school PCs without admin rights, or leaving zero registry footprint; pass <code>--portable</code> to store data in <code>./data</code>.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q">What are the pros and cons of a Web / Browser version vs Desktop BeamDrop?<span class="faq-sign">+</span></button>
+          <div class="faq-a"><strong>Web / Browser Pros:</strong> zero download or install, works from any browser tab for quick transfers. <strong>Web / Browser Cons:</strong> browsers limit file-system streaming and RAM on large files, cannot bypass OS sleep or Windows firewall, have no OS Capture Shield for OBS, and cannot run 4K HTTP 206 local media seeking or 64-device Room Mode. Use the Desktop app whenever moving multi-GB or 1 TB files, folders, or streaming.</div>
+        </div>
       </div>
     </section>
 
