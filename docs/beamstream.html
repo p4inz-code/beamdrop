@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeamStream — Local Game &amp; Screen Streaming | BeamSuite</title>
+  <link rel="stylesheet" href="site.css" />
+  <link rel="icon" href="icon.png" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a href="index.html" class="brand"><img src="icon.png" alt="BeamDrop" width="24" height="24" /><span>BeamSuite</span><span class="ver-badge">v4.0.1</span></a>
+      <nav class="nav-links">
+        <a href="index.html">BeamDrop</a>
+        <a href="beamstream.html" class="active">BeamStream</a>
+        <a href="web.html">Web Lite</a>
+        <a href="guide.html">Guide &amp; Settings</a>
+        <a href="downloads.html">Downloads</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding:48px 20px;max-width:960px;margin:0 auto;">
+    <span class="ver-badge">Companion App in One Installer</span>
+    <h1 style="margin-top:12px;">BeamStream: Self-Hosted Local Game &amp; Screen Streaming</h1>
+    <p style="margin-top:12px;color:var(--muted);line-height:1.6;">
+      Stream any PC game, window, or your own locally hosted game to phones, tablets, or other PCs over Wi-Fi, USB tethering, Tailscale, ZeroTier, or WireGuard with zero cloud servers.
+    </p>
+
+    <div class="feature-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px;">
+      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+        <h3>1-to-16 WebRTC Streaming</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Stream displays or game windows with system audio and per-viewer adaptive bitrate scaling.</p>
+      </div>
+      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+        <h3>P1-P4 Phone Controllers</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Assign Player 1-4 slots for couch co-op using Virtual Gamepad, Arcade, Racing, or Touchpad overlays.</p>
+      </div>
+      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+        <h3>Local Game SDK</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Connect your own self-hosted game to <code>ws://127.0.0.1:5060/ws/game-sdk</code> to read P1-P4 inputs directly.</p>
+      </div>
+      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+        <h3>One Suite Installer</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Choose Both (BeamDrop + BeamStream), BeamDrop only, or BeamStream only during setup.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

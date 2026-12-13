@@ -12,6 +12,7 @@
     "test:hardgate": "node --test tests/security_hardgate.test.js",
     "test:stress": "node --test tests/stress_redteam.test.js",
     "test:e2e": "node --test tests/e2e.test.js",
+    "test:beamstream": "node --test tests/beamstream.test.js",
     "dist:dir": "electron-builder --dir",
     "dist:win": "electron-builder --win && node scripts/build-custom-installer.js"
   },
@@ -25,6 +26,7 @@
     },
     "files": [
       "src/**/*",
+      "apps/beamstream/**/*",
       "docs/index.html",
       "docs/screenshots/*",
       "build/icon.png",

@@ -56,6 +56,19 @@ function scoreInterface(name, address) {
   return score;
 }
 
+function classifyInterface(name, address) {
+  const lower = String(name || '').toLowerCase();
+  if (lower.includes('tailscale') || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(address)) return 'tailscale';
+  if (lower.includes('zerotier')) return 'zerotier';
+  if (lower.includes('wireguard') || lower.includes('wg')) return 'wireguard';
+  if (VPN_KEYWORDS.some((kw) => lower.includes(kw))) return 'vpn';
+  if (lower.includes('bridge')) return 'bridge';
+  if (isUsbTetherInterface(name, address)) return 'usb';
+  if (WIFI_KEYWORDS.some((kw) => lower.includes(kw))) return 'wifi';
+  if (lower.includes('ethernet')) return 'ethernet';
+  return 'other';
+}
+
 function getNetworkInterfaces() {
   const raw = os.networkInterfaces();
   const list = [];
@@ -66,12 +79,16 @@ function getNetworkInterfaces() {
     const lower = name.toLowerCase();
     for (const info of entries) {
       if (info.family === 'IPv4' && !info.internal) {
-        if (VPN_KEYWORDS.some((kw) => lower.includes(kw))) {
+        const kind = classifyInterface(name, info.address);
+        const isMeshVpn = kind === 'tailscale' || kind === 'zerotier' || kind === 'wireguard' || kind === 'vpn';
+        if (isMeshVpn || VPN_KEYWORDS.some((kw) => lower.includes(kw))) {
           vpnNames.push(name);
         }
         list.push({
           name,
           address: info.address,
+          kind,
+          isMeshVpn,
           isUsbTether: isUsbTetherInterface(name, info.address),
           score: scoreInterface(name, info.address)
         });
@@ -257,6 +274,7 @@ async function getOrCreateLocalCert(certDir, ipAddresses = []) {
 
 module.exports = {
   getNetworkInterfaces,
+  classifyInterface,
   scoreInterface,
   probeLanReachability,
   MdnsAdvertiser,

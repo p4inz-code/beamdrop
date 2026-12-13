@@ -1,0 +1,159 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { WebSocket } = require('ws');
+
+const { InputBridge } = require('../apps/beamstream/input-bridge');
+const { BeamStreamServer, sanitizeIceServers, isLoopbackIp } = require('../apps/beamstream/server');
+const { network } = require('../src/shared');
+const { installBeamDrop } = require('../src/installer/engine');
+
+function httpJson(port, method, urlPath, body, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : null;
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: urlPath,
+      method,
+      headers: {
+        ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
+        ...headers
+      }
+    }, (res) => {
+      let raw = '';
+      res.on('data', (c) => { raw += c; });
+      res.on('end', () => {
+        try { resolve({ status: res.statusCode, body: JSON.parse(raw) }); }
+        catch { resolve({ status: res.statusCode, body: raw }); }
+      });
+    });
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+test('BeamStream InputBridge: disabled by default, clamps values, blocks spectator, and zeroes held keys', () => {
+  const executed = [];
+  const bridge = new InputBridge({ onExecute: (e) => executed.push(e) });
+
+  const viewer = { id: 'v1', slot: 'P1', canControl: true };
+  assert.equal(bridge.processInput(viewer, { t: 'key', code: 'KeyW', down: true }).accepted, false);
+
+  bridge.setAllowRemoteInput(true);
+  assert.equal(bridge.processInput({ id: 'v2', slot: 'spectator', canControl: true }, { t: 'key', code: 'KeyW', down: true }).accepted, false);
+
+  const mmRes = bridge.processInput(viewer, { t: 'mm', dx: 99, dy: -50 });
+  assert.equal(mmRes.accepted, true);
+  assert.deepEqual(mmRes.event, { t: 'mm', dx: 1, dy: -1 });
+
+  assert.equal(bridge.processInput(viewer, { t: 'key', code: 'EvilShellKey', down: true }).accepted, false);
+  assert.equal(bridge.processInput(viewer, { t: 'key', code: 'KeyW', down: true }).accepted, true);
+
+  const released = bridge.zeroViewerInputs('v1');
+  assert.equal(released.some((e) => e.t === 'key' && e.code === 'KeyW' && e.down === false), true);
+
+  bridge.setPanicLock(true);
+  assert.equal(bridge.processInput(viewer, { t: 'key', code: 'KeyW', down: true }).accepted, false);
+});
+
+test('BeamStream Server: PIN auth, Airgap iceServers guard, Game SDK localhost forwarding, and Panic Lock', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '4321', airgapMode: false, customIceServers: ['stun:stun.example.org:3478'] });
+  const port = await srv.start();
+  try {
+    // Airgap check
+    assert.deepEqual(sanitizeIceServers(['stun:stun.example.org:3478', 'javascript:alert(1)'], false), [{ urls: 'stun:stun.example.org:3478' }]);
+    assert.deepEqual(sanitizeIceServers(['stun:stun.example.org:3478'], true), []);
+    assert.equal(isLoopbackIp('::ffff:127.0.0.1'), true);
+    assert.equal(isLoopbackIp('192.168.1.50'), false);
+
+    const badPin = await httpJson(port, 'POST', '/api/auth/pin', { pin: '0000' });
+    assert.equal(badPin.status, 401);
+
+    const goodPin = await httpJson(port, 'POST', '/api/auth/pin', { pin: '4321', label: 'Pixel 8' });
+    assert.equal(goodPin.status, 200);
+    assert.ok(goodPin.body.token);
+
+    // Connect localhost Game SDK
+    const sdkWs = new WebSocket(`ws://127.0.0.1:${port}/ws/game-sdk`);
+    const sdkEvents = [];
+    await new Promise((resolve) => {
+      sdkWs.on('message', (d) => {
+        const msg = JSON.parse(String(d));
+        sdkEvents.push(msg);
+        if (msg.type === 'sdk_welcome') resolve();
+      });
+    });
+
+    // Connect viewer WS
+    const viewerWs = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${goodPin.body.token}`);
+    const welcome = await new Promise((resolve) => {
+      viewerWs.on('message', (d) => {
+        const msg = JSON.parse(String(d));
+        if (msg.type === 'welcome') resolve(msg);
+      });
+    });
+    assert.equal(welcome.slot, 'spectator');
+    assert.equal(welcome.canControl, false);
+
+    // Enable remote input & promote viewer to P1
+    await httpJson(port, 'POST', '/api/host/state', { allowRemoteInput: true }, { 'x-beamstream-host': srv.hostSecret });
+    await httpJson(port, 'POST', `/api/viewers/${welcome.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+
+    // Send gamepad input -> verify Game SDK receives it
+    viewerWs.send(JSON.stringify({ type: 'input', event: { t: 'pad', axes: [0.5, -0.25, 0, 0], buttons: [1, 0, 0, 0] } }));
+    await new Promise((r) => setTimeout(r, 80));
+    const sdkInput = sdkEvents.find((e) => e.type === 'game_input');
+    assert.ok(sdkInput);
+    assert.equal(sdkInput.slot, 'P1');
+    assert.equal(sdkInput.event.axes[0], 0.5);
+
+    // Panic lock disconnects viewer
+    const closedPromise = new Promise((resolve) => viewerWs.on('close', resolve));
+    await httpJson(port, 'POST', '/api/panic-lock', {}, { 'x-beamstream-host': srv.hostSecret });
+    await closedPromise;
+
+    sdkWs.close();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('Shared Network: classifyInterface detects Tailscale, ZeroTier, WireGuard, USB, and Wi-Fi', () => {
+  assert.equal(network.classifyInterface('Tailscale', '100.84.12.9'), 'tailscale');
+  assert.equal(network.classifyInterface('ZeroTier One [abcd]', '10.147.20.5'), 'zerotier');
+  assert.equal(network.classifyInterface('wg0', '10.66.66.2'), 'wireguard');
+  assert.equal(network.classifyInterface('Remote NDIS based Internet Sharing Device', '192.168.42.12'), 'usb');
+  assert.equal(network.classifyInterface('Wi-Fi', '192.168.1.10'), 'wifi');
+});
+
+test('Suite Installer Engine: writes suite.json with selected BeamDrop / BeamStream components', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamsuite-inst-'));
+  const src = path.join(tmp, 'src');
+  const dest = path.join(tmp, 'dest');
+  await fsp.mkdir(src, { recursive: true });
+  await fsp.writeFile(path.join(src, 'BeamDrop.exe'), 'stub');
+
+  try {
+    const res = await installBeamDrop({
+      sourceDir: src,
+      installDir: dest,
+      installBeamDrop: true,
+      installBeamStream: true,
+      shortcuts: false,
+      skipRegistry: true
+    });
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.apps, { beamdrop: true, beamstream: true });
+    const suite = JSON.parse(fs.readFileSync(path.join(dest, 'suite.json'), 'utf8'));
+    assert.equal(suite.beamdrop, true);
+    assert.equal(suite.beamstream, true);
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});

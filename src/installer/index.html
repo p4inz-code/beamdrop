@@ -375,6 +375,24 @@
             <h1 id="h-step-2" tabindex="-1" style="margin-bottom:6px;">Choose Location &amp; Integrations</h1>
             <p class="lead" style="margin-bottom:16px;">Select where BeamDrop installs and which Windows shortcuts to enable.</p>
 
+            <label class="field-label">Select Apps to Install</label>
+            <div class="opt-group" style="margin-bottom:14px;">
+              <label class="opt-row">
+                <input type="checkbox" id="opt-app-beamdrop" checked />
+                <div>
+                  <div class="opt-title">BeamDrop (File Transfer)</div>
+                  <div class="opt-sub">Offline Wi-Fi &amp; USB file sharing up to 1 TB with Room Mode and Web Lite.</div>
+                </div>
+              </label>
+              <label class="opt-row">
+                <input type="checkbox" id="opt-app-beamstream" checked />
+                <div>
+                  <div class="opt-title">BeamStream (Game &amp; Screen Streaming)</div>
+                  <div class="opt-sub">Low-latency local WebRTC game/screen streaming, P1-P4 phone controllers, and local Game SDK.</div>
+                </div>
+              </label>
+            </div>
+
             <label class="field-label" for="install-dir">Install Folder</label>
             <div class="path-row">
               <input id="install-dir" class="path-input" type="text" value="" />
@@ -585,8 +603,13 @@
       ? `${res.fileCount} updated${res.staleRemoved ? `, ${res.staleRemoved} stale removed` : ''}`
       : 'Verified';
 
+    const selectedApps = [];
+    if ($('opt-app-beamdrop')?.checked !== false) selectedApps.push('BeamDrop');
+    if ($('opt-app-beamstream')?.checked !== false) selectedApps.push('BeamStream');
+
     $('ready-summary').innerHTML = `
       <div class="summary-row"><span>Action</span><span>${actionLabel}</span></div>
+      <div class="summary-row"><span>Apps Installed</span><span>${selectedApps.join(' + ') || 'BeamDrop'}</span></div>
       <div class="summary-row"><span>Files</span><span>${filesSummary}</span></div>
       <div class="summary-row"><span>User Data</span><span style="color:var(--success);">Settings &amp; trusted devices preserved</span></div>
       <div class="summary-row"><span>Installed To</span><span>${dir.replace(/</g, '&lt;')}</span></div>
@@ -602,8 +625,12 @@
     $('install-pct').textContent = '0%';
     $('install-log').textContent = '';
 
+    const wantDrop = $('opt-app-beamdrop') ? $('opt-app-beamdrop').checked : true;
+    const wantStream = $('opt-app-beamstream') ? $('opt-app-beamstream').checked : true;
     const opts = {
       installDir: $('install-dir').value.trim(),
+      installBeamDrop: wantDrop || !wantStream,
+      installBeamStream: wantStream,
       contextMenu: $('opt-context').checked,
       shortcuts: $('opt-shortcuts').checked,
       autostart: $('opt-autostart').checked,

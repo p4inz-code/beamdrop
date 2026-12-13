@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*;" />
+  <title>BeamStream — Local Game &amp; Screen Streaming</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>
+        <span class="brand-name">BeamStream</span>
+        <span id="status-pill" class="status-pill"><span class="dot"></span><span id="net-label">LAN Ready</span></span>
+      </div>
+      <div class="titlebar-actions">
+        <button id="btn-panic" type="button" class="btn btn-danger btn-sm">Panic Lock</button>
+        <button id="win-min" type="button" class="win-btn" aria-label="Minimize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="win-max" type="button" class="win-btn" aria-label="Maximize">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>
+        </button>
+        <button id="win-close" type="button" class="win-btn win-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="rail">
+        <div class="rail-nav">
+          <button type="button" class="nav-btn active" data-tab="stream">Stream Host</button>
+          <button type="button" class="nav-btn" data-tab="viewers">Viewers &amp; Players <span id="viewer-count-badge" class="badge">0/16</span></button>
+          <button type="button" class="nav-btn" data-tab="sdk">Game SDK &amp; Launcher</button>
+        </div>
+        <div class="rail-footer">
+          <div class="qr-mini-card">
+            <img id="qr-img" alt="Stream QR" />
+            <div class="mono" id="pin-label">PIN: ----</div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="canvas">
+        <section id="tab-stream" class="tab-view active">
+          <div class="view-head">
+            <div>
+              <h1>Live Stream</h1>
+              <p class="muted">Zero-cloud WebRTC streaming over Wi-Fi, USB Tether, Tailscale, ZeroTier, or WireGuard</p>
+            </div>
+            <div class="btn-row">
+              <button id="btn-copy-url" type="button" class="btn">Copy Viewer URL</button>
+              <button id="btn-toggle-stream" type="button" class="btn btn-primary">Start Stream</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="view-head">
+              <div class="segmented" id="source-filter">
+                <button type="button" class="seg-btn active" data-kind="all">All</button>
+                <button type="button" class="seg-btn" data-kind="screen">Displays</button>
+                <button type="button" class="seg-btn" data-kind="window">Windows</button>
+              </div>
+              <button id="btn-refresh-sources" type="button" class="btn btn-sm">Refresh Sources</button>
+            </div>
+            <div id="sources-grid" class="sources-grid"></div>
+            <div class="controls-bar">
+              <div class="custom-select" id="cs-quality">
+                <button type="button" class="custom-select-trigger"><span id="quality-label">1080p60</span><span>▾</span></button>
+                <div class="custom-select-menu">
+                  <button type="button" class="custom-select-opt" data-val="auto">Auto (Adaptive)</button>
+                  <button type="button" class="custom-select-opt active" data-val="1080p60">1080p60</button>
+                  <button type="button" class="custom-select-opt" data-val="720p60">720p60</button>
+                  <button type="button" class="custom-select-opt" data-val="480p30">480p30</button>
+                </div>
+              </div>
+              <label class="toggle-lbl"><input id="chk-audio" type="checkbox" class="switch" checked /> System Audio</label>
+              <label class="toggle-lbl"><input id="chk-remote-input" type="checkbox" class="switch" /> Allow Remote Input</label>
+              <label class="toggle-lbl"><input id="chk-airgap" type="checkbox" class="switch" /> Airgap (0-Egress ICE)</label>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-viewers" class="tab-view">
+          <div class="view-head">
+            <div>
+              <h1>Connected Viewers &amp; Players</h1>
+              <p class="muted">Assign Player 1-4 controller slots or keep viewers in spectator mode (max 16)</p>
+            </div>
+          </div>
+          <div id="viewers-list" class="card">
+            <p class="muted">No viewers connected yet. Share the QR code or viewer URL to connect.</p>
+          </div>
+        </section>
+
+        <section id="tab-sdk" class="tab-view">
+          <div class="view-head">
+            <div>
+              <h1>Self-Hosted Game SDK &amp; Launcher</h1>
+              <p class="muted">Connect your own locally hosted game to read P1-P4 phone inputs over localhost WebSocket</p>
+            </div>
+          </div>
+          <div class="card sdk-card">
+            <div class="sdk-row">
+              <span>Local Game SDK WebSocket (127.0.0.1 only)</span>
+              <code id="sdk-ws-url" class="mono">ws://127.0.0.1:5060/ws/game-sdk</code>
+            </div>
+            <div class="sdk-row">
+              <span>Launch Local Game URL</span>
+              <div class="btn-row">
+                <input id="local-game-url" type="text" class="input" value="http://127.0.0.1:3000" placeholder="http://127.0.0.1:3000" />
+                <button id="btn-launch-game" type="button" class="btn btn-primary">Open Game</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

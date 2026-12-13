@@ -300,12 +300,16 @@ async function installBeamDrop(opts, hooks = {}) {
   const {
     sourceDir,
     installDir,
+    installBeamDrop: wantDropOpt = true,
+    installBeamStream: wantStreamOpt = true,
     contextMenu = true,
     shortcuts = true,
     autostart = false,
     firewall = false,
     skipRegistry = false
   } = opts;
+  const wantStream = !!wantStreamOpt;
+  const wantDrop = !!wantDropOpt || !wantStream;
   const { onProgress, createShortcuts } = hooks;
 
   const resolvedSrc = path.resolve(sourceDir);
@@ -346,11 +350,16 @@ async function installBeamDrop(opts, hooks = {}) {
   }
 
   onProgress?.({ pct: 76, status: 'Creating uninstaller...', logLine: `Copied ${fileCount} files (${totalBytes} bytes)` });
+  await fsp.writeFile(
+    path.join(resolvedDest, 'suite.json'),
+    JSON.stringify({ beamdrop: wantDrop, beamstream: wantStream, updatedAt: new Date().toISOString() }, null, 2),
+    'utf8'
+  );
   await writeUninstallScript(resolvedDest);
 
   if (shortcuts && typeof createShortcuts === 'function' && !skipRegistry) {
     onProgress?.({ pct: 82, status: 'Creating Desktop & Start Menu shortcuts...', logLine: 'Shortcuts: Desktop & Start Menu' });
-    await createShortcuts(resolvedDest);
+    await createShortcuts(resolvedDest, { installBeamDrop: wantDrop, installBeamStream: wantStream });
   } else {
     onProgress?.({ pct: 82, status: 'Skipping shortcuts...', logLine: skipRegistry ? 'Sandbox mode: skipped host shortcuts' : 'Skipped Desktop & Start Menu shortcuts' });
   }
@@ -390,7 +399,8 @@ async function installBeamDrop(opts, hooks = {}) {
     totalBytes,
     repaired: existing.found,
     previousVersion: existing.version || null,
-    staleRemoved
+    staleRemoved,
+    apps: { beamdrop: wantDrop, beamstream: wantStream }
   };
 }
 

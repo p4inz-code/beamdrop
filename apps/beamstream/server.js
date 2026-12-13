@@ -1,0 +1,487 @@
+// BeamStream — Copyright (C) 2026 Atharva Patil (p4inz-code) | https://github.com/p4inz-code/beamdrop
+// Licensed under GNU GPL-3.0-or-later. See LICENSE and NOTICE for details.
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { WebSocketServer } = require('ws');
+const QRCode = require('qrcode');
+const { security } = require('../../src/shared');
+const { InputBridge, ALLOWED_LAYOUTS, PLAYER_SLOTS } = require('./input-bridge');
+
+const MAX_SPECTATORS_HARD_CAP = 16;
+
+function isValidIceUrl(urlStr) {
+  const s = String(urlStr || '').trim();
+  if (!s) return false;
+  return /^(stun|stuns|turn|turns):[a-zA-Z0-9.-]+(:\d{1,5})?(\?.*)?$/i.test(s);
+}
+
+function isLoopbackIp(ip) {
+  const clean = String(ip || '').replace(/^::ffff:/, '');
+  return clean === '127.0.0.1' || clean === '::1' || clean === 'localhost';
+}
+
+function sanitizeIceServers(rawList, airgapMode) {
+  if (airgapMode) return [];
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  for (const item of rawList.slice(0, 4)) {
+    if (typeof item === 'string' && isValidIceUrl(item)) {
+      out.push({ urls: item.trim() });
+    } else if (item && typeof item === 'object' && isValidIceUrl(item.urls)) {
+      const entry = { urls: String(item.urls).trim() };
+      if (typeof item.username === 'string' && item.username.length <= 128) {
+        entry.username = item.username;
+      }
+      if (typeof item.credential === 'string' && item.credential.length <= 256) {
+        entry.credential = item.credential;
+      }
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
+function sendJsonRes(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj));
+}
+
+function readJsonBody(req, limitBytes = 64 * 1024) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      total += c.length;
+      if (total > limitBytes) {
+        req.destroy();
+        return reject(new Error('Body too large'));
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!chunks.length) return resolve({});
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch { resolve({}); }
+    });
+    req.on('error', reject);
+  });
+}
+
+class BeamStreamServer {
+  constructor(options = {}) {
+    this.port = Number(options.port) || 5060;
+    this.pin = String(options.pin || String(crypto.randomInt(1000, 9999)));
+    this.requirePin = options.requirePin !== false;
+    this.airgapMode = !!options.airgapMode;
+    this.maxSpectators = Math.min(MAX_SPECTATORS_HARD_CAP, Math.max(1, Number(options.maxSpectators) || 16));
+    this.customIceServers = options.iceServers || [];
+    this.hostSecret = crypto.randomBytes(24).toString('hex');
+    this.rateLimiter = new security.PinRateLimiter({ maxAttempts: 5, windowMs: 60000 });
+    this.inputBridge = new InputBridge({ onExecute: options.onInputExecute });
+    this.inputBridge.setAllowRemoteInput(!!options.allowRemoteInput);
+
+    this.streamState = {
+      active: false,
+      sourceName: '',
+      quality: '1080p60',
+      bitrateMbps: 12,
+      audioEnabled: true,
+      controllerLayout: 'gamepad',
+      gameUrl: ''
+    };
+
+    this.tokens = new Map();
+    this.viewers = new Map();
+    this.hostSockets = new Set();
+    this.gameSdkSockets = new Set();
+
+    this.server = null;
+    this.wssStream = null;
+    this.wssGameSdk = null;
+    this.deadManTimer = null;
+  }
+
+  getIceServers() {
+    return sanitizeIceServers(this.customIceServers, this.airgapMode);
+  }
+
+  _isAuthorizedHost(req) {
+    const ip = req.socket?.remoteAddress || '';
+    if (!isLoopbackIp(ip)) return false;
+    const hdr = req.headers['x-beamstream-host'] || '';
+    return security.timingSafeEqualStr(String(hdr), this.hostSecret);
+  }
+
+  async _handleRequest(req, res) {
+    const parsed = new URL(req.url, 'http://127.0.0.1');
+    const pathname = parsed.pathname;
+    const method = (req.method || 'GET').toUpperCase();
+
+    if (method === 'GET' && (pathname === '/' || pathname === '/stream')) {
+      const htmlPath = path.join(__dirname, 'viewer', 'index.html');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      return fs.createReadStream(htmlPath).pipe(res);
+    }
+
+    if (method === 'GET' && pathname === '/viewer/viewer.js') {
+      const jsPath = path.join(__dirname, 'viewer', 'viewer.js');
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      return fs.createReadStream(jsPath).pipe(res);
+    }
+
+    if (method === 'GET' && pathname === '/api/health') {
+      return sendJsonRes(res, 200, {
+        ok: true,
+        app: 'beamstream',
+        version: '1.0.0',
+        active: this.streamState.active,
+        viewers: this.viewers.size,
+        maxSpectators: this.maxSpectators
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/auth/pin') {
+      const body = await readJsonBody(req).catch(() => null);
+      if (!body) return sendJsonRes(res, 413, { error: 'Payload too large' });
+      const ip = req.socket?.remoteAddress || 'unknown';
+      const check = this.rateLimiter.isLocked(ip);
+      if (check.locked) {
+        return sendJsonRes(res, 429, { error: 'Too many PIN attempts', retryAfterSec: check.retryAfterSec });
+      }
+      if (this.inputBridge.panicLocked) {
+        return sendJsonRes(res, 403, { error: 'Stream locked by host' });
+      }
+      const submitted = String(body.pin || '');
+      if (this.requirePin && !security.timingSafeEqualStr(submitted, this.pin)) {
+        this.rateLimiter.recordFailure(ip);
+        return sendJsonRes(res, 401, { error: 'Invalid PIN' });
+      }
+      this.rateLimiter.recordSuccess(ip);
+      const token = crypto.randomBytes(24).toString('hex');
+      const label = security.sanitizeFilename(String(body.label || 'Browser Viewer')).slice(0, 40) || 'Browser Viewer';
+      this.tokens.set(token, { label, ip, createdAt: Date.now() });
+      return sendJsonRes(res, 200, { ok: true, token, maxSpectators: this.maxSpectators });
+    }
+
+    if (method === 'GET' && pathname === '/api/stream/config') {
+      return sendJsonRes(res, 200, {
+        active: this.streamState.active,
+        sourceName: this.streamState.sourceName,
+        quality: this.streamState.quality,
+        bitrateMbps: this.streamState.bitrateMbps,
+        audioEnabled: this.streamState.audioEnabled,
+        controllerLayout: this.streamState.controllerLayout,
+        maxSpectators: this.maxSpectators,
+        allowRemoteInput: this.inputBridge.allowRemoteInput && !this.inputBridge.panicLocked,
+        airgapMode: this.airgapMode,
+        iceServers: this.getIceServers()
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/viewers') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      return sendJsonRes(res, 200, {
+        viewers: [...this.viewers.values()].map((v) => ({
+          id: v.id,
+          label: v.label,
+          ip: v.ip,
+          slot: v.slot,
+          canControl: v.canControl,
+          rttMs: v.rttMs || 0
+        }))
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/host/state') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const b = await readJsonBody(req).catch(() => ({}));
+      if (typeof b.active === 'boolean') this.streamState.active = b.active;
+      if (typeof b.sourceName === 'string') this.streamState.sourceName = b.sourceName.slice(0, 80);
+      if (typeof b.quality === 'string') this.streamState.quality = b.quality.slice(0, 24);
+      if (Number.isFinite(Number(b.bitrateMbps))) {
+        this.streamState.bitrateMbps = Math.min(25, Math.max(2, Number(b.bitrateMbps)));
+      }
+      if (typeof b.audioEnabled === 'boolean') this.streamState.audioEnabled = b.audioEnabled;
+      if (typeof b.allowRemoteInput === 'boolean') this.inputBridge.setAllowRemoteInput(b.allowRemoteInput);
+      if (typeof b.airgapMode === 'boolean') this.airgapMode = b.airgapMode;
+      if (typeof b.controllerLayout === 'string' && ALLOWED_LAYOUTS.has(b.controllerLayout)) {
+        this.streamState.controllerLayout = b.controllerLayout;
+      }
+      this._broadcastToViewers({ type: 'stream_state', state: this.streamState });
+      return sendJsonRes(res, 200, { ok: true, state: this.streamState });
+    }
+
+    const roleMatch = pathname.match(/^\/api\/viewers\/([^/]+)\/role$/);
+    if (method === 'POST' && roleMatch) {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const v = this.viewers.get(roleMatch[1]);
+      if (!v) return sendJsonRes(res, 404, { error: 'Viewer not found' });
+      const b = await readJsonBody(req).catch(() => ({}));
+      const slot = String(b.slot || 'spectator');
+      const canControl = !!b.canControl && PLAYER_SLOTS.has(slot);
+      v.slot = PLAYER_SLOTS.has(slot) ? slot : 'spectator';
+      v.canControl = canControl;
+      if (!canControl) this.inputBridge.zeroViewerInputs(v.id);
+      this._sendJson(v.ws, {
+        type: 'role_updated',
+        slot: v.slot,
+        canControl: v.canControl,
+        layout: this.streamState.controllerLayout
+      });
+      this._broadcastGameSdk({ type: 'player_updated', viewerId: v.id, label: v.label, slot: v.slot, canControl: v.canControl });
+      return sendJsonRes(res, 200, { ok: true, id: v.id, slot: v.slot, canControl: v.canControl });
+    }
+
+    const kickMatch = pathname.match(/^\/api\/viewers\/([^/]+)\/kick$/);
+    if (method === 'POST' && kickMatch) {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const v = this.viewers.get(kickMatch[1]);
+      if (!v) return sendJsonRes(res, 404, { error: 'Viewer not found' });
+      this.inputBridge.zeroViewerInputs(v.id);
+      this._sendJson(v.ws, { type: 'kicked' });
+      try { v.ws.close(4003, 'Kicked by host'); } catch (_) {}
+      this.viewers.delete(v.id);
+      return sendJsonRes(res, 200, { ok: true });
+    }
+
+    if (method === 'POST' && pathname === '/api/panic-lock') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      this.triggerPanicLock();
+      return sendJsonRes(res, 200, { ok: true, panicLocked: true });
+    }
+
+    return sendJsonRes(res, 404, { error: 'Not found' });
+  }
+
+  triggerPanicLock() {
+    this.inputBridge.setPanicLock(true);
+    this.tokens.clear();
+    for (const v of this.viewers.values()) {
+      this._sendJson(v.ws, { type: 'panic_lock' });
+      try { v.ws.close(4008, 'Panic lock'); } catch (_) {}
+    }
+    this.viewers.clear();
+    this._broadcastGameSdk({ type: 'panic_lock' });
+  }
+
+  _sendJson(ws, obj) {
+    if (ws && ws.readyState === 1) {
+      try { ws.send(JSON.stringify(obj)); } catch (_) {}
+    }
+  }
+
+  _broadcastToViewers(obj) {
+    for (const v of this.viewers.values()) {
+      this._sendJson(v.ws, obj);
+    }
+  }
+
+  _broadcastGameSdk(obj) {
+    for (const ws of this.gameSdkSockets) {
+      this._sendJson(ws, obj);
+    }
+  }
+
+  async start() {
+    this.server = http.createServer((req, res) => {
+      this._handleRequest(req, res).catch(() => {
+        if (!res.headersSent) sendJsonRes(res, 500, { error: 'Internal error' });
+      });
+    });
+    this.wssStream = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
+    this.wssGameSdk = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+
+    this.server.on('upgrade', (req, socket, head) => {
+      const parsed = new URL(req.url, 'http://127.0.0.1');
+      if (parsed.pathname === '/ws/game-sdk') {
+        const ip = req.socket?.remoteAddress || '';
+        if (!isLoopbackIp(ip)) {
+          socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        this.wssGameSdk.handleUpgrade(req, socket, head, (ws) => {
+          this.wssGameSdk.emit('connection', ws, req);
+        });
+        return;
+      }
+
+      if (parsed.pathname === '/ws/stream') {
+        const role = parsed.searchParams.get('role') || 'viewer';
+        const token = parsed.searchParams.get('token') || '';
+        if (role === 'host') {
+          if (!isLoopbackIp(req.socket?.remoteAddress) || !security.timingSafeEqualStr(token, this.hostSecret)) {
+            socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+            socket.destroy();
+            return;
+          }
+          this.wssStream.handleUpgrade(req, socket, head, (ws) => {
+            this.wssStream.emit('connection', ws, req, { role: 'host' });
+          });
+          return;
+        }
+
+        const session = this.tokens.get(token);
+        if (!session || this.inputBridge.panicLocked) {
+          socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        if (this.viewers.size >= this.maxSpectators) {
+          socket.write('HTTP/1.1 429 Too Many Viewers\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        this.wssStream.handleUpgrade(req, socket, head, (ws) => {
+          this.wssStream.emit('connection', ws, req, { role: 'viewer', session });
+        });
+        return;
+      }
+
+      socket.destroy();
+    });
+
+    this.wssGameSdk.on('connection', (ws) => {
+      this.gameSdkSockets.add(ws);
+      this._sendJson(ws, {
+        type: 'sdk_welcome',
+        layout: this.streamState.controllerLayout,
+        players: [...this.viewers.values()].map((v) => ({ id: v.id, label: v.label, slot: v.slot, canControl: v.canControl }))
+      });
+      ws.on('message', (buf) => {
+        try {
+          const msg = JSON.parse(String(buf));
+          if (msg.type === 'set_layout' && ALLOWED_LAYOUTS.has(msg.layout)) {
+            this.streamState.controllerLayout = msg.layout;
+            this._broadcastToViewers({ type: 'layout_updated', layout: msg.layout });
+          }
+        } catch (_) {}
+      });
+      ws.on('close', () => this.gameSdkSockets.delete(ws));
+    });
+
+    this.wssStream.on('connection', (ws, req, ctx) => {
+      if (ctx.role === 'host') {
+        this.hostSockets.add(ws);
+        ws.on('message', (buf) => {
+          try {
+            const msg = JSON.parse(String(buf));
+            if (msg.viewerId && this.viewers.has(msg.viewerId)) {
+              this._sendJson(this.viewers.get(msg.viewerId).ws, msg);
+            }
+          } catch (_) {}
+        });
+        ws.on('close', () => this.hostSockets.delete(ws));
+        return;
+      }
+
+      const viewerId = crypto.randomBytes(8).toString('hex');
+      const viewer = {
+        id: viewerId,
+        label: ctx.session.label,
+        ip: ctx.session.ip,
+        slot: 'spectator',
+        canControl: false,
+        rttMs: 0,
+        lastInputAt: 0,
+        ws
+      };
+      this.viewers.set(viewerId, viewer);
+
+      this._sendJson(ws, {
+        type: 'welcome',
+        viewerId,
+        slot: viewer.slot,
+        canControl: viewer.canControl,
+        layout: this.streamState.controllerLayout,
+        iceServers: this.getIceServers()
+      });
+
+      for (const h of this.hostSockets) {
+        this._sendJson(h, { type: 'viewer_join', viewerId, label: viewer.label, ip: viewer.ip });
+      }
+      this._broadcastGameSdk({ type: 'player_joined', viewerId, label: viewer.label, slot: viewer.slot });
+
+      ws.on('message', (buf) => {
+        try {
+          const msg = JSON.parse(String(buf));
+          if (msg.type === 'input') {
+            viewer.lastInputAt = Date.now();
+            const res = this.inputBridge.processInput(viewer, msg.event);
+            if (res.accepted) {
+              this._broadcastGameSdk({
+                type: 'game_input',
+                viewerId,
+                slot: viewer.slot,
+                event: res.event
+              });
+            }
+            return;
+          }
+          if (msg.type === 'answer' || msg.type === 'ice') {
+            for (const h of this.hostSockets) {
+              this._sendJson(h, { ...msg, viewerId });
+            }
+          }
+        } catch (_) {}
+      });
+
+      ws.on('close', () => {
+        this.inputBridge.zeroViewerInputs(viewerId);
+        this.viewers.delete(viewerId);
+        for (const h of this.hostSockets) {
+          this._sendJson(h, { type: 'viewer_leave', viewerId });
+        }
+        this._broadcastGameSdk({ type: 'player_left', viewerId });
+      });
+    });
+
+    this.deadManTimer = setInterval(() => {
+      const now = Date.now();
+      for (const v of this.viewers.values()) {
+        if (v.canControl && v.lastInputAt > 0 && now - v.lastInputAt > 500) {
+          this.inputBridge.zeroViewerInputs(v.id);
+          v.lastInputAt = 0;
+        }
+      }
+    }, 250);
+
+    await new Promise((resolve) => {
+      this.server.listen(this.port, '0.0.0.0', () => {
+        const addr = this.server.address();
+        this.port = addr && typeof addr === 'object' ? addr.port : this.port;
+        resolve();
+      });
+    });
+    return this.port;
+  }
+
+  async getQrDataUrl(baseUrl) {
+    return QRCode.toDataURL(baseUrl, { margin: 1, width: 220 });
+  }
+
+  async stop() {
+    if (this.deadManTimer) clearInterval(this.deadManTimer);
+    this.inputBridge.zeroAllInputs();
+    for (const v of this.viewers.values()) {
+      try { v.ws.close(); } catch (_) {}
+    }
+    this.viewers.clear();
+    if (this.wssStream) this.wssStream.close();
+    if (this.wssGameSdk) this.wssGameSdk.close();
+    if (this.server) {
+      await new Promise((resolve) => this.server.close(resolve));
+    }
+  }
+}
+
+module.exports = {
+  BeamStreamServer,
+  MAX_SPECTATORS_HARD_CAP,
+  isValidIceUrl,
+  sanitizeIceServers,
+  isLoopbackIp
+};

@@ -1,0 +1,206 @@
+// BeamStream Renderer — Copyright (C) 2026 Atharva Patil (p4inz-code)
+
+const $ = (id) => document.getElementById(id);
+
+let appState = null;
+let selectedSourceId = '';
+let selectedQuality = '1080p60';
+let isStreaming = false;
+let localStream = null;
+let hostWs = null;
+const peerConnections = new Map();
+
+function connectHostWs() {
+  if (!appState) return;
+  const wsUrl = `ws://127.0.0.1:${appState.port}/ws/stream?role=host&token=${encodeURIComponent(appState.hostSecret)}`;
+  hostWs = new WebSocket(wsUrl);
+  hostWs.onmessage = async (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'viewer_join') {
+      await handleViewerJoin(msg.viewerId);
+      refreshViewers();
+    } else if (msg.type === 'viewer_leave') {
+      const pc = peerConnections.get(msg.viewerId);
+      if (pc) { pc.close(); peerConnections.delete(msg.viewerId); }
+      refreshViewers();
+    } else if (msg.type === 'answer') {
+      const pc = peerConnections.get(msg.viewerId);
+      if (pc) await pc.setRemoteDescription(msg.sdp);
+    } else if (msg.type === 'ice') {
+      const pc = peerConnections.get(msg.viewerId);
+      if (pc && msg.candidate) await pc.addIceCandidate(msg.candidate);
+    }
+  };
+}
+
+async function handleViewerJoin(viewerId) {
+  if (!isStreaming || !localStream) return;
+  const pc = new RTCPeerConnection({ iceServers: [] });
+  peerConnections.set(viewerId, pc);
+  localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+  pc.onicecandidate = (e) => {
+    if (e.candidate && hostWs && hostWs.readyState === 1) {
+      hostWs.send(JSON.stringify({ type: 'ice', viewerId, candidate: e.candidate }));
+    }
+  };
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  if (hostWs && hostWs.readyState === 1) {
+    hostWs.send(JSON.stringify({ type: 'offer', viewerId, sdp: offer }));
+  }
+}
+
+async function refreshSources() {
+  const sources = await window.beamstream.getSources();
+  const grid = $('sources-grid');
+  grid.innerHTML = '';
+  const activeFilter = document.querySelector('#source-filter .seg-btn.active')?.dataset.kind || 'all';
+  sources
+    .filter((s) => activeFilter === 'all' || s.kind === activeFilter)
+    .forEach((s) => {
+      const el = document.createElement('div');
+      el.className = `source-item${s.id === selectedSourceId ? ' selected' : ''}`;
+      el.innerHTML = `<img src="${s.thumbnail}" alt="" /><div class="source-name"></div>`;
+      el.querySelector('.source-name').textContent = s.name;
+      el.onclick = () => {
+        selectedSourceId = s.id;
+        document.querySelectorAll('.source-item').forEach((n) => n.classList.remove('selected'));
+        el.classList.add('selected');
+      };
+      grid.appendChild(el);
+    });
+  if (!selectedSourceId && sources[0]) {
+    selectedSourceId = sources[0].id;
+    grid.firstElementChild?.classList.add('selected');
+  }
+}
+
+async function postHost(path, body) {
+  return fetch(`http://127.0.0.1:${appState.port}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-beamstream-host': appState.hostSecret
+    },
+    body: JSON.stringify(body || {})
+  }).then((r) => r.json());
+}
+
+async function refreshViewers() {
+  if (!appState) return;
+  const res = await fetch(`http://127.0.0.1:${appState.port}/api/viewers`, {
+    headers: { 'x-beamstream-host': appState.hostSecret }
+  }).then((r) => r.json());
+  const list = res.viewers || [];
+  $('viewer-count-badge').textContent = `${list.length}/${appState.maxSpectators}`;
+  const container = $('viewers-list');
+  if (!list.length) {
+    container.innerHTML = '<p class="muted">No viewers connected yet.</p>';
+    return;
+  }
+  container.innerHTML = '';
+  list.forEach((v) => {
+    const row = document.createElement('div');
+    row.className = 'viewer-row';
+    row.innerHTML = `
+      <div><strong></strong> <span class="mono"></span></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" data-slot="spectator">Spec</button>
+        <button type="button" class="btn btn-sm" data-slot="P1">P1</button>
+        <button type="button" class="btn btn-sm" data-slot="P2">P2</button>
+        <button type="button" class="btn btn-sm btn-danger" data-kick="1">Kick</button>
+      </div>`;
+    row.querySelector('strong').textContent = v.label;
+    row.querySelector('.mono').textContent = `${v.slot} · ${v.ip}`;
+    row.querySelectorAll('[data-slot]').forEach((btn) => {
+      if (btn.dataset.slot === v.slot) btn.classList.add('btn-primary');
+      btn.onclick = () => postHost(`/api/viewers/${v.id}/role`, {
+        slot: btn.dataset.slot,
+        canControl: btn.dataset.slot !== 'spectator'
+      }).then(refreshViewers);
+    });
+    row.querySelector('[data-kick]').onclick = () => postHost(`/api/viewers/${v.id}/kick`).then(refreshViewers);
+    container.appendChild(row);
+  });
+}
+
+async function toggleStream() {
+  if (isStreaming) {
+    isStreaming = false;
+    if (localStream) {
+      localStream.getTracks().forEach((t) => t.stop());
+      localStream = null;
+    }
+    for (const pc of peerConnections.values()) pc.close();
+    peerConnections.clear();
+    await postHost('/api/host/state', { active: false });
+    $('btn-toggle-stream').textContent = 'Start Stream';
+    $('btn-toggle-stream').className = 'btn btn-primary';
+    return;
+  }
+  if (!selectedSourceId) return;
+  const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
+  const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
+  localStream = await navigator.mediaDevices.getUserMedia({
+    audio: $('chk-audio').checked ? { mandatory: { chromeMediaSource: 'desktop' } } : false,
+    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selectedSourceId, maxWidth: maxW, maxHeight: maxH } }
+  });
+  isStreaming = true;
+  await postHost('/api/host/state', {
+    active: true,
+    quality: selectedQuality,
+    audioEnabled: $('chk-audio').checked,
+    allowRemoteInput: $('chk-remote-input').checked,
+    airgapMode: $('chk-airgap').checked
+  });
+  $('btn-toggle-stream').textContent = 'Stop Stream';
+  $('btn-toggle-stream').className = 'btn btn-danger';
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  appState = await window.beamstream.getState();
+  $('net-label').textContent = `${appState.recommendedAddress}:${appState.port}`;
+  $('qr-img').src = appState.qrDataUrl;
+  $('pin-label').textContent = `PIN: ${appState.pin}`;
+  $('sdk-ws-url').textContent = `ws://127.0.0.1:${appState.port}/ws/game-sdk`;
+
+  connectHostWs();
+  await refreshSources();
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
+      btn.classList.add('active');
+      $(`tab-${btn.dataset.tab}`).classList.add('active');
+    };
+  });
+
+  document.querySelectorAll('#source-filter .seg-btn').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('#source-filter .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      refreshSources();
+    };
+  });
+
+  $('cs-quality').querySelector('.custom-select-trigger').onclick = () => $('cs-quality').classList.toggle('open');
+  $('cs-quality').querySelectorAll('.custom-select-opt').forEach((opt) => {
+    opt.onclick = () => {
+      selectedQuality = opt.dataset.val;
+      $('quality-label').textContent = opt.textContent;
+      $('cs-quality').querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+      opt.classList.add('active');
+      $('cs-quality').classList.remove('open');
+    };
+  });
+
+  $('btn-refresh-sources').onclick = refreshSources;
+  $('btn-toggle-stream').onclick = toggleStream;
+  $('btn-copy-url').onclick = () => navigator.clipboard?.writeText(appState.url);
+  $('btn-panic').onclick = () => postHost('/api/panic-lock').then(() => { if (isStreaming) toggleStream(); refreshViewers(); });
+  $('btn-launch-game').onclick = () => window.beamstream.openLocalGame($('local-game-url').value);
+  $('win-min').onclick = () => window.beamstream.minimize();
+  $('win-max').onclick = () => window.beamstream.maximize();
+  $('win-close').onclick = () => window.beamstream.close();
+});
