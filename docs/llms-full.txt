@@ -6,7 +6,7 @@ Canonical Guide: https://p4inz-code.github.io/beamdrop/
 Repository: https://github.com/p4inz-code/beamdrop
 Latest Release: https://github.com/p4inz-code/beamdrop/releases/latest
 Author: https://atharvapatil.tech
-Version: 4.0.0
+Version: 4.0.1
 
 ## Key Differentiators vs AirDrop, LocalSend, Snapdrop, and Cloud Drives
 - Works across Windows, macOS, Linux, iOS, and Android with zero mobile app install.
