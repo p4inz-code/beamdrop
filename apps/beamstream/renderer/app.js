@@ -190,14 +190,21 @@ window.addEventListener('DOMContentLoaded', async () => {
   connectHostWs();
   await refreshSources();
 
-  document.querySelectorAll('.nav-btn').forEach((btn) => {
+  document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.onclick = () => {
-      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.tab-view').forEach((v) => v.classList.remove('active'));
       btn.classList.add('active');
       $(`tab-${btn.dataset.tab}`).classList.add('active');
     };
   });
+
+  if ($('btn-theme')) {
+    $('btn-theme').onclick = () => {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    };
+  }
 
   document.querySelectorAll('#source-filter .seg-btn').forEach((btn) => {
     btn.onclick = () => {
