@@ -58,7 +58,9 @@ function resolvePortableDataDir() {
 }
 
 const portableDataDir = resolvePortableDataDir();
-if (portableDataDir) {
+if (process.env.BEAMDROP_USER_DATA) {
+  app.setPath('userData', path.resolve(process.env.BEAMDROP_USER_DATA));
+} else if (portableDataDir) {
   try {
     fs.mkdirSync(portableDataDir, { recursive: true });
     app.setPath('userData', portableDataDir);
@@ -68,8 +70,10 @@ if (portableDataDir) {
 }
 
 function isCaptureProtected() {
+  if (panicLocked) return true;
   const s = settingsStore?.get();
-  return Boolean(panicLocked || s?.hideIp || s?.streamerMode);
+  if (s?.allowScreenCapture) return false;
+  return Boolean(s?.captureShield || s?.hideIp || s?.streamerMode);
 }
 
 function syncCaptureProtection() {

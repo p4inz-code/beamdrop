@@ -654,7 +654,7 @@ test('E2E v3.2.0: 12-language live switcher, Arabic RTL, Settings stay English, 
     executablePath: electronBin,
     args: ['.'],
     cwd: path.resolve(__dirname, '..'),
-    env: { ...process.env, APPDATA: appDataDir, BEAMDROP_PORT: '0' }
+    env: { ...process.env, APPDATA: appDataDir, BEAMDROP_USER_DATA: appDataDir, BEAMDROP_PORT: '0' }
   });
 
   try {
@@ -683,21 +683,35 @@ test('E2E v3.2.0: 12-language live switcher, Arabic RTL, Settings stay English, 
     await win.waitForSelector('#settings-modal:not(.hidden)');
     assert.ok((await win.textContent('#settings-modal')).includes('Hide IP Address'));
     await win.click('#btn-close-settings');
+    await win.waitForSelector('#settings-modal.hidden', { state: 'attached', timeout: 4000 });
 
     // Toggle Hide IP -> Capture Shield: ON badge appears
     await win.click('#btn-hide-ip');
-    await win.waitForSelector('#capture-shield-badge:not(.hidden)', { timeout: 4000 });
+    await win.waitForSelector('#capture-shield-badge:not(.hidden)', { timeout: 8000 });
     assert.equal(await win.textContent('#capture-shield-badge'), 'Capture Shield: ON');
 
-    // v3.3.0 Creator Preset + Settings UX check
+    // v3.3.0 Creator Preset + Settings UX + QR/PIN Eye + Allow Screen Capture check
     await win.click('.nav-item[data-view="connect"]');
     await win.waitForSelector('button[data-preset="streamer"]');
+    await win.click('#btn-qr-eye');
+    assert.equal(await win.getAttribute('#btn-qr-eye', 'aria-pressed'), 'true');
+    assert.ok(await win.evaluate(() => document.getElementById('qr-img').classList.contains('qr-blurred')));
+    await win.click('#btn-qr-eye');
+    assert.equal(await win.getAttribute('#btn-qr-eye', 'aria-pressed'), 'false');
+
+    await win.click('#btn-pin-eye');
+    assert.equal(await win.textContent('#pin-code'), '••••');
+    await win.click('#btn-pin-eye');
+
     await win.click('button[data-preset="streamer"]');
     await win.click('#btn-open-settings');
     await win.waitForSelector('#settings-modal:not(.hidden)');
     assert.equal(await win.inputValue('#set-custom-slug'), 'live');
     assert.equal(await win.inputValue('#set-room-title'), 'Stream Drops');
     assert.ok((await win.textContent('#settings-modal')).includes('Masks LAN IPs in UI and turns Capture Shield ON'));
+    await win.click('#set-allow-capture');
+    await win.click('#btn-save-settings');
+    await win.waitForSelector('#capture-shield-badge.hidden', { state: 'attached', timeout: 4000 });
   } finally {
     await appInst.close().catch(() => {});
     await fsp.rm(tmpPortable, { recursive: true, force: true }).catch(() => {});

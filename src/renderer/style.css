@@ -1796,6 +1796,7 @@ body.streamer-mode .session-name:hover {
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 4;
   width: 28px;
   height: 28px;
   border-radius: 6px;
@@ -1807,9 +1808,11 @@ body.streamer-mode .session-name:hover {
   cursor: pointer;
 }
 
-.qr-eye-btn svg {
+.qr-eye-btn svg,
+.win-btn svg {
   width: 15px;
   height: 15px;
+  pointer-events: none;
 }
 
 .clip-burn-opt {

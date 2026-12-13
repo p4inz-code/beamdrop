@@ -248,6 +248,25 @@ function renderPeers(peers = []) {
   }
 }
 
+let pinMasked = false;
+let qrMasked = false;
+
+function applyMaskUi() {
+  const pinEl = $('pin-code');
+  const pinBtn = $('btn-pin-eye');
+  if (pinEl && currentState) {
+    pinEl.textContent = currentState.disablePin ? 'QR Only' : (pinMasked ? '••••' : currentState.pin);
+  }
+  if (pinBtn) pinBtn.setAttribute('aria-pressed', String(pinMasked));
+
+  const qrImg = $('qr-img');
+  const qrLargeImg = $('qr-large-img');
+  const qrBtn = $('btn-qr-eye');
+  if (qrImg) qrImg.classList.toggle('qr-blurred', qrMasked);
+  if (qrLargeImg) qrLargeImg.classList.toggle('qr-blurred', qrMasked);
+  if (qrBtn) qrBtn.setAttribute('aria-pressed', String(qrMasked));
+}
+
 function renderState(state) {
   currentState = state;
   currentQrUrl = state.qrUrl || state.url;
@@ -326,23 +345,6 @@ function renderState(state) {
     $('qr-img').src = state.qrDataUrl;
     $('qr-large-img').src = state.qrDataUrl;
   }
-
-let pinMasked = false;
-let qrMasked = false;
-
-function applyMaskUi() {
-  const pinEl = $('pin-code');
-  const pinBtn = $('btn-pin-eye');
-  if (pinEl && currentState) {
-    pinEl.textContent = currentState.disablePin ? 'QR Only' : (pinMasked ? '••••' : currentState.pin);
-  }
-  if (pinBtn) pinBtn.setAttribute('aria-pressed', String(pinMasked));
-
-  const qrImg = $('qr-img');
-  const qrBtn = $('btn-qr-eye');
-  if (qrImg) qrImg.classList.toggle('qr-blurred', qrMasked);
-  if (qrBtn) qrBtn.setAttribute('aria-pressed', String(qrMasked));
-}
 
   const displayUrl = hideIp
     ? String(state.url || '').replace(/\/\/[^:/]+/, '//•••.•••.•••.•••')
@@ -1309,7 +1311,8 @@ document.querySelectorAll('#layout-default-seg .seg-btn').forEach((btn) => {
 
 $('btn-hide-ip')?.addEventListener('click', async () => {
   const next = !Boolean(currentState?.settings?.hideIp);
-  await window.beamdrop.updateSettings({ hideIp: next });
+  const state = await window.beamdrop.updateSettings({ hideIp: next });
+  if (state) renderState(state);
   showToast(next ? 'IP hidden (Privacy Mode)' : 'IP visible');
 });
 
@@ -1334,6 +1337,8 @@ $('btn-open-settings').addEventListener('click', () => {
     syncDefaultLayoutSeg(s.defaultShareLayout || 'grid');
     $('set-hide-ip').checked = Boolean(s.hideIp);
     if ($('set-streamer-mode')) $('set-streamer-mode').checked = Boolean(s.streamerMode);
+    if ($('set-capture-shield')) $('set-capture-shield').checked = Boolean(s.captureShield);
+    if ($('set-allow-capture')) $('set-allow-capture').checked = Boolean(s.allowScreenCapture);
     if ($('set-low-memory')) $('set-low-memory').checked = Boolean(s.lowMemoryMode);
     if ($('set-locale')) syncCustomSelect?.('dd-locale', 'set-locale', s.locale || 'en');
     $('set-device-name').value = s.deviceName || '';
@@ -1425,6 +1430,8 @@ $('btn-save-settings').addEventListener('click', async () => {
     defaultShareLayout: selectedDefaultLayout,
     hideIp: $('set-hide-ip').checked,
     streamerMode: Boolean($('set-streamer-mode')?.checked),
+    captureShield: Boolean($('set-capture-shield')?.checked),
+    allowScreenCapture: Boolean($('set-allow-capture')?.checked),
     lowMemoryMode: Boolean($('set-low-memory')?.checked),
     locale: $('set-locale')?.value || 'en',
     deviceName: $('set-device-name').value.trim(),
