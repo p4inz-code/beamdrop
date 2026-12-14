@@ -179,15 +179,8 @@ code, kbd {
 .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .btn-ghost, .btn-solid, .btn-lg, .tab-btn, .faq-q, .ctrl-pill, .chapter-pill, .distro-mode-btn {
   position: relative;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms var(--ease), opacity 150ms var(--ease);
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), opacity 140ms var(--ease);
   -webkit-tap-highlight-color: transparent;
-}
-.is-pressed {
-  animation: btnPressPulse 300ms var(--ease);
-}
-@keyframes btnPressPulse {
-  0% { box-shadow: 0 0 0 0 var(--glow); }
-  100% { box-shadow: 0 0 0 8px transparent; }
 }
 .btn-ghost, .btn-solid {
   height: 32px;
@@ -203,11 +196,11 @@ code, kbd {
   text-decoration: none;
 }
 .btn-ghost { border: 1px solid var(--border); background: transparent; color: var(--muted); }
-.btn-ghost:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface); transform: translateY(-1px); }
-.btn-ghost:active { transform: translateY(1px) scale(0.98); }
+.btn-ghost:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface); }
+.btn-ghost:active { opacity: 0.85; }
 .btn-solid { border: 1px solid var(--text); background: var(--text); color: var(--bg); font-weight: 600; }
-.btn-solid:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
-.btn-solid:active { transform: translateY(1px) scale(0.98); box-shadow: none; }
+.btn-solid:hover { opacity: 0.9; }
+.btn-solid:active { opacity: 0.82; }
 .cmdk-trigger kbd { font-size: 10.5px; padding: 1px 5px; border-radius: 4px; }
 
 .wrap { max-width: min(1380px, 94vw); margin: 0 auto; padding: 0 24px 96px; min-width: 0; }
@@ -353,18 +346,16 @@ h1 {
   background: var(--accent);
   color: #ffffff;
   border: 1px solid var(--accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 6px rgba(0, 0, 0, 0.2);
   cursor: pointer;
 }
-.btn-lg:hover { opacity: 0.94; transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 16px rgba(37, 99, 235, 0.28); }
-.btn-lg:active { transform: translateY(1px) scale(0.98); box-shadow: none; }
+.btn-lg:hover { opacity: 0.92; }
+.btn-lg:active { opacity: 0.84; }
 .btn-lg-outline {
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border);
-  box-shadow: none;
 }
-.btn-lg-outline:hover { border-color: var(--border-strong); background: var(--surface-3); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
+.btn-lg-outline:hover { border-color: var(--border-strong); background: var(--surface-3); }
 .spec-line { font-family: var(--mono); font-size: 12px; color: var(--subtle); }
 
 /* Interactive Live Hero Controls */
@@ -613,7 +604,7 @@ h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; }
   cursor: pointer;
 }
 .tab-btn:hover { color: var(--text); }
-.tab-btn:active { transform: scale(0.96); }
+.tab-btn:active { opacity: 0.85; }
 .tab-btn.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
 
 /* Scroll-Scrubbed 3D Storytelling Band */
@@ -782,36 +773,39 @@ h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; }
   -webkit-appearance: none;
   appearance: none;
   flex: 1;
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
   background: var(--border-strong);
   outline: none;
   cursor: pointer;
+  transition: height 120ms var(--ease);
 }
+.video-seek:hover { height: 6px; }
 .video-seek::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid var(--bg);
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   cursor: pointer;
 }
 .video-seek::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
+  border: none;
   border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid var(--bg);
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   cursor: pointer;
 }
 
 input[type="checkbox"] {
   -webkit-appearance: none !important;
   appearance: none !important;
-  width: 34px;
-  height: 18px;
+  width: 36px;
+  height: 20px;
   border-radius: 999px;
   background: var(--border-strong);
   position: relative;
@@ -825,10 +819,11 @@ input[type="checkbox"]::after {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--text);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   transition: transform 140ms var(--ease);
 }
 input[type="checkbox"]:checked {
