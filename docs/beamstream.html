@@ -4,65 +4,99 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BeamStream — Self-Hosted Local Game &amp; Screen Streaming | BeamSuite</title>
+  <meta name="description" content="Stream any PC game, window, or self-hosted local game to phones, tablets, or PCs over Wi-Fi, USB tether, Tailscale, ZeroTier, or WireGuard with P1-P4 phone controllers." />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="canonical" href="https://p4inz-code.github.io/beamdrop/beamstream.html" />
+  <script>try{var t=localStorage.getItem('bd-guide-theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="site.css" />
-  <link rel="icon" href="icon.png" />
 </head>
 <body>
-  <header class="site-nav">
-    <div class="nav-inner">
-      <a href="index.html" class="brand"><img src="icon.png" alt="BeamDrop" width="24" height="24" /><span>BeamSuite</span><span class="ver-badge">v4.0.1</span></a>
-      <nav class="nav-links">
-        <a href="index.html">BeamDrop</a>
+  <div class="topbar-wrap">
+    <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="BeamDrop logo" class="brand-logo" />
+        <span>BeamDrop</span>
+        <span class="ver-tag">v4.0.1</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Overview</a>
         <a href="beamstream.html" class="active">BeamStream</a>
         <a href="web.html">Web Lite</a>
         <a href="guide.html">Guide &amp; Settings</a>
+        <a href="creators.html">Creators &amp; OBS</a>
+        <a href="security.html">Security</a>
         <a href="downloads.html">Downloads</a>
+        <a href="donate.html">Donate</a>
       </nav>
-    </div>
-  </header>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="btn-theme">Light</button>
+        <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn-solid" href="downloads.html">Download</a>
+      </div>
+    </header>
+  </div>
 
-  <main class="container" style="padding:48px 20px;max-width:960px;margin:0 auto;">
-    <span class="ver-badge">Lean Companion App · One Suite Installer</span>
-    <h1 style="margin-top:12px;">BeamStream: Self-Hosted Local Game &amp; Screen Streaming</h1>
-    <p style="margin-top:12px;color:var(--muted);line-height:1.65;">
+  <main class="container" style="padding:48px 20px 80px;max-width:1040px;margin:0 auto;">
+    <span class="ver-tag">Lean Companion App · One Suite Installer</span>
+    <h1 style="margin-top:14px;">BeamStream: Self-Hosted Local Game &amp; Screen Streaming</h1>
+    <p class="section-sub" style="margin-top:12px;max-width:740px;">
       <strong>Main Purpose:</strong> Stream your own locally hosted game, PC game window, or full desktop directly to any phone, tablet, or second PC browser over Wi-Fi, USB tethering, or VPN/mesh (Tailscale, ZeroTier, WireGuard) without cloud relays, accounts, or heavy OBS setups.
     </p>
 
-    <h2 style="margin-top:34px;font-size:20px;">What BeamStream Can Do</h2>
-    <div class="feature-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px;">
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+    <div class="matrix-2" style="margin-top:28px;">
+      <div class="cell">
         <h3>1-to-16 WebRTC Streaming</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Capture any screen or game window with system audio and automatic per-viewer bitrate scaling.</p>
+        <p>Capture any display or specific game window with system audio and automatic per-viewer bitrate scaling.</p>
       </div>
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+      <div class="cell">
         <h3>P1-P4 Phone Controllers</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Assign Player 1-4 slots or Spectator mode so phones act as wireless gamepads or touchpads.</p>
+        <p>Assign Player 1-4 slots or Spectator mode so phones act as wireless gamepads or touchpads.</p>
       </div>
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+      <div class="cell">
         <h3>Localhost Game SDK</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Connect your own self-hosted game to <code>ws://127.0.0.1:5060/ws/game-sdk</code> to read P1-P4 inputs directly.</p>
+        <p>Connect your own self-hosted game to <code>ws://127.0.0.1:5060/ws/game-sdk</code> to read P1-P4 inputs directly.</p>
       </div>
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+      <div class="cell">
         <h3>Dead-Man Safety &amp; Panic Lock</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Remote input is off by default, auto-zeroes on disconnect, and locks instantly via Panic Lock.</p>
+        <p>Remote input is off by default, auto-zeroes on disconnect, and locks instantly via Panic Lock.</p>
       </div>
     </div>
 
-    <h2 style="margin-top:36px;font-size:20px;">Why People Will Use It</h2>
-    <div class="feature-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px;">
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+    <h2 style="margin-top:44px;">Why People Use BeamStream</h2>
+    <div class="matrix-2" style="margin-top:16px;">
+      <div class="cell">
         <h3>Self-Hosted Indie &amp; Party Games</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Host a local game on one PC and let friends join with their phones as P1-P4 controllers in seconds.</p>
+        <p>Host a local game on one PC and let friends join with their phones as P1-P4 controllers in seconds.</p>
       </div>
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+      <div class="cell">
         <h3>Play PC Games on Phone or Tablet</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Stream over home Wi-Fi, USB tether, or Tailscale with zero cloud compression or account logins.</p>
+        <p>Stream over home Wi-Fi, USB tether, or Tailscale with zero cloud compression or account logins.</p>
       </div>
-      <div class="card" style="padding:18px;border:1px solid var(--border);border-radius:12px;">
+      <div class="cell">
         <h3>Playtesting &amp; Studio Reviews</h3>
-        <p style="color:var(--muted);font-size:14px;margin-top:6px;">Share a live build with up to 16 spectators in Room Mode while keeping file transfers separate in BeamDrop.</p>
+        <p>Share a live build with up to 16 spectators in Room Mode while keeping file transfers separate in BeamDrop.</p>
+      </div>
+      <div class="cell">
+        <h3>One Suite Installer</h3>
+        <p>Choose Both (BeamDrop + BeamStream), BeamDrop only, or BeamStream only during setup.</p>
       </div>
     </div>
   </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>BeamDrop &amp; BeamStream · GNU GPL-3.0 · By <a href="https://github.com/p4inz-code" target="_blank" rel="noopener">p4inz-code</a></span>
+      <div class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="guide.html">Guide</a>
+        <a href="security.html">Security</a>
+        <a href="downloads.html">Downloads</a>
+      </div>
+    </div>
+  </footer>
+  <script src="site.js"></script>
 </body>
 </html>
