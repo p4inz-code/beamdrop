@@ -1832,7 +1832,35 @@ body.streamer-mode .session-name:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
 }
+.accent-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.accent-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+.accent-swatch:hover {
+  transform: scale(1.1);
+}
+.accent-swatch.active {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+[data-density="compact"] .main-canvas { padding: 14px 18px; }
+[data-density="compact"] .item-row { padding: 7px 10px; }
+[data-density="compact"] .setting-row { min-height: 30px; }
 
 .clip-burn-opt {
   display: inline-flex;

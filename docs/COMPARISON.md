@@ -8,7 +8,7 @@ This document benchmarks **BeamDrop v3.0.0** against the major local and peer-to
 
 | Tool | Phone App Required? | Max File Size | In-Browser Video + Subtitles + Transcode | Offline / Airgap? | License / Pricing |
 |---|---|---|---|---|---|
-| **BeamDrop v3.0.0** | **No** (QR -> Safari/Chrome) | **256 GB** (`~50 MB` RAM streaming) | **Yes** (HTTP 206 + `.srt`/`.vtt` + `NVENC`/`QSV`/`AMF`) | **Yes** (`airgapMode`, 0 cloud) | Free, Open Source (`GPL-3.0`) |
+| **BeamDrop v4.0.1** | **No** (QR -> Safari/Chrome) | **1 TB** (`~50 MB` RAM streaming) | **Yes** (HTTP 206 + `.srt`/`.vtt` + `NVENC`/`QSV`/`AMF`) | **Yes** (`airgapMode`, 0 cloud) | Free, Open Source (`GPL-3.0`) |
 | **LocalSend** | Yes (iOS/Android app, plus "Receive via Link") | No built-in cap | Download-first (no live FFmpeg transcode/`.srt`) | **Yes** (100% LAN) | Free, Open Source (`Apache-2.0`) |
 | **PairDrop** | No (Web/PWA; optional Android app) | No hard cap, but WebRTC RAM/browser limits on large mobile files | Browser download (WebRTC buffer) | Signaling server needed unless self-hosted | Free, Open Source (`GPL-3.0`) |
 | **KDE Connect** | Yes (iOS/Android app) | No built-in cap | No (PC remote + file push) | **Yes** (same LAN) | Free, Open Source (`GPL`) |
@@ -50,7 +50,7 @@ This document benchmarks **BeamDrop v3.0.0** against the major local and peer-to
 
 ### Key Differentiators
 1. **Windows <-> iPhone Deadlock Breaker**: Zero phone app install—scan one QR code and stream or download immediately in Safari or Chrome.
-2. **Creator Media Engine**: Constant `~50 MB` RAM streaming up to **256 GB** with `HTTP 206` byte-range seeking, `.srt`/`.vtt` subtitles, and hardware-accelerated **NVENC / QuickSync / AMF** live transcoding (`Original` | `1080p` | `720p`).
+2. **Creator Media Engine**: Constant `~50 MB` RAM streaming up to **1 TB** with `HTTP 206` byte-range seeking, `.srt`/`.vtt` subtitles, and hardware-accelerated **NVENC / QuickSync / AMF** live transcoding (`Original` | `1080p` | `720p`).
 3. **Room & Workshop Host Controls**: Up to **128 devices**, **Read-Only Room Mode** (blocks guest uploads), **QR-Only Mode** (`disablePin`), **Wi-Fi Join QR**, **Share Expiry**, and **1-Click Ephemeral Session**.
 4. **Desktop Power Workflows**: **Two-Way Watch Folder Sync**, **`Ctrl+V` Screenshot Paste**, **Terminal CLI ASCII QR**, **PC-to-PC LAN Radar**, and **Windows Explorer "Send with BeamDrop"**.
 

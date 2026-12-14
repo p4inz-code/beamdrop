@@ -8,6 +8,7 @@ Author: Atharva Patil (p4inz-code)
 Source: https://github.com/p4inz-code/beamdrop
 Releases: https://github.com/p4inz-code/beamdrop/releases/latest
 Guide: https://p4inz-code.github.io/beamdrop/
+BeamStream: https://p4inz-code.github.io/beamdrop/beamstream.html
 
 ## Core Capabilities
 - Single files up to 1 TB streamed directly from disk with minimal RAM usage (ZIP64 STORE for folders)
@@ -29,6 +30,7 @@ Guide: https://p4inz-code.github.io/beamdrop/
 
 ## Documentation Files
 - Visual Guide: https://p4inz-code.github.io/beamdrop/
+BeamStream: https://p4inz-code.github.io/beamdrop/beamstream.html
 - Full GEO Reference: https://p4inz-code.github.io/beamdrop/llms-full.txt
 - Feature Comparison: https://github.com/p4inz-code/beamdrop/blob/main/docs/COMPARISON.md
 - Known Issues: https://github.com/p4inz-code/beamdrop/blob/main/docs/KNOWN_ISSUES.md

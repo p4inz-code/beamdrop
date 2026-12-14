@@ -9,6 +9,8 @@ const DEFAULT_SETTINGS = {
   port: 5050,
   saveDir: path.join(os.homedir(), 'Downloads', 'BeamDrop'),
   theme: 'dark',
+  accentColor: 'blue',
+  uiDensity: 'comfortable',
   requireApproval: true,
   useHttps: false,
   enableMdns: true,
@@ -103,6 +105,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
   const expiryNum = Number(r.shareExpiryMinutes);
   const shareExpiryMinutes = [0, 15, 60].includes(expiryNum) ? expiryNum : 0;
   const locale = ['en', 'es', 'hi', 'ar', 'fr', 'de', 'pt', 'ja', 'ko', 'zh', 'ru', 'id'].includes(r.locale) ? r.locale : 'en';
+  const accentColor = ['blue', 'emerald', 'violet', 'amber', 'rose'].includes(r.accentColor) ? r.accentColor : 'blue';
+  const uiDensity = r.uiDensity === 'compact' ? 'compact' : 'comfortable';
   const duplicatePolicy = ['rename', 'overwrite', 'skip'].includes(r.duplicatePolicy) ? r.duplicatePolicy : 'rename';
   const speedNum = Number(r.transferSpeedLimit);
   const transferSpeedLimit = [0, 10, 25].includes(speedNum) ? speedNum : 0;
@@ -124,6 +128,8 @@ function sanitizeSettings(raw = {}, fallbackSaveDir = DEFAULT_SETTINGS.saveDir) 
     port,
     saveDir,
     theme: r.theme === 'light' ? 'light' : 'dark',
+    accentColor,
+    uiDensity,
     requireApproval: typeof r.requireApproval === 'boolean' ? r.requireApproval : true,
     useHttps: Boolean(r.useHttps),
     enableMdns: typeof r.enableMdns === 'boolean' ? r.enableMdns : true,

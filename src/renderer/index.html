@@ -450,6 +450,23 @@
             <button type="button" class="seg-btn" data-layout-val="list">List</button>
           </div>
         </div>
+        <div class="setting-row">
+          <span>Accent Color</span>
+          <div class="accent-swatches" id="accent-swatches" role="radiogroup" aria-label="Accent color">
+            <button type="button" class="accent-swatch active" data-accent="blue" title="Blue" style="background:#3b82f6"></button>
+            <button type="button" class="accent-swatch" data-accent="emerald" title="Emerald" style="background:#10b981"></button>
+            <button type="button" class="accent-swatch" data-accent="violet" title="Violet" style="background:#8b5cf6"></button>
+            <button type="button" class="accent-swatch" data-accent="amber" title="Amber" style="background:#f59e0b"></button>
+            <button type="button" class="accent-swatch" data-accent="rose" title="Rose" style="background:#f43f5e"></button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span>Interface Density</span>
+          <div class="segmented" id="density-seg">
+            <button type="button" class="seg-btn active" data-density-val="comfortable">Comfortable</button>
+            <button type="button" class="seg-btn" data-density-val="compact">Compact</button>
+          </div>
+        </div>
         <label class="setting-row">
           <span>Hide IP Address</span>
           <input id="set-hide-ip" type="checkbox" class="switch" />
@@ -579,6 +596,10 @@
 
         <div class="settings-section" data-scat="transfers">
         <div class="settings-group-label">Transfers &amp; Watch Folder</div>
+        <div class="setting-row">
+          <span>Max File Size Limit</span>
+          <span class="mono" style="font-size:12px;color:var(--muted);">Up to 1 TB (1024 GB) · 16 MB chunks</span>
+        </div>
         <label class="setting-row">
           <span>Play MKV Videos in Browser</span>
           <input id="set-remux" type="checkbox" class="switch" />

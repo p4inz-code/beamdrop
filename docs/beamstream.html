@@ -65,6 +65,50 @@
       </div>
     </div>
 
+    <h2 style="margin-top:44px;">Live Interface Preview</h2>
+    <div class="matrix-2" style="margin-top:16px;">
+      <div class="cell">
+        <img src="screenshots/beamstream-host.png" alt="BeamStream Desktop Host UI" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;" />
+        <h3>Desktop Host</h3>
+        <p>Pick any display or game window, switch Wi-Fi/USB/Tailscale/ZeroTier adapters, and manage up to 16 viewers.</p>
+      </div>
+      <div class="cell">
+        <img src="screenshots/beamstream-player.png" alt="BeamStream Browser &amp; Phone Player" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;" />
+        <h3>Browser &amp; Phone Player</h3>
+        <p>Enter the host PIN in any browser to watch live or join as a P1-P4 wireless controller.</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:44px;">When to Use BeamDrop vs BeamStream</h2>
+    <div style="overflow-x:auto;margin-top:16px;border:1px solid var(--border);border-radius:10px;">
+      <table style="width:100%;border-collapse:collapse;font-size:14px;text-align:left;">
+        <thead>
+          <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
+            <th style="padding:12px 14px;">Need</th>
+            <th style="padding:12px 14px;">Use BeamDrop</th>
+            <th style="padding:12px 14px;">Use BeamStream</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:11px 14px;">Move files, folders, 4K videos (up to 1 TB)</td>
+            <td style="padding:11px 14px;"><strong>Yes</strong> (16 MB chunks, ZIP64, HTTP 206)</td>
+            <td style="padding:11px 14px;">No (stays focused on streaming)</td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border);">
+            <td style="padding:11px 14px;">Stream live game or screen to phone/PC</td>
+            <td style="padding:11px 14px;">No (video files only)</td>
+            <td style="padding:11px 14px;"><strong>Yes</strong> (WebRTC 1-to-16 + system audio)</td>
+          </tr>
+          <tr>
+            <td style="padding:11px 14px;">Self-hosted local game + P1-P4 phone controllers</td>
+            <td style="padding:11px 14px;">No</td>
+            <td style="padding:11px 14px;"><strong>Yes</strong> (<code>/ws/game-sdk</code> + touch gamepad)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <h2 style="margin-top:44px;">Why People Use BeamStream</h2>
     <div class="matrix-2" style="margin-top:16px;">
       <div class="cell">

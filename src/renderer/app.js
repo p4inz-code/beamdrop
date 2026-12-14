@@ -274,6 +274,9 @@ function renderState(state) {
   if (state.settings && state.settings.theme) {
     applyTheme(state.settings.theme);
   }
+  if (state.settings) {
+    applyPersonalization(state.settings.accentColor || 'blue', state.settings.uiDensity || 'comfortable');
+  }
   applyLocale(state.settings?.locale || 'en');
   document.body.classList.toggle('streamer-mode', Boolean(state.settings?.streamerMode));
   const effectiveLayout = state.settings?.defaultShareLayout || shareLayout;
@@ -1387,6 +1390,36 @@ if ($('settings-search')) {
   });
 }
 
+const ACCENT_HEX = {
+  blue: '#3b82f6',
+  emerald: '#10b981',
+  violet: '#8b5cf6',
+  amber: '#f59e0b',
+  rose: '#f43f5e'
+};
+let selectedAccent = 'blue';
+let selectedDensity = 'comfortable';
+
+function applyPersonalization(accent, density) {
+  selectedAccent = ACCENT_HEX[accent] ? accent : 'blue';
+  selectedDensity = density === 'compact' ? 'compact' : 'comfortable';
+  document.documentElement.style.setProperty('--accent', ACCENT_HEX[selectedAccent]);
+  document.documentElement.setAttribute('data-density', selectedDensity);
+  document.querySelectorAll('#accent-swatches .accent-swatch').forEach((b) => {
+    b.classList.toggle('active', b.dataset.accent === selectedAccent);
+  });
+  document.querySelectorAll('#density-seg .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.densityVal === selectedDensity);
+  });
+}
+
+document.querySelectorAll('#accent-swatches .accent-swatch').forEach((btn) => {
+  btn.addEventListener('click', () => applyPersonalization(btn.dataset.accent, selectedDensity));
+});
+document.querySelectorAll('#density-seg .seg-btn').forEach((btn) => {
+  btn.addEventListener('click', () => applyPersonalization(selectedAccent, btn.dataset.densityVal));
+});
+
 $('btn-open-settings').addEventListener('click', () => {
   if ($('settings-search')) {
     $('settings-search').value = '';
@@ -1433,6 +1466,7 @@ $('btn-open-settings').addEventListener('click', () => {
     if ($('set-auto-mask')) $('set-auto-mask').checked = Boolean(s.autoMaskOnBlur);
     $('set-minimize-tray').checked = s.minimizeToTray !== false;
     $('set-notify-complete').checked = s.notifyOnComplete !== false;
+    applyPersonalization(s.accentColor || 'blue', s.uiDensity || 'comfortable');
     $('row-context-menu').classList.toggle('hidden', currentState.platform !== 'win32');
     $('watch-dir-label').textContent = s.watchDir || 'Off';
   }
@@ -1488,6 +1522,8 @@ $('btn-save-settings').addEventListener('click', async () => {
   const port = Number($('set-port').value);
   await window.beamdrop.updateSettings({
     theme: selectedTheme,
+    accentColor: selectedAccent,
+    uiDensity: selectedDensity,
     defaultShareLayout: selectedDefaultLayout,
     hideIp: $('set-hide-ip').checked,
     streamerMode: Boolean($('set-streamer-mode')?.checked),
