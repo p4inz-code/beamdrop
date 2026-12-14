@@ -79,6 +79,18 @@ test('BeamStream Server: PIN auth, Airgap iceServers guard, Game SDK localhost f
     assert.equal(goodPin.status, 200);
     assert.ok(goodPin.body.token);
 
+    // Reject cross-origin WebSocket hijacking
+    await new Promise((resolve) => {
+      const evilWs = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${goodPin.body.token}`, {
+        headers: { Origin: 'https://evil.example.com' }
+      });
+      evilWs.on('unexpected-response', (_req, res) => {
+        assert.equal(res.statusCode, 403);
+        resolve();
+      });
+      evilWs.on('error', () => {});
+    });
+
     // Connect localhost Game SDK
     const sdkWs = new WebSocket(`ws://127.0.0.1:${port}/ws/game-sdk`);
     const sdkEvents = [];

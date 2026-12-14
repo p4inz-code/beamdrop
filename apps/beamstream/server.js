@@ -44,8 +44,30 @@ function sanitizeIceServers(rawList, airgapMode) {
   return out;
 }
 
+const TOKEN_TTL_MS = 10 * 60 * 1000;
+const MAX_ACTIVE_TOKENS = 500;
+
+function isAllowedWsOrigin(req) {
+  const origin = req.headers?.origin;
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    const host = String(req.headers?.host || '').split(':')[0];
+    if (host && u.hostname === host) return true;
+    return isLoopbackIp(u.hostname) && isLoopbackIp(host || '127.0.0.1');
+  } catch {
+    return false;
+  }
+}
+
 function sendJsonRes(res, status, obj) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cache-Control': 'no-store'
+  });
   res.end(JSON.stringify(obj));
 }
 
@@ -159,9 +181,17 @@ class BeamStreamServer {
         return sendJsonRes(res, 401, { error: 'Invalid PIN' });
       }
       this.rateLimiter.recordSuccess(ip);
+      const now = Date.now();
+      for (const [k, v] of this.tokens) {
+        if (now - v.createdAt > TOKEN_TTL_MS) this.tokens.delete(k);
+      }
+      if (this.tokens.size >= MAX_ACTIVE_TOKENS) {
+        const oldest = this.tokens.keys().next().value;
+        if (oldest) this.tokens.delete(oldest);
+      }
       const token = crypto.randomBytes(24).toString('hex');
       const label = security.sanitizeFilename(String(body.label || 'Browser Viewer')).slice(0, 40) || 'Browser Viewer';
-      this.tokens.set(token, { label, ip, createdAt: Date.now() });
+      this.tokens.set(token, { label, ip, createdAt: now });
       return sendJsonRes(res, 200, { ok: true, token, maxSpectators: this.maxSpectators });
     }
 
@@ -294,6 +324,11 @@ class BeamStreamServer {
     this.wssGameSdk = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
     this.server.on('upgrade', (req, socket, head) => {
+      if (!isAllowedWsOrigin(req)) {
+        socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+        socket.destroy();
+        return;
+      }
       const parsed = new URL(req.url, 'http://127.0.0.1');
       if (parsed.pathname === '/ws/game-sdk') {
         const ip = req.socket?.remoteAddress || '';
@@ -324,7 +359,8 @@ class BeamStreamServer {
         }
 
         const session = this.tokens.get(token);
-        if (!session || this.inputBridge.panicLocked) {
+        if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked) {
+          if (session && (Date.now() - session.createdAt > TOKEN_TTL_MS)) this.tokens.delete(token);
           socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
           socket.destroy();
           return;
