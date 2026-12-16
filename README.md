@@ -51,7 +51,7 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 | Your system | Download | Notes |
 |---|---|---|
-| **Windows 10 / 11 (Recommended)** | `BeamDrop.Setup.4.0.0.exe` | Custom dark 4-step setup wizard with install folder picker, auto-repair & update receipt, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
+| **Windows 10 / 11 (Recommended)** | `BeamDrop.Setup.4.0.2.exe` | Custom dark 4-step setup wizard with install folder picker, auto-repair & update receipt, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
 | **Windows (Unpacked Zip)** | `BeamDrop-<version>-win.zip` | Unzip anywhere and run `BeamDrop.exe`. Never unpacks itself into `%TEMP%`, so strict antivirus tools and locked-down PCs leave it alone. |
 | **Windows (Portable)** | `BeamDrop.<version>.exe` | Single executable, no install needed. |
 | **macOS** | `BeamDrop-<version>.dmg` | Open and drag to Applications (unsigned CI build; right-click → Open the first time). |
@@ -75,10 +75,11 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 
 - **Large files without choking RAM**: Zero-copy 8 MB / 16 MB chunks, `1 MB` disk streams, ZIP64 folder streaming, and up to **32** concurrent upload streams handle files up to **1 TB** while keeping memory around 40 to 60 MB.
 - **Play, transcode, and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, live `Original` / `1080p` / `720p` hardware-accelerated FFmpeg transcoding via `NVENC`/`QuickSync`/`AMF`, or `Open in VLC`), pinch/tap-zoom photos, play continuous audio playlists (`Prev`/`Next`), and read text/code/logs (up to **2 MB** preview cap).
-- **One-to-many, Read-Only Room, QR-Only & 1-tap ZIP**: Flip on **Room Mode** under **Connect** for up to **128** devices, lock rooms with **Read-Only Room** (block guest uploads), switch to **QR-Only Mode** (disable 4-digit PIN), share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Download All (.ZIP)** on mobile.
+- **One-to-many, Read-Only Room, QR-Only & 1-tap ZIP**: Flip on **Room Mode** under **Connect** for up to **64** devices, lock rooms with **Read-Only Room** (block guest uploads), switch to **QR-Only Mode** (disable 4-digit PIN), share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Download All (.ZIP)** on mobile.
 - **PC-to-PC Radar, Watch Sync, `Ctrl+V` & CLI QR**: Auto-discover nearby BeamDrop PCs over mDNS, sync uploads into your **Two-Way Watch Folder**, press `Ctrl+V` to beam clipboard screenshots as PNG, or run `node src/cli.js send <path>` for a terminal ASCII QR code.
 - **Mobile quick camera & folder upload**: Snap a photo or video, upload an entire folder (`webkitdirectory`), and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
-- **Privacy, Accessibility & i18n**: Toggle **Hide IP**, **Streamer Safe Mode**, **Offline Airgap Mode**, **Low-Memory Mode**, arrow-key card navigation, and `English`, `Español`, `हिन्दी`, or `العربية (RTL)`.
+- **Privacy, Personalization & 12 Languages**: Toggle **Hide IP**, **Capture Shield** (with **Allow OBS / Screenshots** option), **Offline Airgap Mode**, **Low-Memory Mode**, **5 Accent Colors**, **Comfortable / Compact Density**, searchable **Settings Categories**, and **12 UI languages** (`EN`, `ES`, `HI`, `AR` RTL, `FR`, `DE`, `PT`, `JA`, `KO`, `ZH`, `RU`, `ID`).
+- **Companion App (BeamStream)**: Included in the same repository (`apps/beamstream/`) for self-hosted local game and screen streaming (1-to-16 WebRTC + P1-P4 phone controllers + `/ws/game-sdk`). See [docs/beamstream.html](docs/beamstream.html).
 - **Strict Wi-Fi, USB tethering & Linux firewall hints**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces Windows **Fix Firewall** / **Hotspot** or Linux `ufw`/`firewalld` commands.
 - **Two-way text & links**: Press `Enter` on your PC or phone to send links, snippets, or notes back and forth immediately.
 
