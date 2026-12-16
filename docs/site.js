@@ -140,7 +140,7 @@
     { label: 'BeamDrop Web Lite (Browser P2P)', cat: 'Page', href: 'web.html' },
     { label: 'Role Playbook (PC-to-PC, Streamers, Studios)', cat: 'Roles', href: 'index.html#roles' },
     { label: 'Direct Releases (Setup vs Portable)', cat: 'Download', href: 'downloads.html#download' },
-    { label: 'All Releases Archive (v4.0.1 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
+    { label: 'All Releases Archive (v4.0.2 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
     { label: 'Transfer Time-Saved Calculator & Phone Sandbox', cat: 'Interactive', href: 'index.html#simulator' },
     { label: 'Exploded 3D Architecture Stack', cat: 'Architecture', href: 'index.html#architecture' },
     { label: 'Guide: 4-Step Workflow & Settings Reference', cat: 'Docs', href: 'guide.html#walkthrough' },

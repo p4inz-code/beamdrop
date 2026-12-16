@@ -2,6 +2,19 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.0.2] - 2026-12-17
+
+### Fixed
+- **Accent Color Swatches under Strict CSP (`src/renderer/index.html`, `src/renderer/style.css`, `src/renderer/app.js`)**: Moved swatch colors and accent theme variables from inline `style` attributes to CSS `[data-accent]` rules so all five color swatches render in both dark and light themes.
+- **Transfer ETA and Byte Progress Guard (`src/renderer/app.js`)**: Added safe fallback math for `receivedBytes` and `etaSec` so active transfers never display `ETA undefineds` or `0 B` when partial updates arrive.
+- **Categorized & Searchable Settings (`src/renderer/`)**: Added live search and six category tabs (`All`, `Appearance`, `Privacy & OBS`, `Creators`, `Transfers`, `System`), plus Accent Color and Interface Density settings.
+- **BeamStream Security & Companion Updates (`apps/beamstream/`)**: Added WebSocket origin checks, 10-minute pairing token expiry, and strict HTTP headers.
+
+## [4.0.1] - 2026-12-13
+
+### Fixed
+- Updated Settings modal layout, OBS/screenshot capture controls, QR/PIN eye toggle, and website UI consistency.
+
 ## [4.0.0] - 2026-12-10 - Security Hard-Gate, Collect Mode, Logging Overhaul & Docker NAS
 
 ### Security & Diagnostics

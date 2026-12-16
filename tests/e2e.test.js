@@ -717,3 +717,80 @@ test('E2E v3.2.0: 12-language live switcher, Arabic RTL, Settings stay English, 
     await fsp.rm(tmpPortable, { recursive: true, force: true }).catch(() => {});
   }
 });
+
+test('v4.0.2 Gate: Accent swatches render under CSP and active transfer ETA/bytes never show undefined', async (t) => {
+  const executablePath = findBrowserExecutable();
+  if (!executablePath) {
+    t.skip('No Chromium/Edge/Chrome executable found');
+    return;
+  }
+  const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1240, height: 820 } });
+    await page.addInitScript(() => {
+      let onTr = null;
+      window.__emitTransfer = (tr) => onTr && onTr(tr);
+      window.beamdrop = {
+        getState: async () => ({
+          url: 'http://192.168.1.10:5050',
+          mdnsUrl: 'http://beamdrop.local:5050',
+          qrUrl: 'http://192.168.1.10:5050',
+          qrDataUrl: '',
+          pin: '1234',
+          port: 5050,
+          localBaseUrl: 'http://127.0.0.1:5050',
+          localPreviewToken: '',
+          useHttps: false,
+          lanReachable: true,
+          settings: { port: 5050, theme: 'dark', accentColor: 'blue', uiDensity: 'comfortable' },
+          interfaces: [{ name: 'Wi-Fi', address: '192.168.1.10', isUsbTether: false }],
+          selectedAddress: '192.168.1.10',
+          files: [],
+          sessions: [],
+          trustedDevices: [],
+          clipboard: []
+        }),
+        getWellbeing: async () => ({ ok: true }),
+        checkUpdates: async () => ({ state: 'up-to-date' }),
+        updateSettings: async (x) => x,
+        onStateChanged: () => {},
+        onFilesChanged: () => {},
+        onSessionsChanged: () => {},
+        onClipboardChanged: () => {},
+        onTransferUpdate: (cb) => { onTr = cb; },
+        onAuthChallenge: () => {},
+        onUpdaterStatus: () => {},
+        onUpdaterProgress: () => {}
+      };
+    });
+    const deskPath = 'file:///' + path.resolve(__dirname, '../src/renderer/index.html').replace(/\\/g, '/');
+    await page.goto(deskPath, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(250);
+
+    // 1. Verify accent swatches have non-transparent backgrounds under strict CSP
+    await page.click('#btn-open-settings');
+    await page.waitForSelector('#settings-modal:not(.hidden)');
+    const swatchBgs = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll('#accent-swatches .accent-swatch')).map((el) => {
+        return getComputedStyle(el).backgroundColor;
+      });
+    });
+    assert.equal(swatchBgs.length, 5);
+    for (const bg of swatchBgs) {
+      assert.notEqual(bg, 'rgba(0, 0, 0, 0)', `Accent swatch has transparent background under CSP: ${bg}`);
+    }
+    await page.click('#btn-close-settings');
+
+    // 2. Verify active transfer with missing etaSec / receivedBytes never renders "undefined" or "0 B" when percent > 0
+    await page.evaluate(() => {
+      window.__emitTransfer({ id: 'tr-eta', direction: 'download', filename: 'clip.mp4', status: 'active', percent: 68, speedBps: 52428800, totalSize: 4284000000 });
+    });
+    await page.click('.nav-item[data-view="transfers"]');
+    await page.waitForSelector('#transfers-list .item-sub');
+    const subTxt = await page.textContent('#transfers-list .item-sub');
+    assert.ok(!subTxt.includes('undefined'), `Transfer text must not contain undefined: ${subTxt}`);
+    assert.ok(!subTxt.startsWith('68% · 0 B /'), `Transfer bytes should not show 0 B at 68%: ${subTxt}`);
+  } finally {
+    await browser.close();
+  }
+});

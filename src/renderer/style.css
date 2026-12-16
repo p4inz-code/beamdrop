@@ -1851,6 +1851,17 @@ body.streamer-mode .session-name:hover {
   cursor: pointer;
   transition: transform 140ms var(--ease-out), border-color 140ms var(--ease-out);
 }
+.accent-swatch[data-accent="blue"] { background: #3b82f6; }
+.accent-swatch[data-accent="emerald"] { background: #10b981; }
+.accent-swatch[data-accent="violet"] { background: #8b5cf6; }
+.accent-swatch[data-accent="amber"] { background: #f59e0b; }
+.accent-swatch[data-accent="rose"] { background: #f43f5e; }
+[data-accent="blue"] { --accent: #3b82f6; --accent-hover: #2563eb; }
+[data-accent="emerald"] { --accent: #10b981; --accent-hover: #059669; }
+[data-accent="violet"] { --accent: #8b5cf6; --accent-hover: #7c3aed; }
+[data-accent="amber"] { --accent: #f59e0b; --accent-hover: #d97706; }
+[data-accent="rose"] { --accent: #f43f5e; --accent-hover: #e11d48; }
+.setting-limit-val { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .accent-swatch:hover {
   transform: scale(1.1);
 }

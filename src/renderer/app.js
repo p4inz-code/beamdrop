@@ -850,8 +850,18 @@ function renderTransfers() {
     } else if (t.status === 'error') {
       subEl.textContent = 'Transfer interrupted';
     } else {
-      const mbps = ((t.speedBps || 0) / (1024 * 1024)).toFixed(1);
-      subEl.textContent = `${t.percent}% · ${formatBytes(t.receivedBytes)} / ${formatBytes(t.totalSize)} · ${mbps} MB/s · ETA ${t.etaSec}s`;
+      const total = Number(t.totalSize) || 0;
+      const pct = Math.min(100, Math.max(0, Number(t.percent) || 0));
+      const received = Number.isFinite(Number(t.receivedBytes))
+        ? Number(t.receivedBytes)
+        : (total > 0 && pct > 0 ? Math.round((pct / 100) * total) : 0);
+      const speed = Number(t.speedBps) || 0;
+      const mbps = (speed / (1024 * 1024)).toFixed(1);
+      const etaVal = Number.isFinite(Number(t.etaSec))
+        ? Math.max(0, Math.round(Number(t.etaSec)))
+        : (speed > 0 && total > received ? Math.max(0, Math.round((total - received) / speed)) : null);
+      const etaText = etaVal !== null ? ` · ETA ${etaVal}s` : '';
+      subEl.textContent = `${pct}% · ${formatBytes(received)} / ${formatBytes(total)} · ${mbps} MB/s${etaText}`;
     }
 
     const bar = document.createElement('div');
@@ -1403,7 +1413,7 @@ let selectedDensity = 'comfortable';
 function applyPersonalization(accent, density) {
   selectedAccent = ACCENT_HEX[accent] ? accent : 'blue';
   selectedDensity = density === 'compact' ? 'compact' : 'comfortable';
-  document.documentElement.style.setProperty('--accent', ACCENT_HEX[selectedAccent]);
+  document.documentElement.setAttribute('data-accent', selectedAccent);
   document.documentElement.setAttribute('data-density', selectedDensity);
   document.querySelectorAll('#accent-swatches .accent-swatch').forEach((b) => {
     b.classList.toggle('active', b.dataset.accent === selectedAccent);
