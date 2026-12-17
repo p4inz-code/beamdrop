@@ -21,7 +21,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Verify Tag Matches package.json
+        shell: bash
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          PKG_VER=$(node -p "require('./package.json').version")
+          if [ "$TAG_VER" != "$PKG_VER" ]; then
+            echo "Tag v$TAG_VER does not match package.json version $PKG_VER"
+            exit 1
+          fi
+      - run: npm run audit:static
       - run: npm test
+      - run: npm run test:hardgate
+      - run: npm run test:beamstream
+      - run: npm run test:mesh
       - name: Build Electron artifacts
         run: npx electron-builder --publish never
       - name: Build Custom Option B Windows Installer

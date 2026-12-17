@@ -73,11 +73,39 @@ for (const base of ['docs', 'src', 'apps/beamstream']) {
   }
 }
 
+// 11. Pre-Implementation Plan & Workflow Audit Gate
+const specFiles = walk(path.join(root, 'docs/specs')).filter((f) => /PLAN\.md$/i.test(f));
+if (specFiles.length === 0) {
+  failures.push('No plan specs found under docs/specs/');
+}
+for (const sf of specFiles) {
+  const rel = path.relative(root, sf).replace(/\\/g, '/');
+  const txt = fs.readFileSync(sf, 'utf8');
+  if (!/(Security|Auth|PIN|Zero-Trust)/i.test(txt)) {
+    failures.push(`Plan ${rel} missing Security/Auth section (audit before implementation)`);
+  }
+  if (/:5060\b/.test(txt)) {
+    failures.push(`Plan ${rel} references unsafe Chromium port 5060 (use 5070)`);
+  }
+}
+
+const ciYml = fs.readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+for (const reqCmd of ['audit:static', 'test:hardgate', 'test:beamstream', 'test:mesh']) {
+  if (!ciYml.includes(reqCmd)) failures.push(`.github/workflows/ci.yml missing required check: ${reqCmd}`);
+}
+const relYml = fs.readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
+for (const reqCmd of ['audit:static', 'test:hardgate', 'test:beamstream', 'package.json']) {
+  if (!relYml.includes(reqCmd)) failures.push(`.github/workflows/release.yml missing required check: ${reqCmd}`);
+}
+
 if (failures.length) {
   console.error('STATIC AUDIT FAILURES:\n - ' + failures.join('\n - '));
   process.exit(1);
 }
-console.log('Static Security & Rule Audit PASSED.');
+console.log('Static Security, Plan & Workflow Audit PASSED.');
+if (process.argv.includes('--static-only')) {
+  process.exit(0);
+}
 
 // 2b. Performance Benchmark Audit (Startup, /api/health p99, InputBridge throughput)
 async function runPerfAudit() {

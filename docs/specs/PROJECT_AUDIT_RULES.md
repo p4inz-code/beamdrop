@@ -17,3 +17,6 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
 10. **Zero Duplicate Controls & Accurate Capacity Claims**:
    - No button/preset group across `docs/`, `src/`, or `apps/` may contain adjacent duplicate `<button>` options.
    - All capacity numbers (`1 TB` max file, `128` Room Mode guests, `63` automated tests, `24` emulators) must stay synchronized with server limits.
+11. **Pre-Implementation Plan & Workflow Audit Gate**:
+   - Every plan or spec (`docs/specs/*PLAN*.md`) must be audited before implementation for Security/Zero-Trust, `P4INZ_RULES` compliance, Option Isolation, Error/Log Redaction, Multi-Tier Fallbacks, and Test/Docs Sync.
+   - CI and Release workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`) must run `audit:static`, `test:hardgate`, `test:beamstream`, `test:mesh`, and verify release tag parity with `package.json`.

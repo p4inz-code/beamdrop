@@ -4,7 +4,7 @@
 BeamStream is a standalone companion app in the `p4inz-code/beamdrop` repository. It solves three problems without cloud relays, accounts, or client app installs:
 1. **Browser Couch Co-Op & Playtesting**: One PC hosts a game or build; up to 4 phones scan a QR code to join as `P1`-`P4` wireless controllers, and up to 16 viewers can watch in Room Mode.
 2. **Wireless Second Screen & Remote Desk**: Any tablet, phone, or second PC browser acts as a zero-cloud extra monitor or remote desktop over Wi-Fi, USB tethering, Tailscale, ZeroTier, or WireGuard.
-3. **Self-Hosted Game Companion (`/ws/game-sdk`)**: Locally hosted games connect to `ws://127.0.0.1:5060/ws/game-sdk` to read `P1`-`P4` controller slots and inputs directly.
+3. **Self-Hosted Game Companion (`/ws/game-sdk`)**: Locally hosted games connect to `ws://127.0.0.1:5070/ws/game-sdk` to read `P1`-`P4` controller slots and inputs directly.
 
 ## Build Order
 
@@ -33,7 +33,7 @@ BeamStream is a standalone companion app in the `p4inz-code/beamdrop` repository
 
 ### Phase 3: Sample Co-Op Game, Standalone Packaging & Docs
 6. **Sample Self-Hosted Co-Op Game (`apps/beamstream/examples/coop-arena.html`)**:
-   - Minimal 1-file HTML5 arena game wired to `ws://127.0.0.1:5060/ws/game-sdk` so users can test 2-4 phone controllers immediately.
+   - Minimal 1-file HTML5 arena game wired to `ws://127.0.0.1:5070/ws/game-sdk` so users can test 2-4 phone controllers immediately.
 7. **Standalone Build & Release (`package.json`, `.github/workflows/`)**:
    - Separate `BeamStream` build script (`npm run dist:beamstream`) producing standalone `BeamStream Setup` / `BeamStream Portable` assets alongside BeamDrop.
 8. **Tests & Website Sync (`tests/beamstream.test.js`, `docs/beamstream.html`)**:

@@ -39,8 +39,22 @@ jobs:
           node --check src/installer/preload.js
           node --check src/renderer/app.js
           node --check src/mobile/mobile.js
+          node --check src/shared/index.js
+          node --check src/shared/mesh.js
+          node --check apps/beamstream/main.js
+          node --check apps/beamstream/server.js
+          node --check apps/beamstream/input-bridge.js
+          node --check apps/beamstream/os-input.js
+          node --check apps/beamstream/sources.js
+          node --check apps/beamstream/renderer/app.js
+          node --check apps/beamstream/viewer/viewer.js
+          node --check docs/assets/js/site.js
+          node --check scripts/deep-audit.js
           node --check tests/server.test.js
+      - run: npm run audit:static
       - run: npm test
+      - run: npm run test:beamstream
+      - run: npm run test:mesh
       - run: npm run test:stress
       - run: npm run test:v320
       - run: npm run test:v330
