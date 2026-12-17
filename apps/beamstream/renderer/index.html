@@ -86,7 +86,12 @@
           </div>
 
           <div class="panel-card">
-            <div class="panel-head">
+            <div class="panel-head" style="gap:8px;flex-wrap:wrap;">
+              <div class="segmented" id="stream-mode-bar" aria-label="Stream mode">
+                <button type="button" class="seg-btn active" data-smode="game">Game &amp; Emulators</button>
+                <button type="button" class="seg-btn" data-smode="movie">Movies / Watch</button>
+                <button type="button" class="seg-btn" data-smode="cast">Screen Cast</button>
+              </div>
               <div class="segmented" id="source-filter">
                 <button type="button" class="seg-btn active" data-kind="all">All Sources</button>
                 <button type="button" class="seg-btn" data-kind="screen">Displays</button>
@@ -126,7 +131,9 @@
               <h2>Connected Viewers &amp; Players</h2>
               <p class="view-sub">Assign P1-P4 controller slots or keep viewers in Spectator mode (max 16)</p>
             </div>
-            <div class="custom-select" id="cs-layout">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button id="btn-test-haptic" type="button" class="btn btn-sm">Rumble Test</button>
+              <div class="custom-select" id="cs-layout">
               <button type="button" class="custom-select-trigger"><span id="layout-label">Gamepad</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
               <div class="custom-select-menu">
                 <button type="button" class="custom-select-opt active" data-val="gamepad">Gamepad</button>
@@ -135,6 +142,7 @@
                 <button type="button" class="custom-select-opt" data-val="touchpad">Touchpad</button>
                 <button type="button" class="custom-select-opt" data-val="buzzer">Buzzer</button>
               </div>
+            </div>
             </div>
           </div>
           <div id="viewers-list" class="panel-card">

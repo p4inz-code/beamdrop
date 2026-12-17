@@ -50,6 +50,7 @@ function sanitizeIceServers(rawList, airgapMode) {
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
 const MAX_ACTIVE_TOKENS = 500;
+const STREAM_MODES = new Set(['game', 'movie', 'cast']);
 
 function isAllowedWsOrigin(req) {
   const origin = req.headers?.origin;
@@ -111,6 +112,7 @@ class BeamStreamServer {
 
     this.streamState = {
       active: false,
+      streamMode: 'game',
       sourceName: '',
       quality: '1080p60',
       bitrateMbps: 12,
@@ -220,6 +222,7 @@ class BeamStreamServer {
     if (method === 'GET' && pathname === '/api/stream/config') {
       return sendJsonRes(res, 200, {
         active: this.streamState.active,
+        streamMode: this.streamState.streamMode,
         sourceName: this.streamState.sourceName,
         quality: this.streamState.quality,
         bitrateMbps: this.streamState.bitrateMbps,
@@ -230,6 +233,27 @@ class BeamStreamServer {
         airgapMode: this.airgapMode,
         iceServers: this.getIceServers()
       });
+    }
+
+    if (method === 'GET' && pathname === '/api/stream/snapshot') {
+      const token = parsed.searchParams.get('token') || '';
+      const session = this.tokens.get(token);
+      const reqIp = normalizeIp(req.socket?.remoteAddress);
+      if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked || (session.ip && session.ip !== reqIp)) {
+        if (session && (Date.now() - session.createdAt > TOKEN_TTL_MS)) this.tokens.delete(token);
+        return sendJsonRes(res, 401, { error: 'Unauthorized' });
+      }
+      if (!this.latestFrameBuf) {
+        res.writeHead(204);
+        return res.end();
+      }
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Content-Disposition': 'attachment; filename="beamstream-snapshot.jpg"',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(this.latestFrameBuf);
     }
 
     if (method === 'GET' && pathname === '/api/stream/frame') {
@@ -287,6 +311,7 @@ class BeamStreamServer {
           ip: v.ip,
           slot: v.slot,
           canControl: v.canControl,
+          handRaised: !!v.handRaised,
           rttMs: v.rttMs || 0
         }))
       });
@@ -296,6 +321,7 @@ class BeamStreamServer {
       if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
       const b = await readJsonBody(req).catch(() => ({}));
       if (typeof b.active === 'boolean') this.streamState.active = b.active;
+      if (typeof b.streamMode === 'string' && STREAM_MODES.has(b.streamMode)) this.streamState.streamMode = b.streamMode;
       if (typeof b.sourceName === 'string') this.streamState.sourceName = b.sourceName.slice(0, 80);
       if (typeof b.quality === 'string') this.streamState.quality = b.quality.slice(0, 24);
       if (Number.isFinite(Number(b.bitrateMbps))) {
@@ -343,6 +369,7 @@ class BeamStreamServer {
       }
       v.slot = nextSlot;
       v.canControl = canControl;
+      v.handRaised = false;
       if (!canControl) this.inputBridge.zeroViewerInputs(v.id);
       this._sendJson(v.ws, {
         type: 'role_updated',
@@ -365,6 +392,13 @@ class BeamStreamServer {
       try { v.ws.close(4003, 'Kicked by host'); } catch (_) {}
       this.viewers.delete(v.id);
       return sendJsonRes(res, 200, { ok: true });
+    }
+
+    if (method === 'POST' && pathname === '/api/host/haptic') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const b = await readJsonBody(req).catch(() => ({}));
+      const count = this.sendHaptic(b.slot || 'all', b.ms);
+      return sendJsonRes(res, 200, { ok: true, delivered: count });
     }
 
     if (method === 'POST' && pathname === '/api/panic-lock') {
@@ -416,6 +450,23 @@ class BeamStreamServer {
     }
 
     return sendJsonRes(res, 404, { error: 'Not found' });
+  }
+
+  sendHaptic(slot, rawMs) {
+    if (this.inputBridge.panicLocked) return 0;
+    const ms = Math.min(400, Math.max(10, Math.trunc(Number(rawMs) || 80)));
+    const target = String(slot || 'all');
+    const now = Date.now();
+    let delivered = 0;
+    for (const v of this.viewers.values()) {
+      if (!v.canControl) continue;
+      if (target !== 'all' && v.slot !== target) continue;
+      if (now - (v.lastHapticAt || 0) < 150) continue;
+      v.lastHapticAt = now;
+      this._sendJson(v.ws, { type: 'haptic', ms });
+      delivered++;
+    }
+    return delivered;
   }
 
   triggerPanicLock() {
@@ -528,6 +579,8 @@ class BeamStreamServer {
           if (msg.type === 'set_layout' && ALLOWED_LAYOUTS.has(msg.layout)) {
             this.streamState.controllerLayout = msg.layout;
             this._broadcastToViewers({ type: 'layout_updated', layout: msg.layout });
+          } else if (msg.type === 'haptic') {
+            this.sendHaptic(msg.slot || 'all', msg.ms);
           }
         } catch (_) {}
       });
@@ -557,6 +610,9 @@ class BeamStreamServer {
         ip: ctx.session.ip,
         slot: 'spectator',
         canControl: false,
+        handRaised: false,
+        lastHandAt: 0,
+        lastHapticAt: 0,
         rttMs: 0,
         lastInputAt: 0,
         ws
@@ -590,6 +646,27 @@ class BeamStreamServer {
                 slot: viewer.slot,
                 event: res.event
               });
+            }
+            return;
+          }
+          if (msg.type === 'raise_hand') {
+            const now = Date.now();
+            if (now - viewer.lastHandAt < 5000) return;
+            viewer.lastHandAt = now;
+            viewer.handRaised = true;
+            for (const h of this.hostSockets) {
+              this._sendJson(h, { type: 'hand_raised', viewerId, label: viewer.label });
+            }
+            return;
+          }
+          if (msg.type === 'rtt_report') {
+            const rtt = Math.max(0, Math.min(9999, Number(msg.rttMs) || 0));
+            viewer.rttMs = rtt;
+            if (this.streamState.streamMode === 'game' && rtt > 180) {
+              const targetMbps = Math.max(3, Math.round(this.streamState.bitrateMbps * 0.7));
+              for (const h of this.hostSockets) {
+                this._sendJson(h, { type: 'bitrate_hint', viewerId, rttMs: rtt, targetMbps });
+              }
             }
             return;
           }

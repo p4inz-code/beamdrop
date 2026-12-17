@@ -65,7 +65,10 @@
         <button type="button" class="btn" data-layout="touchpad">Touchpad</button>
         <button type="button" class="btn" data-layout="buzzer">Buzzer</button>
       </div>
-      <div style="display:flex;gap:6px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="btn-raise-hand" type="button" class="btn">Request Turn</button>
+        <button id="btn-haptics" type="button" class="btn hidden active">Haptics: On</button>
+        <button id="btn-snapshot" type="button" class="btn">Snapshot</button>
         <button id="btn-unmute" type="button" class="btn">Unmute</button>
         <button id="btn-fullscreen" type="button" class="btn">Fullscreen</button>
       </div>

@@ -10,7 +10,7 @@ const { WebSocket } = require('ws');
 const { InputBridge } = require('../apps/beamstream/input-bridge');
 const { OsInputExecutor, detectViGEmBus, VK_MAP } = require('../apps/beamstream/os-input');
 const { BeamStreamServer, sanitizeIceServers, isLoopbackIp } = require('../apps/beamstream/server');
-const { classifySource } = require('../apps/beamstream/sources');
+const { classifySource, suggestLayoutForSource } = require('../apps/beamstream/sources');
 const { chromium } = require('playwright-core');
 
 function findBrowserExecutable() {
@@ -360,6 +360,120 @@ test('BeamStream Backend & Security Hardening: non-JPEG rejection, CSP headers, 
     assert.equal(v2State.slot, 'P1');
     assert.equal(v2State.canControl, true);
 
+    ws1.close();
+    ws2.close();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream v4.2.0 Smart Layout Sync, Stream Modes & Snapshot Security', async () => {
+  assert.equal(suggestLayoutForSource('MAME 0.270 - Street Fighter'), 'arcade');
+  assert.equal(suggestLayoutForSource('Flycast - Marvel vs Capcom'), 'arcade');
+  assert.equal(suggestLayoutForSource('Dolphin - Mario Kart Wii'), 'racing');
+  assert.equal(suggestLayoutForSource('PCSX2 v2.0 - Shadow of the Colossus'), 'gamepad');
+
+  const srv = new BeamStreamServer({
+    port: 0,
+    pin: '3141',
+    iceServers: ['stun:stun.example.org:3478']
+  });
+  const port = await srv.start();
+  try {
+    // Switching streamMode preserves airgapMode & iceServers (option isolation)
+    await httpJson(port, 'POST', '/api/host/state', { streamMode: 'movie' }, { 'x-beamstream-host': srv.hostSecret });
+    let cfg = await httpJson(port, 'GET', '/api/stream/config');
+    assert.equal(cfg.body.streamMode, 'movie');
+    assert.deepEqual(cfg.body.iceServers, [{ urls: 'stun:stun.example.org:3478' }]);
+
+    await httpJson(port, 'POST', '/api/host/state', { streamMode: 'cast' }, { 'x-beamstream-host': srv.hostSecret });
+    cfg = await httpJson(port, 'GET', '/api/stream/config');
+    assert.equal(cfg.body.streamMode, 'cast');
+
+    // Snapshot requires valid PIN token and rejects on panicLock
+    const unauthSnap = await httpJson(port, 'GET', '/api/stream/snapshot');
+    assert.equal(unauthSnap.status, 401);
+
+    const tinyJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+    await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Type': 'image/jpeg', 'Content-Length': tinyJpeg.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(tinyJpeg);
+    });
+
+    const auth = await httpJson(port, 'POST', '/api/auth/pin', { pin: '3141', label: 'MoviePhone' });
+    const snap = await new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}/api/stream/snapshot?token=${encodeURIComponent(auth.body.token)}`, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+      }).on('error', reject);
+    });
+    assert.equal(snap.status, 200);
+    assert.match(snap.headers['content-disposition'] || '', /beamstream-snapshot\.jpg/);
+    assert.deepEqual(snap.body, tinyJpeg);
+
+    await httpJson(port, 'POST', '/api/panic-lock', {}, { 'x-beamstream-host': srv.hostSecret });
+    const lockedSnap = await httpJson(port, 'GET', `/api/stream/snapshot?token=${encodeURIComponent(auth.body.token)}`);
+    assert.equal(lockedSnap.status, 401);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream v4.2.0 Haptic Rumble, Raise Hand & Auto-Bitrate Guard', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '6283', allowRemoteInput: true });
+  const port = await srv.start();
+  try {
+    const hostWs = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=host&token=${encodeURIComponent(srv.hostSecret)}`);
+    await new Promise((r) => hostWs.once('open', r));
+
+    const hostEvents = [];
+    hostWs.on('message', (d) => hostEvents.push(JSON.parse(String(d))));
+
+    const a1 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '6283', label: 'P1Phone' });
+    const a2 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '6283', label: 'SpecPhone' });
+    const ws1 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a1.body.token)}`);
+    const ws2 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a2.body.token)}`);
+    const w1 = await new Promise((r) => ws1.once('message', (d) => r(JSON.parse(String(d)))));
+    const w2 = await new Promise((r) => ws2.once('message', (d) => r(JSON.parse(String(d)))));
+
+    // Assign P1 to viewer 1; viewer 2 stays spectator
+    await httpJson(port, 'POST', `/api/viewers/${w1.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+
+    // Haptics delivered only to active controller (clamped to 400ms max)
+    const haptics1 = [];
+    const haptics2 = [];
+    ws1.on('message', (d) => { const m = JSON.parse(String(d)); if (m.type === 'haptic') haptics1.push(m); });
+    ws2.on('message', (d) => { const m = JSON.parse(String(d)); if (m.type === 'haptic') haptics2.push(m); });
+
+    const hapRes = await httpJson(port, 'POST', '/api/host/haptic', { slot: 'all', ms: 9999 }, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(hapRes.body.delivered, 1);
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(haptics1.length, 1);
+    assert.equal(haptics1[0].ms, 400);
+    assert.equal(haptics2.length, 0);
+
+    // Spectator raises hand -> visible in /api/viewers -> clears on role assignment
+    ws2.send(JSON.stringify({ type: 'raise_hand' }));
+    ws1.send(JSON.stringify({ type: 'rtt_report', rttMs: 250 }));
+    await new Promise((r) => setTimeout(r, 50));
+
+    let list = await httpJson(port, 'GET', '/api/viewers', null, { 'x-beamstream-host': srv.hostSecret });
+    const specState = list.body.viewers.find((v) => v.id === w2.viewerId);
+    assert.equal(specState.handRaised, true);
+    assert.ok(hostEvents.some((e) => e.type === 'hand_raised' && e.viewerId === w2.viewerId));
+    assert.ok(hostEvents.some((e) => e.type === 'bitrate_hint' && e.targetMbps < 12));
+
+    // Hot-seat swap to P1 clears handRaised
+    await httpJson(port, 'POST', `/api/viewers/${w2.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+    list = await httpJson(port, 'GET', '/api/viewers', null, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(list.body.viewers.find((v) => v.id === w2.viewerId).handRaised, false);
+
+    hostWs.close();
     ws1.close();
     ws2.close();
   } finally {
@@ -791,6 +905,120 @@ test('BeamStream Backend & Security Hardening: non-JPEG rejection, CSP headers, 
     assert.equal(v2State.slot, 'P1');
     assert.equal(v2State.canControl, true);
 
+    ws1.close();
+    ws2.close();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream v4.2.0 Smart Layout Sync, Stream Modes & Snapshot Security', async () => {
+  assert.equal(suggestLayoutForSource('MAME 0.270 - Street Fighter'), 'arcade');
+  assert.equal(suggestLayoutForSource('Flycast - Marvel vs Capcom'), 'arcade');
+  assert.equal(suggestLayoutForSource('Dolphin - Mario Kart Wii'), 'racing');
+  assert.equal(suggestLayoutForSource('PCSX2 v2.0 - Shadow of the Colossus'), 'gamepad');
+
+  const srv = new BeamStreamServer({
+    port: 0,
+    pin: '3141',
+    iceServers: ['stun:stun.example.org:3478']
+  });
+  const port = await srv.start();
+  try {
+    // Switching streamMode preserves airgapMode & iceServers (option isolation)
+    await httpJson(port, 'POST', '/api/host/state', { streamMode: 'movie' }, { 'x-beamstream-host': srv.hostSecret });
+    let cfg = await httpJson(port, 'GET', '/api/stream/config');
+    assert.equal(cfg.body.streamMode, 'movie');
+    assert.deepEqual(cfg.body.iceServers, [{ urls: 'stun:stun.example.org:3478' }]);
+
+    await httpJson(port, 'POST', '/api/host/state', { streamMode: 'cast' }, { 'x-beamstream-host': srv.hostSecret });
+    cfg = await httpJson(port, 'GET', '/api/stream/config');
+    assert.equal(cfg.body.streamMode, 'cast');
+
+    // Snapshot requires valid PIN token and rejects on panicLock
+    const unauthSnap = await httpJson(port, 'GET', '/api/stream/snapshot');
+    assert.equal(unauthSnap.status, 401);
+
+    const tinyJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+    await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Type': 'image/jpeg', 'Content-Length': tinyJpeg.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(tinyJpeg);
+    });
+
+    const auth = await httpJson(port, 'POST', '/api/auth/pin', { pin: '3141', label: 'MoviePhone' });
+    const snap = await new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}/api/stream/snapshot?token=${encodeURIComponent(auth.body.token)}`, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+      }).on('error', reject);
+    });
+    assert.equal(snap.status, 200);
+    assert.match(snap.headers['content-disposition'] || '', /beamstream-snapshot\.jpg/);
+    assert.deepEqual(snap.body, tinyJpeg);
+
+    await httpJson(port, 'POST', '/api/panic-lock', {}, { 'x-beamstream-host': srv.hostSecret });
+    const lockedSnap = await httpJson(port, 'GET', `/api/stream/snapshot?token=${encodeURIComponent(auth.body.token)}`);
+    assert.equal(lockedSnap.status, 401);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream v4.2.0 Haptic Rumble, Raise Hand & Auto-Bitrate Guard', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '6283', allowRemoteInput: true });
+  const port = await srv.start();
+  try {
+    const hostWs = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=host&token=${encodeURIComponent(srv.hostSecret)}`);
+    await new Promise((r) => hostWs.once('open', r));
+
+    const hostEvents = [];
+    hostWs.on('message', (d) => hostEvents.push(JSON.parse(String(d))));
+
+    const a1 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '6283', label: 'P1Phone' });
+    const a2 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '6283', label: 'SpecPhone' });
+    const ws1 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a1.body.token)}`);
+    const ws2 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a2.body.token)}`);
+    const w1 = await new Promise((r) => ws1.once('message', (d) => r(JSON.parse(String(d)))));
+    const w2 = await new Promise((r) => ws2.once('message', (d) => r(JSON.parse(String(d)))));
+
+    // Assign P1 to viewer 1; viewer 2 stays spectator
+    await httpJson(port, 'POST', `/api/viewers/${w1.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+
+    // Haptics delivered only to active controller (clamped to 400ms max)
+    const haptics1 = [];
+    const haptics2 = [];
+    ws1.on('message', (d) => { const m = JSON.parse(String(d)); if (m.type === 'haptic') haptics1.push(m); });
+    ws2.on('message', (d) => { const m = JSON.parse(String(d)); if (m.type === 'haptic') haptics2.push(m); });
+
+    const hapRes = await httpJson(port, 'POST', '/api/host/haptic', { slot: 'all', ms: 9999 }, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(hapRes.body.delivered, 1);
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(haptics1.length, 1);
+    assert.equal(haptics1[0].ms, 400);
+    assert.equal(haptics2.length, 0);
+
+    // Spectator raises hand -> visible in /api/viewers -> clears on role assignment
+    ws2.send(JSON.stringify({ type: 'raise_hand' }));
+    ws1.send(JSON.stringify({ type: 'rtt_report', rttMs: 250 }));
+    await new Promise((r) => setTimeout(r, 50));
+
+    let list = await httpJson(port, 'GET', '/api/viewers', null, { 'x-beamstream-host': srv.hostSecret });
+    const specState = list.body.viewers.find((v) => v.id === w2.viewerId);
+    assert.equal(specState.handRaised, true);
+    assert.ok(hostEvents.some((e) => e.type === 'hand_raised' && e.viewerId === w2.viewerId));
+    assert.ok(hostEvents.some((e) => e.type === 'bitrate_hint' && e.targetMbps < 12));
+
+    // Hot-seat swap to P1 clears handRaised
+    await httpJson(port, 'POST', `/api/viewers/${w2.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+    list = await httpJson(port, 'GET', '/api/viewers', null, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(list.body.viewers.find((v) => v.id === w2.viewerId).handRaised, false);
+
+    hostWs.close();
     ws1.close();
     ws2.close();
   } finally {

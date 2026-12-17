@@ -119,6 +119,11 @@ async function refreshSources() {
         selectedSourceId = s.id;
         document.querySelectorAll('.source-item').forEach((n) => n.classList.remove('selected'));
         el.classList.add('selected');
+        const activeMode = document.querySelector('#stream-mode-bar .seg-btn.active')?.dataset.smode || 'game';
+        if (activeMode === 'game' && s.isEmulator) {
+          const suggested = /\b(mame|flycast|arcade)\b/i.test(s.name || '') ? 'arcade' : 'gamepad';
+          postHost('/api/host/state', { controllerLayout: suggested }).catch(() => {});
+        }
       };
       grid.appendChild(el);
     });
@@ -334,6 +339,22 @@ window.addEventListener('DOMContentLoaded', async () => {
       const root = document.documentElement;
       root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     };
+  }
+
+  document.querySelectorAll('#stream-mode-bar .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#stream-mode-bar .seg-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.smode || 'game';
+      postHost('/api/host/state', { streamMode: mode }).catch(() => {});
+    });
+  });
+
+  const testHapticBtn = document.getElementById('btn-test-haptic');
+  if (testHapticBtn) {
+    testHapticBtn.addEventListener('click', () => {
+      postHost('/api/host/haptic', { slot: 'all', ms: 120 }).catch(() => {});
+    });
   }
 
   document.querySelectorAll('#source-filter .seg-btn').forEach((btn) => {

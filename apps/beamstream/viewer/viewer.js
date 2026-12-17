@@ -10,6 +10,7 @@ let fallbackPollTimer = null;
 let fallbackObjectUrl = null;
 let fallbackInFlight = false;
 let canControl = false;
+let hapticsEnabled = true;
 let currentSlot = 'spectator';
 let currentLayout = 'gamepad';
 const isHudHidden = new URLSearchParams(location.search).get('hud') === '0';
@@ -39,6 +40,8 @@ function updateHud() {
   }
   $('hud-status').textContent = `LIVE · ${currentSlot.toUpperCase()}`;
   $('layout-bar').classList.toggle('hidden', !canControl);
+  if ($('btn-raise-hand')) $('btn-raise-hand').classList.toggle('hidden', canControl);
+  if ($('btn-haptics')) $('btn-haptics').classList.toggle('hidden', !canControl);
   if ($('spec-hint')) $('spec-hint').classList.toggle('hidden', canControl);
   for (const id of LAYOUT_IDS) {
     const el = $(`pad-${id}`);
@@ -58,6 +61,9 @@ setInterval(async () => {
     });
     if ($('hud-stats') && (fps || rttMs)) {
       $('hud-stats').textContent = `· ${fps || '--'} fps · ${rttMs || '--'} ms`;
+      if (rttMs > 0 && ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'rtt_report', rttMs }));
+      }
     }
   } catch (_) {}
 }, 1500);
@@ -159,6 +165,10 @@ async function startSession(token) {
       updateHud();
     } else if (msg.type === 'layout_updated' && msg.layout) {
       setLayout(msg.layout);
+    } else if (msg.type === 'haptic' && msg.ms) {
+      if (hapticsEnabled && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(Number(msg.ms) || 80); } catch (_) {}
+      }
     } else if (msg.type === 'panic_lock' || msg.type === 'kicked') {
       stopFrameFallback();
       if (pc) pc.close();
@@ -200,6 +210,43 @@ $('btn-fullscreen').onclick = () => {
   if (!document.fullscreenElement) $('player-screen').requestFullscreen?.();
   else document.exitFullscreen?.();
 };
+
+if ($('btn-raise-hand')) {
+  $('btn-raise-hand').onclick = () => {
+    if (!ws || ws.readyState !== 1 || canControl) return;
+    ws.send(JSON.stringify({ type: 'raise_hand' }));
+    $('btn-raise-hand').textContent = 'Requested...';
+    setTimeout(() => {
+      if ($('btn-raise-hand')) $('btn-raise-hand').textContent = 'Request Turn';
+    }, 3000);
+  };
+}
+
+if ($('btn-haptics')) {
+  $('btn-haptics').onclick = () => {
+    hapticsEnabled = !hapticsEnabled;
+    $('btn-haptics').classList.toggle('active', hapticsEnabled);
+    $('btn-haptics').textContent = hapticsEnabled ? 'Haptics: On' : 'Haptics: Off';
+  };
+}
+
+if ($('btn-snapshot')) {
+  $('btn-snapshot').onclick = () => {
+    const v = $('stream-video');
+    if (v && v.videoWidth > 0 && !v.classList.contains('hidden')) {
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/jpeg', 0.92);
+      a.download = `beamstream-${Date.now()}.jpg`;
+      a.click();
+    } else if (sessionToken) {
+      location.href = `/api/stream/snapshot?token=${encodeURIComponent(sessionToken)}`;
+    }
+  };
+}
 
 // Analog Thumbstick drag
 const stick = $('touch-stick');
