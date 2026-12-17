@@ -2,6 +2,15 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.1.0] - 2026-12-18
+
+### Added & Hardened
+- **BeamStream Emulator Auto-Detection (`apps/beamstream/sources.js`, `apps/beamstream/renderer/`)**: Added automatic window detection and an **Emulators** filter across 24 emulators (`RetroArch`, `Dolphin`, `PCSX2`, `RPCS3`, `PPSSPP`, `BlueStacks`, `LDPlayer`, `Nox`, `Ryujinx`, `Cemu`, `MAME`, `Citra`, `Yuzu`, `Xemu`, `DuckStation`, `mGBA`, `Vita3K`, `Flycast`, `Mesen`, `Snes9x`, `MelonDS`, `DeSmuME`, `Project64`, `Xenia`).
+- **3-Tier Automatic Streaming Fallbacks (`apps/beamstream/renderer/app.js`, `apps/beamstream/server.js`, `apps/beamstream/viewer/`)**: Automatic System Audio -> Video-Only fallback, blank/`0x0` Window -> Primary Display fallback, and 4.5s WebRTC -> JPEG frame fallback (`/api/host/frame` -> `/api/stream/frame`).
+- **Chromeless TV & OBS Mode (`apps/beamstream/viewer/`)**: Added `/stream?hud=0` to hide HUD badges and controls for smart-TV playback and OBS Browser Source overlays.
+- **Zero-Trust Security Hardening (`apps/beamstream/server.js`, `apps/beamstream/input-bridge.js`)**: Enforced token-IP binding, instant token revocation on viewer kick, JPEG SOI magic-byte validation (`400`/`413` caps), exclusive `P1`-`P4` slot ownership, strict CSP + `nosniff` headers on `/stream`, and fixed-length `InputBridge` tuple padding.
+- **Website Architecture & UI/UX Polish (`docs/`)**: Organized `docs/` into `assets/` (`css/`, `js/`, `media/`), `screenshots/`, and `specs/`, fixed layout/CSS framing, and docked the shortcut island cleanly below `1560px`.
+
 ## [4.0.2] - 2026-12-17
 
 ### Fixed
