@@ -14,21 +14,21 @@
 </p>
 
 <p align="center">
-  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/badge-beamdrop.svg" alt="BeamDrop 1 TB Offline Transfer"></a>
-  <a href="https://p4inz-code.github.io/beamdrop/creators.html#badges"><img src="docs/badge-powered.svg" alt="Powered by BeamDrop by p4inz-code"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/badge-beamdrop.svg" alt="BeamDrop 1 TB Offline Transfer"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/creators.html#badges"><img src="docs/assets/media/badge-powered.svg" alt="Powered by BeamDrop by p4inz-code"></a>
 </p>
 
 <p align="center">
   <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/screenshots/website-banner.png" alt="BeamDrop Official Website Banner" width="920"></a>
 </p>
 
-<p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
 Sending a 10 GB video to your phone shouldn't require uploading it to a cloud drive, hunting for a USB cable, or installing an ad-filled app.
 
 BeamDrop runs a small transfer server right on your computer. Drop files or folders into the window (or drop them into your **Auto-Beam Watch Folder**, or right-click **Send with BeamDrop** in Windows Explorer), point your phone camera at the QR code, click **Allow** on your PC, and everything moves at full local Wi-Fi or USB tethering speed, up to **1 TB per file**. Nothing leaves your own network.
 
-> **Watch the 17-second walkthrough video:** [docs/beamdrop-promo.mp4](docs/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
+> **Watch the 17-second walkthrough video:** [docs/assets/media/beamdrop-promo.mp4](docs/assets/media/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
 
 <table>
 <tr>
@@ -43,7 +43,7 @@ BeamDrop runs a small transfer server right on your computer. Drop files or fold
 </tr>
 </table>
 
-<p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
 ## Which file should I download?
 
@@ -61,7 +61,7 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 
 > **Need custom limits, tailored features, or a branded studio build?** Paid custom builds (pre-configured defaults, higher limits, custom branding, or specific OS/arch targets) are available on request via [GitHub Issues](https://github.com/p4inz-code/beamdrop/issues) or [atharvapatil.tech](https://atharvapatil.tech).
 
-<p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
 ## How it works
 
@@ -69,7 +69,7 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 2. **Scan the QR code** in the **Connect** tab with your phone camera, or type the 4-digit PIN.
 3. **Click Allow** on your PC, then play, read, or download right in your phone's browser.
 
-<p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
 ## Built for real-world files
 
@@ -84,7 +84,7 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 - **Strict Wi-Fi, USB tethering & Linux firewall hints**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces Windows **Fix Firewall** / **Hotspot** or Linux `ufw`/`firewalld` commands.
 - **Two-way text & links**: Press `Enter` on your PC or phone to send links, snippets, or notes back and forth immediately.
 
-<p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
 ## Visual Guide & FAQ
 
@@ -95,7 +95,7 @@ Read the full interactive guide at [docs/index.html](docs/index.html) (or `https
 - **Does it work without internet?** Yes. Everything runs over your local Wi-Fi, Windows Mobile Hotspot, or USB tethering.
 - **What happens if Wi-Fi drops mid-transfer?** Large uploads resume from the last completed 8 MB chunk using file fingerprinting.
 
-<p align="center"><img src="docs/divider.svg" alt="" width="100%"></p>
+<p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
 ## Private by design
 
@@ -125,7 +125,7 @@ npm run test:e2e
 
 ## Documentation
 
-- [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Known Issues](docs/KNOWN_ISSUES.md) · [Competitor Comparison](docs/COMPARISON.md)
+- [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Known Issues](docs/specs/KNOWN_ISSUES.md) · [Competitor Comparison](docs/specs/COMPARISON.md)
 - [Audit Report](AUDIT_REPORT.md) · [Privacy Policy](PRIVACY.md) · [Security Policy](SECURITY.md)
 - [Contributing](CONTRIBUTING.md) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 
