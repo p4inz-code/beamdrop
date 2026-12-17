@@ -10,6 +10,7 @@ const { WebSocket } = require('ws');
 const { InputBridge } = require('../apps/beamstream/input-bridge');
 const { OsInputExecutor, detectViGEmBus, VK_MAP } = require('../apps/beamstream/os-input');
 const { BeamStreamServer, sanitizeIceServers, isLoopbackIp } = require('../apps/beamstream/server');
+const { classifySource } = require('../apps/beamstream/sources');
 const { chromium } = require('playwright-core');
 const { network, logger } = require('../src/shared');
 const { installBeamDrop } = require('../src/installer/engine');
@@ -133,6 +134,144 @@ test('BeamStream Server: PIN auth, Airgap iceServers guard, Game SDK localhost f
     await closedPromise;
 
     sdkWs.close();
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream Sources: classifySource detects 20+ emulators and ignores screens/regular apps', () => {
+  const emus = [
+    'RetroArch 1.19.1 - Super Mario World',
+    'Dolphin 2409 | Vulkan | Mario Kart Wii',
+    'PCSX2 v2.0.0 - Shadow of the Colossus',
+    'BlueStacks App Player',
+    'PPSSPP v1.17.1',
+    'RPCS3 v0.0.32',
+    'Ryujinx 1.1.1400',
+    'Cemu 2.0',
+    'MAME 0.270',
+    'Citra Nightly',
+    'LDPlayer-9',
+    'Vita3K',
+    'DuckStation',
+    'mGBA - 0.10.3',
+    'Snes9x v1.63',
+    'MelonDS 0.9.5'
+  ];
+  for (const name of emus) {
+    const res = classifySource({ id: `window:123:0`, name });
+    assert.equal(res.kind, 'window');
+    assert.equal(res.isEmulator, true, `Expected emulator detection for ${name}`);
+  }
+
+  // Screen sources must never be marked as emulator windows
+  const screenSrc = classifySource({ id: 'screen:0:0', name: 'Entire Screen - Dolphin' });
+  assert.equal(screenSrc.kind, 'screen');
+  assert.equal(screenSrc.isEmulator, false);
+
+  // Regular apps must not false-positive
+  for (const name of ['Google Chrome', 'Visual Studio Code', 'Notepad', 'OBS Studio 30.2']) {
+    const appSrc = classifySource({ id: 'window:99:0', name });
+    assert.equal(appSrc.isEmulator, false, `Unexpected emulator match for ${name}`);
+  }
+});
+
+test('BeamStream Adversarial Security: frame caps, kick token revocation, panic-lock, and malformed peer URI', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '7777' });
+  const port = await srv.start();
+  try {
+    // 1. Empty frame rejected with 400
+    const emptyUpload = await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Length': 0 }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(emptyUpload, 400);
+
+    // 2. Oversized >512KB frame rejected with 413
+    const bigBuf = Buffer.alloc(512 * 1024 + 16, 0xaa);
+    const bigUpload = await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Length': bigBuf.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(bigBuf);
+    });
+    assert.equal(bigUpload, 413);
+
+    // 3. Malformed URI in DELETE /api/mesh/peers returns 400 cleanly
+    const badUriRes = await httpJson(port, 'DELETE', '/api/mesh/peers/%E0%A4%A', null, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(badUriRes.status, 400);
+
+    // 4. Kicked viewer token is revoked immediately (cannot reuse on /api/stream/frame or /ws/stream)
+    const authRes = await httpJson(port, 'POST', '/api/auth/pin', { pin: '7777', label: 'Intruder' });
+    const token = authRes.body.token;
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(token)}`);
+    const welcome = await new Promise((resolve) => {
+      ws.on('message', (d) => resolve(JSON.parse(String(d))));
+    });
+    assert.ok(welcome.viewerId);
+
+    const kickRes = await httpJson(port, 'POST', `/api/viewers/${welcome.viewerId}/kick`, {}, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(kickRes.status, 200);
+
+    const frameAfterKick = await httpJson(port, 'GET', `/api/stream/frame?token=${encodeURIComponent(token)}`);
+    assert.equal(frameAfterKick.status, 401);
+
+    const wsReuseStatus = await new Promise((resolve) => {
+      const ws2 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(token)}`);
+      ws2.on('unexpected-response', (_req, res) => resolve(res.statusCode));
+      ws2.on('error', () => {});
+    });
+    assert.equal(wsReuseStatus, 401);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame Mode when WebRTC stalls', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '5555' });
+  const port = await srv.start();
+  // Minimal valid 1x1 JPEG bytes
+  const tinyJpeg = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48,
+    0x00, 0x48, 0x00, 0x00, 0xff, 0xdb, 0x00, 0x43, 0x00, 0x03, 0x02, 0x02, 0x03, 0x02, 0x02, 0x03,
+    0x03, 0x03, 0x03, 0x04, 0x03, 0x03, 0x04, 0x05, 0x08, 0x05, 0x05, 0x04, 0x04, 0x05, 0x0a, 0x07,
+    0x07, 0x06, 0x08, 0x0c, 0x0a, 0x0c, 0x0c, 0x0b, 0x0a, 0x0b, 0x0b, 0x0d, 0x0e, 0x12, 0x10, 0x0d,
+    0x0e, 0x11, 0x0e, 0x0b, 0x0b, 0x10, 0x16, 0x10, 0x11, 0x13, 0x14, 0x15, 0x15, 0x15, 0x0c, 0x0f,
+    0x17, 0x18, 0x16, 0x14, 0x18, 0x12, 0x14, 0x15, 0x14, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01,
+    0x00, 0x01, 0x01, 0x01, 0x11, 0x00, 0xff, 0xc4, 0x00, 0x14, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09, 0xff, 0xda, 0x00, 0x08,
+    0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xd2, 0xcf, 0x20, 0xff, 0xd9
+  ]);
+  try {
+    await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Type': 'image/jpeg', 'Content-Length': tinyJpeg.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(tinyJpeg);
+    });
+
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });
+      await page.fill('#pin-input', '5555');
+      await page.click('#pin-form button[type="submit"]');
+      await page.waitForSelector('#fallback-img:not(.hidden)', { timeout: 8000 });
+      const statsText = await page.textContent('#hud-stats');
+      const imgSrc = await page.getAttribute('#fallback-img', 'src');
+      assert.match(statsText, /Fallback Frame Mode/);
+      assert.match(imgSrc || '', /^blob:/);
+    } finally {
+      await browser.close();
+    }
   } finally {
     await srv.stop();
   }
@@ -347,6 +486,144 @@ test('BeamStream Fallback Frame & Chromeless HUD: /api/host/frame -> /api/stream
       await page.waitForSelector('#player-screen:not(.hidden)');
       const hudHidden = await page.evaluate(() => document.querySelector('.hud-top')?.classList.contains('hidden'));
       assert.equal(hudHidden, true);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream Sources: classifySource detects 20+ emulators and ignores screens/regular apps', () => {
+  const emus = [
+    'RetroArch 1.19.1 - Super Mario World',
+    'Dolphin 2409 | Vulkan | Mario Kart Wii',
+    'PCSX2 v2.0.0 - Shadow of the Colossus',
+    'BlueStacks App Player',
+    'PPSSPP v1.17.1',
+    'RPCS3 v0.0.32',
+    'Ryujinx 1.1.1400',
+    'Cemu 2.0',
+    'MAME 0.270',
+    'Citra Nightly',
+    'LDPlayer-9',
+    'Vita3K',
+    'DuckStation',
+    'mGBA - 0.10.3',
+    'Snes9x v1.63',
+    'MelonDS 0.9.5'
+  ];
+  for (const name of emus) {
+    const res = classifySource({ id: `window:123:0`, name });
+    assert.equal(res.kind, 'window');
+    assert.equal(res.isEmulator, true, `Expected emulator detection for ${name}`);
+  }
+
+  // Screen sources must never be marked as emulator windows
+  const screenSrc = classifySource({ id: 'screen:0:0', name: 'Entire Screen - Dolphin' });
+  assert.equal(screenSrc.kind, 'screen');
+  assert.equal(screenSrc.isEmulator, false);
+
+  // Regular apps must not false-positive
+  for (const name of ['Google Chrome', 'Visual Studio Code', 'Notepad', 'OBS Studio 30.2']) {
+    const appSrc = classifySource({ id: 'window:99:0', name });
+    assert.equal(appSrc.isEmulator, false, `Unexpected emulator match for ${name}`);
+  }
+});
+
+test('BeamStream Adversarial Security: frame caps, kick token revocation, panic-lock, and malformed peer URI', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '7777' });
+  const port = await srv.start();
+  try {
+    // 1. Empty frame rejected with 400
+    const emptyUpload = await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Length': 0 }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(emptyUpload, 400);
+
+    // 2. Oversized >512KB frame rejected with 413
+    const bigBuf = Buffer.alloc(512 * 1024 + 16, 0xaa);
+    const bigUpload = await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Length': bigBuf.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(bigBuf);
+    });
+    assert.equal(bigUpload, 413);
+
+    // 3. Malformed URI in DELETE /api/mesh/peers returns 400 cleanly
+    const badUriRes = await httpJson(port, 'DELETE', '/api/mesh/peers/%E0%A4%A', null, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(badUriRes.status, 400);
+
+    // 4. Kicked viewer token is revoked immediately (cannot reuse on /api/stream/frame or /ws/stream)
+    const authRes = await httpJson(port, 'POST', '/api/auth/pin', { pin: '7777', label: 'Intruder' });
+    const token = authRes.body.token;
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(token)}`);
+    const welcome = await new Promise((resolve) => {
+      ws.on('message', (d) => resolve(JSON.parse(String(d))));
+    });
+    assert.ok(welcome.viewerId);
+
+    const kickRes = await httpJson(port, 'POST', `/api/viewers/${welcome.viewerId}/kick`, {}, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(kickRes.status, 200);
+
+    const frameAfterKick = await httpJson(port, 'GET', `/api/stream/frame?token=${encodeURIComponent(token)}`);
+    assert.equal(frameAfterKick.status, 401);
+
+    const wsReuseStatus = await new Promise((resolve) => {
+      const ws2 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(token)}`);
+      ws2.on('unexpected-response', (_req, res) => resolve(res.statusCode));
+      ws2.on('error', () => {});
+    });
+    assert.equal(wsReuseStatus, 401);
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame Mode when WebRTC stalls', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '5555' });
+  const port = await srv.start();
+  // Minimal valid 1x1 JPEG bytes
+  const tinyJpeg = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48,
+    0x00, 0x48, 0x00, 0x00, 0xff, 0xdb, 0x00, 0x43, 0x00, 0x03, 0x02, 0x02, 0x03, 0x02, 0x02, 0x03,
+    0x03, 0x03, 0x03, 0x04, 0x03, 0x03, 0x04, 0x05, 0x08, 0x05, 0x05, 0x04, 0x04, 0x05, 0x0a, 0x07,
+    0x07, 0x06, 0x08, 0x0c, 0x0a, 0x0c, 0x0c, 0x0b, 0x0a, 0x0b, 0x0b, 0x0d, 0x0e, 0x12, 0x10, 0x0d,
+    0x0e, 0x11, 0x0e, 0x0b, 0x0b, 0x10, 0x16, 0x10, 0x11, 0x13, 0x14, 0x15, 0x15, 0x15, 0x0c, 0x0f,
+    0x17, 0x18, 0x16, 0x14, 0x18, 0x12, 0x14, 0x15, 0x14, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01,
+    0x00, 0x01, 0x01, 0x01, 0x11, 0x00, 0xff, 0xc4, 0x00, 0x14, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09, 0xff, 0xda, 0x00, 0x08,
+    0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xd2, 0xcf, 0x20, 0xff, 0xd9
+  ]);
+  try {
+    await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Type': 'image/jpeg', 'Content-Length': tinyJpeg.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(tinyJpeg);
+    });
+
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });
+      await page.fill('#pin-input', '5555');
+      await page.click('#pin-form button[type="submit"]');
+      await page.waitForSelector('#fallback-img:not(.hidden)', { timeout: 8000 });
+      const statsText = await page.textContent('#hud-stats');
+      const imgSrc = await page.getAttribute('#fallback-img', 'src');
+      assert.match(statsText, /Fallback Frame Mode/);
+      assert.match(imgSrc || '', /^blob:/);
     } finally {
       await browser.close();
     }

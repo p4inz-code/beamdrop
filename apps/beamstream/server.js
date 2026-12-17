@@ -223,6 +223,7 @@ class BeamStreamServer {
       const token = parsed.searchParams.get('token') || '';
       const session = this.tokens.get(token);
       if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked) {
+        if (session && (Date.now() - session.createdAt > TOKEN_TTL_MS)) this.tokens.delete(token);
         return sendJsonRes(res, 401, { error: 'Unauthorized' });
       }
       if (!this.latestFrameBuf) {
@@ -249,9 +250,13 @@ class BeamStreamServer {
         req.on('end', resolve);
         req.on('error', resolve);
       });
-      if (total > 0 && total <= 512 * 1024) {
-        this.latestFrameBuf = Buffer.concat(chunks);
+      if (total > 512 * 1024) {
+        return sendJsonRes(res, 413, { error: 'Frame too large' });
       }
+      if (total === 0) {
+        return sendJsonRes(res, 400, { error: 'Empty frame' });
+      }
+      this.latestFrameBuf = Buffer.concat(chunks);
       return sendJsonRes(res, 200, { ok: true });
     }
 
@@ -320,6 +325,7 @@ class BeamStreamServer {
       const v = this.viewers.get(kickMatch[1]);
       if (!v) return sendJsonRes(res, 404, { error: 'Viewer not found' });
       this.inputBridge.zeroViewerInputs(v.id);
+      if (v.token) this.tokens.delete(v.token);
       this._sendJson(v.ws, { type: 'kicked' });
       try { v.ws.close(4003, 'Kicked by host'); } catch (_) {}
       this.viewers.delete(v.id);
@@ -364,7 +370,13 @@ class BeamStreamServer {
     const delPeerMatch = pathname.match(/^\/api\/mesh\/peers\/([^/]+)$/);
     if (method === 'DELETE' && delPeerMatch) {
       if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
-      const out = await this.mesh.removeManualPeer(decodeURIComponent(delPeerMatch[1]));
+      let peerHost = '';
+      try {
+        peerHost = decodeURIComponent(delPeerMatch[1]);
+      } catch (_) {
+        return sendJsonRes(res, 400, { error: 'Malformed peer id' });
+      }
+      const out = await this.mesh.removeManualPeer(peerHost);
       return sendJsonRes(res, 200, out);
     }
 
@@ -459,7 +471,7 @@ class BeamStreamServer {
           return;
         }
         this.wssStream.handleUpgrade(req, socket, head, (ws) => {
-          this.wssStream.emit('connection', ws, req, { role: 'viewer', session });
+          this.wssStream.emit('connection', ws, req, { role: 'viewer', session, token });
         });
         return;
       }
@@ -504,6 +516,7 @@ class BeamStreamServer {
       const viewerId = crypto.randomBytes(8).toString('hex');
       const viewer = {
         id: viewerId,
+        token: ctx.token || '',
         label: ctx.session.label,
         ip: ctx.session.ip,
         slot: 'spectator',

@@ -208,7 +208,7 @@ if (stick && knob) {
   let activePtr = null;
   const updateStick = (clientX, clientY) => {
     const r = stick.getBoundingClientRect();
-    const maxR = r.width / 2 - 18;
+    const maxR = Math.max(1, r.width / 2 - 18);
     const dx = clientX - (r.left + r.width / 2);
     const dy = clientY - (r.top + r.height / 2);
     const dist = Math.hypot(dx, dy);
