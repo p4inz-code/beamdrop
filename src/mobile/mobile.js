@@ -14,6 +14,7 @@ let filesCache = [];
 let ffmpegAvailable = false;
 let visibleLimit = PAGE_SIZE;
 let activeFilter = 'all';
+let activeSort = 'default';
 let searchQuery = '';
 let wakeLock = null;
 let toastTimer = null;
@@ -577,8 +578,23 @@ $('btn-theme').addEventListener('click', () => {
 });
 
 $('btn-refresh').addEventListener('click', async () => {
-  await loadInitialData();
-  showToast('Up to date');
+  const btn = $('btn-refresh');
+  btn.classList.add('spinning');
+  try {
+    await loadInitialData();
+    showToast('Up to date');
+  } finally {
+    btn.classList.remove('spinning');
+  }
+});
+
+document.querySelectorAll('.sort-pill').forEach((pill) => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('.sort-pill').forEach((p) => p.classList.remove('active'));
+    pill.classList.add('active');
+    activeSort = pill.dataset.sort || 'default';
+    renderFiles(filesCache, true);
+  });
 });
 
 // Filter pills & custom search clear
@@ -639,6 +655,18 @@ function renderFiles(files, force = false) {
     return true;
   });
 
+  if (activeSort === 'name') {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (activeSort === 'size') {
+    filtered.sort((a, b) => (b.size || 0) - (a.size || 0));
+  }
+
+  const summaryEl = $('mob-summary-text');
+  if (summaryEl) {
+    const totalBytes = filtered.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
+    summaryEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}${totalBytes > 0 ? ' · ' + formatBytes(totalBytes) : ''}`;
+  }
+
   if (filtered.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'mobile-empty-card';
@@ -674,8 +702,10 @@ function renderFiles(files, force = false) {
   }
 
   const slice = filtered.slice(0, visibleLimit);
-  for (const file of slice) {
+  for (let idx = 0; idx < slice.length; idx++) {
+    const file = slice[idx];
     const card = document.createElement('div');
+    card.style.setProperty('--stagger', String(Math.min(idx, 10)));
     card.className = 'media-card';
 
     const isVideo = !file.isDirectory && file.mimeType.startsWith('video/');

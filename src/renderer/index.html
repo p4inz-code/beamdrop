@@ -417,23 +417,27 @@
 
   <!-- Settings Modal -->
   <div id="settings-modal" class="modal hidden">
-    <div class="modal-card">
+    <div class="modal-card modal-card-settings">
       <div class="modal-header">
-        <strong>Settings</strong>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <strong>Settings</strong>
+          <span class="settings-saved-pill">Auto-saved locally</span>
+        </div>
         <button id="btn-close-settings" class="btn btn-sm">Close</button>
       </div>
-      <div class="settings-toolbar">
-        <input id="settings-search" type="text" class="search-input" placeholder="Search settings..." />
-        <div class="settings-cat-tabs" id="settings-cat-tabs" role="tablist" aria-label="Settings categories">
-          <button type="button" class="seg-btn active" data-scat="all">All</button>
-          <button type="button" class="seg-btn" data-scat="appearance">Appearance</button>
-          <button type="button" class="seg-btn" data-scat="privacy">Privacy &amp; OBS</button>
-          <button type="button" class="seg-btn" data-scat="creators">Creators</button>
-          <button type="button" class="seg-btn" data-scat="transfers">Transfers</button>
-          <button type="button" class="seg-btn" data-scat="system">System</button>
-        </div>
-      </div>
-      <div class="settings-grid settings-scroll" id="settings-grid">
+      <div class="settings-shell">
+        <aside class="settings-toolbar">
+          <input id="settings-search" type="text" class="search-input" placeholder="Search settings..." />
+          <div class="settings-cat-tabs" id="settings-cat-tabs" role="tablist" aria-label="Settings categories">
+            <button type="button" class="seg-btn active" data-scat="all">All</button>
+            <button type="button" class="seg-btn" data-scat="appearance">Appearance</button>
+            <button type="button" class="seg-btn" data-scat="privacy">Privacy &amp; OBS</button>
+            <button type="button" class="seg-btn" data-scat="creators">Creators</button>
+            <button type="button" class="seg-btn" data-scat="transfers">Transfers</button>
+            <button type="button" class="seg-btn" data-scat="system">System</button>
+          </div>
+        </aside>
+        <div class="settings-grid settings-scroll" id="settings-grid">
         <div class="settings-section" data-scat="appearance">
         <div class="settings-group-label">Appearance &amp; Language</div>
         <div class="setting-row">
@@ -688,6 +692,7 @@
           <input id="set-login" type="checkbox" class="switch" />
         </label>
         </div>
+      </div>
       </div>
       <div class="modal-footer">
         <div class="btn-row">

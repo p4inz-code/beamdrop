@@ -43,11 +43,21 @@ for (const base of ['src', 'apps/beamstream']) {
   }
 }
 
-// 2. Docs version sync
+// 2. Docs version sync & Persona Web Architecture Gate
 try {
   execFileSync(process.execPath, [path.join(root, 'scripts/sync-docs-version.js')], { stdio: 'inherit' });
 } catch {
   failures.push('sync-docs-version.js failed');
+}
+const docsRootFiles = fs.readdirSync(path.join(root, 'docs'));
+for (const f of docsRootFiles) {
+  if (f.endsWith('.css') || f.endsWith('.js') || f.endsWith('.md')) {
+    failures.push(`Unorganized loose file in docs/ root: ${f} (move to assets/ or specs/)`);
+  }
+}
+const siteJsPath = path.join(root, 'docs/assets/js/site.js');
+if (!fs.existsSync(siteJsPath) || !fs.readFileSync(siteJsPath, 'utf8').includes('skip-link')) {
+  failures.push('docs/assets/js/site.js missing accessible .skip-link');
 }
 
 if (failures.length) {

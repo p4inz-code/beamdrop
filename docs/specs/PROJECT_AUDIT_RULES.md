@@ -10,3 +10,7 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
 6. **Root Cause Analysis (RCA) Mandate**: Every bug, flake, or audit failure must be traced to its root cause before patching (`Symptom -> Root Cause -> Structural Fix -> Regression Test`). Guessing or adding blind retries is forbidden.
 7. **Performance & Zero-Copy Budgets**: Server cold start `< 150 ms`, `/api/health` p99 `< 15 ms`, `TCP_NODELAY` (`setNoDelay(true)`) enabled on all HTTP and WebSocket sockets, and `1 MB` native `libuv` stream buffers (`highWaterMark: 1024 * 1024`) for file transfers.
 8. **Best-in-Category Reliability Standard**: Every major workflow (file transfers, media playback, live streaming, emulator capture, and remote input) must ship with automatic multi-tier fallbacks and verified tests proving every claim.
+9. **Persona UX, Accessibility & Clean Web Architecture**:
+   - Every website page and app view must be audited across real user personas (first-time visitor, gamer/streamer, keyboard/screen-reader user, and mobile browser user).
+   - Keep `docs/` structured with HTML + root metadata at `docs/`, CSS/JS/media under `docs/assets/`, screenshots under `docs/screenshots/`, and specs under `docs/specs/`.
+   - Require accessible `.skip-link` navigation, keyboard-visible `Ctrl+K` scrolling, zero overlapping fixed docks, and `prefers-reduced-motion` parity on all animations.
