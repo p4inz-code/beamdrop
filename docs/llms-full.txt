@@ -14,7 +14,7 @@ Version: 4.0.2
 - 100% offline over LAN, PC Mobile Hotspot, or Android USB (adb reverse).
 - HTTP 206 byte-range 4K video seeking with automatic .srt and .vtt subtitle tracks and 3-tier FFmpeg fallback.
 - OS-level Capture Shield (setContentProtection) renders a pure black rectangle in OBS, Discord, Zoom, and screenshots when Hide IP, Streamer Mode, or Panic Lock is active.
-- Room Mode supports up to 64 simultaneous guests, Read-Only Room, Collect Mode (isolated Submissions/<DeviceName>/ inbox), and Host Push Now live banners.
+- Room Mode supports up to 128 simultaneous guests, Read-Only Room, Collect Mode (isolated Submissions/<DeviceName>/ inbox), and Host Push Now live banners.
 
 ## Endpoints, Flags & Shortcuts
 - http://127.0.0.1:5050/dock: Localhost-only safe OBS Browser Dock status widget (rejects non-loopback IPs with 403; exposes zero LAN IP, PIN, or filenames).

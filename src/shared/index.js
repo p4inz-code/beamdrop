@@ -6,5 +6,6 @@ module.exports = {
   security: require('../security'),
   logger: require('../logger'),
   settings: require('../settings'),
-  updater: require('../updater')
+  updater: require('../updater'),
+  mesh: require('./mesh')
 };

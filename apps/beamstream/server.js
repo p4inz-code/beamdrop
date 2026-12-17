@@ -7,7 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
-const { security } = require('../../src/shared');
+const { security, mesh } = require('../../src/shared');
 const { InputBridge, ALLOWED_LAYOUTS, PLAYER_SLOTS } = require('./input-bridge');
 
 const MAX_SPECTATORS_HARD_CAP = 16;
@@ -123,6 +123,12 @@ class BeamStreamServer {
     this.wssStream = null;
     this.wssGameSdk = null;
     this.deadManTimer = null;
+    this.mesh = new mesh.MeshDiscovery({
+      app: 'beamstream',
+      port: this.port,
+      airgapMode: this.airgapMode,
+      peersFile: options.peersFile || ''
+    });
   }
 
   getIceServers() {
@@ -235,7 +241,12 @@ class BeamStreamServer {
       }
       if (typeof b.audioEnabled === 'boolean') this.streamState.audioEnabled = b.audioEnabled;
       if (typeof b.allowRemoteInput === 'boolean') this.inputBridge.setAllowRemoteInput(b.allowRemoteInput);
-      if (typeof b.airgapMode === 'boolean') this.airgapMode = b.airgapMode;
+      if (typeof b.airgapMode === 'boolean') {
+        this.airgapMode = b.airgapMode;
+        this.mesh.airgapMode = this.airgapMode;
+        if (this.airgapMode) this.mesh.stop();
+        else this.mesh.startBeacon();
+      }
       if (typeof b.controllerLayout === 'string' && ALLOWED_LAYOUTS.has(b.controllerLayout)) {
         this.streamState.controllerLayout = b.controllerLayout;
       }
@@ -280,6 +291,27 @@ class BeamStreamServer {
       if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
       this.triggerPanicLock();
       return sendJsonRes(res, 200, { ok: true, panicLocked: true });
+    }
+
+    if (method === 'GET' && pathname === '/api/mesh/peers') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const probe = parsed.searchParams.get('probe') === '1';
+      const peers = await this.mesh.getPeers({ probe });
+      return sendJsonRes(res, 200, { peers });
+    }
+
+    if (method === 'POST' && pathname === '/api/mesh/peers') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const b = await readJsonBody(req).catch(() => ({}));
+      const out = await this.mesh.addManualPeer(b.host, b.label);
+      return sendJsonRes(res, out.ok ? 200 : 400, out);
+    }
+
+    const delPeerMatch = pathname.match(/^\/api\/mesh\/peers\/([^/]+)$/);
+    if (method === 'DELETE' && delPeerMatch) {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const out = await this.mesh.removeManualPeer(decodeURIComponent(delPeerMatch[1]));
+      return sendJsonRes(res, 200, out);
     }
 
     return sendJsonRes(res, 404, { error: 'Not found' });
@@ -488,9 +520,14 @@ class BeamStreamServer {
       this.server.listen(this.port, '0.0.0.0', () => {
         const addr = this.server.address();
         this.port = addr && typeof addr === 'object' ? addr.port : this.port;
+        this.mesh.port = this.port;
         resolve();
       });
     });
+    await this.mesh.loadManualPeers();
+    if (!this.airgapMode && this.port !== 0) {
+      this.mesh.startBeacon();
+    }
     return this.port;
   }
 
@@ -499,6 +536,7 @@ class BeamStreamServer {
   }
 
   async stop() {
+    this.mesh.stop();
     if (this.deadManTimer) clearInterval(this.deadManTimer);
     this.inputBridge.zeroAllInputs();
     for (const v of this.viewers.values()) {

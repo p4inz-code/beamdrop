@@ -60,6 +60,7 @@ console.log('Static Security & Rule Audit PASSED.');
 const soakSuites = [
   'tests/security_hardgate.test.js',
   'tests/beamstream.test.js',
+  'tests/mesh.test.js',
   'tests/server.test.js',
   'tests/stress_redteam.test.js',
   'tests/v320_security_perf.test.js',

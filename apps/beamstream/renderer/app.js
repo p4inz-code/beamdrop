@@ -277,6 +277,47 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 
   $('btn-refresh-sources').onclick = refreshSources;
+  const refreshMeshPeers = async (probe = false) => {
+    const res = await fetch(`http://127.0.0.1:${appState.port}/api/mesh/peers?probe=${probe ? '1' : '0'}`, {
+      headers: { 'x-beamstream-host': appState.hostSecret }
+    }).then((r) => r.json()).catch(() => ({ peers: [] }));
+    const list = res.peers || [];
+    const box = $('mesh-peers-list');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = '<p class="view-sub">No peers saved or discovered yet.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    list.forEach((p) => {
+      const row = document.createElement('div');
+      row.className = 'viewer-row';
+      const left = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = p.label || p.host;
+      const meta = document.createElement('span');
+      meta.className = 'mono';
+      const caps = [p.dropPort ? `Drop:${p.dropPort}` : '', p.streamPort ? `Stream:${p.streamPort}` : ''].filter(Boolean).join(' · ') || (p.online ? 'Online' : 'Saved');
+      meta.textContent = ` ${p.host} · ${caps}`;
+      left.appendChild(strong);
+      left.appendChild(meta);
+      row.appendChild(left);
+      box.appendChild(row);
+    });
+  };
+  if ($('btn-add-peer')) {
+    $('btn-add-peer').onclick = async () => {
+      const host = ($('mesh-peer-host')?.value || '').trim();
+      if (!host) return;
+      await postHost('/api/mesh/peers', { host });
+      if ($('mesh-peer-host')) $('mesh-peer-host').value = '';
+      refreshMeshPeers(true);
+    };
+  }
+  if ($('btn-probe-peers')) {
+    $('btn-probe-peers').onclick = () => refreshMeshPeers(true);
+  }
+  refreshMeshPeers(false);
   $('btn-toggle-stream').onclick = toggleStream;
   $('btn-copy-url').onclick = () => navigator.clipboard?.writeText(appState.url);
   $('btn-panic').onclick = () => postHost('/api/panic-lock').then(() => { if (isStreaming) toggleStream(); refreshViewers(); });

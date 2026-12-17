@@ -136,6 +136,18 @@
           <div id="viewers-list" class="panel-card">
             <p class="view-sub">No viewers connected yet. Share the QR code or viewer URL to connect.</p>
           </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
+              <strong>Network Mesh Peers (LAN / Tailscale / ZeroTier)</strong>
+              <div class="btn-row">
+                <input id="mesh-peer-host" type="text" class="input" placeholder="100.x.x.x or pc-name" />
+                <button id="btn-add-peer" type="button" class="btn btn-sm">Add Peer</button>
+                <button id="btn-probe-peers" type="button" class="btn btn-sm">Scan</button>
+              </div>
+            </div>
+            <div id="mesh-peers-list"><p class="view-sub">No peers saved or discovered yet.</p></div>
+          </div>
         </section>
 
         <section id="tab-sdk" class="tab-view">
