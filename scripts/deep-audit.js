@@ -56,24 +56,85 @@ if (failures.length) {
 }
 console.log('Static Security & Rule Audit PASSED.');
 
-// 3. Repeated 3x Soak across core + security + BeamStream + 1x E2E
-const soakSuites = [
-  'tests/security_hardgate.test.js',
-  'tests/beamstream.test.js',
-  'tests/mesh.test.js',
-  'tests/server.test.js',
-  'tests/stress_redteam.test.js',
-  'tests/v320_security_perf.test.js',
-  'tests/v330_creator.test.js'
-];
+// 2b. Performance Benchmark Audit (Startup, /api/health p99, InputBridge throughput)
+async function runPerfAudit() {
+  const http = require('http');
+  const os = require('os');
+  const { BeamDropServer } = require(path.join(root, 'src/server'));
+  const { BeamStreamServer } = require(path.join(root, 'apps/beamstream/server'));
+  const { InputBridge } = require(path.join(root, 'apps/beamstream/input-bridge'));
 
-for (let round = 1; round <= 3; round++) {
-  console.log(`\n=== DEEP AUDIT SOAK ROUND ${round}/3 ===`);
-  for (const suite of soakSuites) {
-    execFileSync(process.execPath, ['--test', path.join(root, suite)], { stdio: 'inherit' });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'beam-perf-'));
+  const dropSrv = new BeamDropServer({ port: 0, saveDir: tmpDir });
+  const streamSrv = new BeamStreamServer({ port: 0, pin: '1234' });
+  try {
+    const t0 = performance.now();
+    await dropSrv.start();
+    const dropStartMs = performance.now() - t0;
+
+    const t1 = performance.now();
+    await streamSrv.start();
+    const streamStartMs = performance.now() - t1;
+
+    const latencies = [];
+    for (let i = 0; i < 50; i++) {
+      const s = performance.now();
+      await new Promise((resolve, reject) => {
+        http.get(`http://127.0.0.1:${dropSrv.port}/api/health`, (r) => {
+          r.resume();
+          r.on('end', resolve);
+        }).on('error', reject);
+      });
+      latencies.push(performance.now() - s);
+    }
+    latencies.sort((a, b) => a - b);
+    const p99 = latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * 0.99))];
+
+    const bridge = new InputBridge();
+    bridge.setAllowRemoteInput(true);
+    const viewer = { id: 'p1', slot: 'P1', canControl: true };
+    const t2 = performance.now();
+    for (let i = 0; i < 1000; i++) {
+      bridge.processInput(viewer, { t: 'key', code: i % 2 ? 'KeyW' : 'KeyD', down: i % 2 === 0 });
+    }
+    const inputMs = performance.now() - t2;
+
+    console.log(`Perf Audit: DropStart=${dropStartMs.toFixed(1)}ms, StreamStart=${streamStartMs.toFixed(1)}ms, HealthP99=${p99.toFixed(2)}ms, 1000-Input=${inputMs.toFixed(2)}ms`);
+    if (dropStartMs > 250 || streamStartMs > 250 || p99 > 20 || inputMs > 40) {
+      throw new Error('Performance budget exceeded');
+    }
+  } finally {
+    await dropSrv.stop().catch(() => {});
+    await streamSrv.stop().catch(() => {});
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 
-console.log('\n=== DEEP AUDIT E2E VERIFICATION ===');
-execFileSync(process.execPath, ['--test', path.join(root, 'tests/e2e.test.js')], { stdio: 'inherit' });
-console.log('\nDEEP AUDIT COMPLETE: ALL CHECKS PASSED.');
+(async () => {
+  await runPerfAudit();
+
+  // 3. Repeated 3x Soak across core + security + BeamStream + 1x E2E
+  const soakSuites = [
+    'tests/security_hardgate.test.js',
+    'tests/beamstream.test.js',
+    'tests/mesh.test.js',
+    'tests/server.test.js',
+    'tests/stress_redteam.test.js',
+    'tests/v320_security_perf.test.js',
+    'tests/v330_creator.test.js'
+  ];
+
+  for (let round = 1; round <= 3; round++) {
+    console.log(`\n=== DEEP AUDIT SOAK ROUND ${round}/3 ===`);
+    for (const suite of soakSuites) {
+      execFileSync(process.execPath, ['--test', path.join(root, suite)], { stdio: 'inherit' });
+    }
+  }
+
+  console.log('\n=== DEEP AUDIT E2E VERIFICATION ===');
+  execFileSync(process.execPath, ['--test', path.join(root, 'tests/e2e.test.js')], { stdio: 'inherit' });
+  console.log('\nDEEP AUDIT COMPLETE: ALL CHECKS PASSED.');
+})().catch((err) => {
+  console.error('DEEP AUDIT FAILED:', err);
+  process.exit(1);
+});

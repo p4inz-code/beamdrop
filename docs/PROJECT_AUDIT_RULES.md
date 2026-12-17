@@ -7,3 +7,5 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
 3. **No Command-Injection Primitives**: Zero `exec(`, `execSync(`, or `shell: true` anywhere in `src/` or `apps/beamstream/`.
 4. **Docs & Version Parity**: Every HTML page in `docs/` must match `package.json` version (`node scripts/sync-docs-version.js`) and accurate automated test counts.
 5. **Repeated Soak Gate**: Security, server, stress, and BeamStream suites must pass **3 consecutive rounds** with zero timing flakes, followed by the full Playwright E2E suite.
+6. **Root Cause Analysis (RCA) Mandate**: Every bug, flake, or audit failure must be traced to its root cause before patching (`Symptom -> Root Cause -> Structural Fix -> Regression Test`). Guessing or adding blind retries is forbidden.
+7. **Performance & Zero-Copy Budgets**: Server cold start `< 150 ms`, `/api/health` p99 `< 15 ms`, `TCP_NODELAY` (`setNoDelay(true)`) enabled on all HTTP and WebSocket sockets, and `1 MB` native `libuv` stream buffers (`highWaterMark: 1024 * 1024`) for file transfers.

@@ -348,6 +348,7 @@ class BeamStreamServer {
 
   async start() {
     this.server = http.createServer((req, res) => {
+      req.socket?.setNoDelay?.(true);
       this._handleRequest(req, res).catch(() => {
         if (!res.headersSent) sendJsonRes(res, 500, { error: 'Internal error' });
       });
@@ -356,6 +357,7 @@ class BeamStreamServer {
     this.wssGameSdk = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
     this.server.on('upgrade', (req, socket, head) => {
+      socket.setNoDelay?.(true);
       if (!isAllowedWsOrigin(req)) {
         socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
         socket.destroy();
