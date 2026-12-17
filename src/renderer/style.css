@@ -230,6 +230,7 @@ body {
   background: var(--surface-2);
   color: var(--text);
   border-color: var(--border);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .nav-label {

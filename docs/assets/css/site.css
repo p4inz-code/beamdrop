@@ -219,10 +219,10 @@ code, kbd {
 }
 .btn-ghost { border: 1px solid var(--border); background: transparent; color: var(--muted); }
 .btn-ghost:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface); }
-.btn-ghost:active { opacity: 0.85; }
-.btn-solid { border: 1px solid var(--text); background: var(--text); color: var(--bg); font-weight: 600; }
-.btn-solid:hover { opacity: 0.9; }
-.btn-solid:active { opacity: 0.82; }
+.btn-ghost:active { transform: scale(0.97); opacity: 0.88; }
+.btn-solid { border: 1px solid var(--text); background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14); }
+.btn-solid:hover { opacity: 0.92; transform: translateY(-1px); }
+.btn-solid:active { transform: scale(0.97); opacity: 0.85; }
 .cmdk-trigger kbd { font-size: 10.5px; padding: 1px 5px; border-radius: 4px; }
 
 .wrap { max-width: min(1380px, 94vw); margin: 0 auto; padding: 0 24px 96px; min-width: 0; }
@@ -957,11 +957,12 @@ input[type="checkbox"]:checked::after {
 .phone-tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
 .phone-screen {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 18px;
   padding: 14px;
   min-height: 290px;
   font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .phone-item {
   display: flex;
