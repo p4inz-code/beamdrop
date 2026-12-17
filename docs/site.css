@@ -61,7 +61,13 @@ body::after {
 [data-theme="light"] body::after {
   opacity: 0.03;
 }
-.topbar-wrap, main, .footer, .floating-island {
+.topbar-wrap, main, .footer, .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
+.table th, .table td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.table thead th { background: var(--surface-2); font-weight: 600; color: var(--text); }
+.table tbody tr:last-child td { border-bottom: none; }
+.shot-img { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px; display: block; }
+.floating-island {
   position: relative;
   z-index: 1;
 }

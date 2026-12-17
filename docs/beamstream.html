@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BeamStream: Self-Hosted Local Game &amp; Screen Streaming | BeamSuite</title>
-  <meta name="description" content="Stream any PC game, window, or self-hosted local game to phones, tablets, or PCs over Wi-Fi, USB tether, Tailscale, ZeroTier, or WireGuard with P1-P4 phone controllers." />
+  <title>BeamStream: Play &amp; Stream Locally Without the Cloud</title>
+  <meta name="description" content="Stream any PC game, app window, or desktop to phones, tablets, or PCs over Wi-Fi, USB, or private VPN with wireless phone controllers." />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="icon" type="image/png" href="icon.png" />
@@ -39,103 +39,131 @@
     </header>
   </div>
 
-  <main class="container" style="padding:48px 20px 80px;max-width:1040px;margin:0 auto;">
-    <span class="ver-tag">Companion App · Zero Accounts</span>
-    <h1 style="margin-top:14px;">BeamStream: Play &amp; Stream Locally Without the Cloud</h1>
-    <p class="section-sub" style="margin-top:12px;max-width:740px;">
-      Stream any PC game, app window, or full monitor straight to phones, tablets, or another computer on your Wi-Fi, USB cable, or private VPN. Friends scan one QR code to watch or join as wireless controllers, with no app to install.
-    </p>
+  <main class="wrap">
+    <section class="subpage-hero">
+      <h1>BeamStream: Play &amp; Stream Locally</h1>
+      <p class="lead">Stream any PC game, app window, or full monitor straight to phones, tablets, or another computer on your Wi-Fi, USB cable, or private VPN. Friends scan one QR code to watch or join as wireless controllers, with no app to install.</p>
+    </section>
 
-    <div class="matrix-2" style="margin-top:28px;">
-      <div class="cell">
-        <h3>Live Screen &amp; Game Streaming</h3>
-        <p>Share any monitor or game window with sound for up to 16 people, with automatic quality adjustments for slower connections.</p>
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Built for Local Play &amp; Second Screens</h2>
+          <p class="section-sub">Zero cloud relays, zero accounts, and instant browser pairing.</p>
+        </div>
       </div>
-      <div class="cell">
-        <h3>Phones as Wireless Controllers</h3>
-        <p>Turn up to 4 phones into Player 1 to 4 controllers (Gamepad, Arcade, Racing, Touchpad, or Party Buzzer) right inside Safari or Chrome.</p>
+      <div class="matrix-2">
+        <div class="cell">
+          <h3>Live Screen &amp; Game Streaming</h3>
+          <p>Share any monitor or game window with sound for up to 16 people, with automatic quality adjustments for slower connections.</p>
+        </div>
+        <div class="cell">
+          <h3>Phones as Wireless Controllers</h3>
+          <p>Turn up to 4 phones into Player 1 to 4 controllers (Gamepad, Arcade, Racing, Touchpad, or Party Buzzer) right inside Safari or Chrome.</p>
+        </div>
+        <div class="cell">
+          <h3>Wireless Second Screen</h3>
+          <p>Use an iPad, Android tablet, or spare laptop as an extra monitor or remote desktop on your local network for free.</p>
+        </div>
+        <div class="cell">
+          <h3>Find PCs on One Network</h3>
+          <p>Automatically spot nearby computers on Wi-Fi, or save your Tailscale, ZeroTier, and WireGuard peers into one list.</p>
+        </div>
+        <div class="cell">
+          <h3>Instant Safety &amp; Panic Lock</h3>
+          <p>Remote controls stay off until you approve a player, reset if a phone disconnects, and stop instantly with Panic Lock.</p>
+        </div>
+        <div class="cell">
+          <h3>Developer Game Bridge</h3>
+          <p>Building your own local multiplayer game? Connect it to <code>ws://127.0.0.1:5070/ws/game-sdk</code> to read Player 1 to 4 phone inputs directly.</p>
+        </div>
       </div>
-      <div class="cell">
-        <h3>Wireless Second Screen</h3>
-        <p>Use an iPad, Android tablet, or spare laptop as an extra monitor or remote desktop on your local network for free.</p>
-      </div>
-      <div class="cell">
-        <h3>Find PCs on One Network</h3>
-        <p>Automatically spot nearby computers on Wi-Fi, or save your Tailscale, ZeroTier, and WireGuard peers into one list.</p>
-      </div>
-      <div class="cell">
-        <h3>Instant Safety &amp; Panic Lock</h3>
-        <p>Remote controls stay off until you approve a player, reset if a phone disconnects, and stop instantly with Panic Lock.</p>
-      </div>
-      <div class="cell">
-        <h3>Developer Game Bridge</h3>
-        <p>Building your own local multiplayer game? Connect it to <code>ws://127.0.0.1:5070/ws/game-sdk</code> to read Player 1 to 4 phone inputs directly.</p>
-      </div>
-    </div>
+    </section>
 
-    <h2 style="margin-top:44px;">Live Interface Preview</h2>
-    <div class="matrix-2" style="margin-top:16px;">
-      <div class="cell">
-        <img src="screenshots/beamstream-host.png" alt="BeamStream Desktop Host UI" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;" />
-        <h3>Desktop Host</h3>
-        <p>Pick any monitor or game window, switch between Wi-Fi, USB, or VPN adapters, and manage up to 16 viewers.</p>
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Live Interface Preview</h2>
+          <p class="section-sub">Desktop Host and Browser/Phone Player captured directly from the app.</p>
+        </div>
       </div>
-      <div class="cell">
-        <img src="screenshots/beamstream-player.png" alt="BeamStream Browser &amp; Phone Player" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;" />
-        <h3>Browser &amp; Phone Player</h3>
-        <p>Enter the 4-digit PIN in any phone or PC browser to watch full-screen or switch between 5 controller layouts.</p>
+      <div class="matrix-2">
+        <div class="cell">
+          <img src="screenshots/beamstream-host.png" alt="BeamStream Desktop Host UI" class="shot-img" />
+          <h3>Desktop Host</h3>
+          <p>Pick any monitor or game window, switch between Wi-Fi, USB, or VPN adapters, and manage up to 16 viewers.</p>
+        </div>
+        <div class="cell">
+          <img src="screenshots/beamstream-player.png" alt="BeamStream Browser and Phone Player" class="shot-img" />
+          <h3>Browser &amp; Phone Player</h3>
+          <p>Enter the 4-digit PIN in any phone or PC browser to watch full-screen or switch between 5 controller layouts.</p>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <h2 style="margin-top:44px;">When to Use BeamDrop vs BeamStream</h2>
-    <div style="overflow-x:auto;margin-top:16px;border:1px solid var(--border);border-radius:10px;">
-      <table style="width:100%;border-collapse:collapse;font-size:14px;text-align:left;">
-        <thead>
-          <tr style="border-bottom:1px solid var(--border);background:var(--surface);">
-            <th style="padding:12px 14px;">What You Want to Do</th>
-            <th style="padding:12px 14px;">Use BeamDrop</th>
-            <th style="padding:12px 14px;">Use BeamStream</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:11px 14px;">Send files, folders, or huge 4K videos (up to 1 TB)</td>
-            <td style="padding:11px 14px;"><strong>Yes</strong> (fast local transfers, instant video playback, full folders)</td>
-            <td style="padding:11px 14px;">No (built only for live streaming)</td>
-          </tr>
-          <tr style="border-bottom:1px solid var(--border);">
-            <td style="padding:11px 14px;">Stream a live game or screen to a phone, tablet, or PC</td>
-            <td style="padding:11px 14px;">No (plays saved video files only)</td>
-            <td style="padding:11px 14px;"><strong>Yes</strong> (low-lag live video with sound for up to 16 viewers)</td>
-          </tr>
-          <tr>
-            <td style="padding:11px 14px;">Play couch co-op or test your own game with phone controllers</td>
-            <td style="padding:11px 14px;">No</td>
-            <td style="padding:11px 14px;"><strong>Yes</strong> (up to 4 phones act as wireless controllers in any browser)</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>When to Use BeamDrop vs BeamStream</h2>
+          <p class="section-sub">Two focused apps in one repository so neither gets bloated.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>What You Want to Do</th>
+              <th>BeamDrop</th>
+              <th>BeamStream</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Send files, folders, or huge 4K videos (up to 1 TB)</td>
+              <td><strong>Yes</strong> (fast local transfers, instant video playback, full folders)</td>
+              <td>No (built only for live streaming)</td>
+            </tr>
+            <tr>
+              <td>Stream a live game or screen to a phone, tablet, or PC</td>
+              <td>No (plays saved video files only)</td>
+              <td><strong>Yes</strong> (low-lag live video with sound for up to 16 viewers)</td>
+            </tr>
+            <tr>
+              <td>Play couch co-op or test your own game with phone controllers</td>
+              <td>No</td>
+              <td><strong>Yes</strong> (up to 4 phones act as wireless controllers in any browser)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-    <h2 style="margin-top:44px;">Why People Use BeamStream</h2>
-    <div class="matrix-2" style="margin-top:16px;">
-      <div class="cell">
-        <h3>Couch Co-Op Without Extra Controllers</h3>
-        <p>Four friends around one laptop can scan a QR code and play together right away using their phones.</p>
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Why People Use BeamStream</h2>
+          <p class="section-sub">Real everyday situations where zero-install browser pairing shines.</p>
+        </div>
       </div>
-      <div class="cell">
-        <h3>Private Playtesting Without Sending Builds</h3>
-        <p>Run an unfinished game on your PC and let testers play in their browser without downloading or leaking your files.</p>
+      <div class="matrix-2">
+        <div class="cell">
+          <h3>Couch Co-Op Without Extra Controllers</h3>
+          <p>Four friends around one laptop can scan a QR code and play together right away using their phones.</p>
+        </div>
+        <div class="cell">
+          <h3>Private Playtesting Without Sending Builds</h3>
+          <p>Run an unfinished game on your PC and let testers play in their browser without downloading or leaking your files.</p>
+        </div>
+        <div class="cell">
+          <h3>Free Wireless Second Monitor</h3>
+          <p>Turn a spare tablet or laptop into a second screen on your desk with zero cloud lag or paid subscriptions.</p>
+        </div>
+        <div class="cell">
+          <h3>Separate App, Same Simple Setup</h3>
+          <p>BeamDrop stays fast for file sharing while BeamStream stays focused on smooth live video and controls.</p>
+        </div>
       </div>
-      <div class="cell">
-        <h3>Free Wireless Second Monitor</h3>
-        <p>Turn a spare tablet or laptop into a second screen on your desk with zero cloud lag or paid subscriptions.</p>
-      </div>
-      <div class="cell">
-        <h3>Separate App, Same Simple Setup</h3>
-        <p>BeamDrop stays fast for file sharing while BeamStream stays focused on smooth live video and controls.</p>
-      </div>
-    </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -143,6 +171,7 @@
       <span>BeamDrop &amp; BeamStream · GNU GPL-3.0 · By <a href="https://github.com/p4inz-code" target="_blank" rel="noopener">p4inz-code</a></span>
       <div class="footer-links">
         <a href="index.html">Overview</a>
+        <a href="beamstream.html">BeamStream</a>
         <a href="guide.html">Guide</a>
         <a href="security.html">Security</a>
         <a href="downloads.html">Downloads</a>
