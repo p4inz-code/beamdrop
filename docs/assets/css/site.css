@@ -416,21 +416,20 @@ h1 {
 .stage-3d {
   position: relative;
   transform-style: preserve-3d;
-  transform: rotateX(7deg) rotateY(-3deg);
+  transform: none;
   transition: transform 240ms var(--ease);
 }
 @keyframes float3d {
-  0%, 100% { transform: rotateX(9deg) rotateY(-4deg) translateY(0px); }
-  50% { transform: rotateX(5deg) rotateY(4deg) translateY(-8px); }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
 }
 .device-desktop {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 14px;
-  padding: 10px;
-  box-shadow: 0 36px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border);
-  transform: translateZ(0px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.28);
   overflow: hidden;
 }
 .device-chrome {
@@ -1258,12 +1257,13 @@ input[type="checkbox"]:checked::after {
   opacity: 1;
   transform: translateY(-50%) translateX(0);
 }
-@media (max-width: 1279px) {
+@media (max-width: 1559px) {
   .float-island {
-    right: 50%;
+    right: auto;
+    left: 50%;
     top: auto;
-    bottom: 14px;
-    transform: translateX(50%);
+    bottom: 16px;
+    transform: translateX(-50%);
     flex-direction: row;
     padding: 6px 10px;
   }
