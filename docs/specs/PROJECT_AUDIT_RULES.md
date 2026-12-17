@@ -14,3 +14,6 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
    - Every website page and app view must be audited across real user personas (first-time visitor, gamer/streamer, keyboard/screen-reader user, and mobile browser user).
    - Keep `docs/` structured with HTML + root metadata at `docs/`, CSS/JS/media under `docs/assets/`, screenshots under `docs/screenshots/`, and specs under `docs/specs/`.
    - Require accessible `.skip-link` navigation, keyboard-visible `Ctrl+K` scrolling, zero overlapping fixed docks, and `prefers-reduced-motion` parity on all animations.
+10. **Zero Duplicate Controls & Accurate Capacity Claims**:
+   - No button/preset group across `docs/`, `src/`, or `apps/` may contain adjacent duplicate `<button>` options.
+   - All capacity numbers (`1 TB` max file, `128` Room Mode guests, `63` automated tests, `24` emulators) must stay synchronized with server limits.

@@ -59,6 +59,19 @@ const siteJsPath = path.join(root, 'docs/assets/js/site.js');
 if (!fs.existsSync(siteJsPath) || !fs.readFileSync(siteJsPath, 'utf8').includes('skip-link')) {
   failures.push('docs/assets/js/site.js missing accessible .skip-link');
 }
+for (const base of ['docs', 'src', 'apps/beamstream']) {
+  for (const file of walk(path.join(root, base))) {
+    if (!file.endsWith('.html')) continue;
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const txt = fs.readFileSync(file, 'utf8');
+    if (/(<button\b[^>]*>[^<]+<\/button>)\s*\1/.test(txt)) {
+      failures.push(`Duplicate adjacent button found in ${rel}`);
+    }
+    if (base === 'docs' && /(?:Room \(64\)|Up to 64 Guests|64 Guests|64 guests)/.test(txt)) {
+      failures.push(`Stale 64 Room Mode claim in ${rel} (should be 128)`);
+    }
+  }
+}
 
 if (failures.length) {
   console.error('STATIC AUDIT FAILURES:\n - ' + failures.join('\n - '));

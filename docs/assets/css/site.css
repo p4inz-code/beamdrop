@@ -913,29 +913,54 @@ input[type="checkbox"]:checked::after {
 }
 
 .phone-bezel {
-  max-width: 310px;
+  position: relative;
+  max-width: 288px;
   margin: 0 auto;
-  background: var(--bg);
-  border: 2px solid var(--border-strong);
-  border-radius: 26px;
-  padding: 14px;
+  background: #0c0c0f;
+  border: 4px solid #27272d;
+  border-radius: 36px;
+  padding: 28px 12px 20px;
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.36), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.phone-bezel::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68px;
+  height: 12px;
+  border-radius: 999px;
+  background: #1c1c22;
+}
+.phone-bezel::after {
+  content: "";
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
 }
 .phone-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 10.5px;
+  color: #a1a1aa;
   margin-bottom: 10px;
+  padding: 0 4px;
 }
-.phone-tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.phone-tabs { display: flex; gap: 4px; margin-bottom: 10px; flex-wrap: wrap; }
 .phone-screen {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 18px;
   padding: 14px;
-  min-height: 170px;
+  min-height: 290px;
   font-size: 13px;
 }
 .phone-item {
