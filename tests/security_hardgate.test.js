@@ -201,6 +201,8 @@ test('Hard-Gate 7: CRLF Header Injection & Collect Mode + N-Time Auto-Expire + S
     headers: { Authorization: `Bearer ${token}` }
   });
   assert.equal(dlRes.status, 200);
-  await new Promise((r) => setTimeout(r, 30));
+  for (let i = 0; i < 10 && s.sharedItems.has(dlTarget.id); i++) {
+    await new Promise((r) => setTimeout(r, 25));
+  }
   assert.equal(s.sharedItems.has(dlTarget.id), false, 'maxDownloads=1 must auto-remove after 1 download');
 });
