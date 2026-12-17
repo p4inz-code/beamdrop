@@ -12,6 +12,20 @@ const { OsInputExecutor, detectViGEmBus, VK_MAP } = require('../apps/beamstream/
 const { BeamStreamServer, sanitizeIceServers, isLoopbackIp } = require('../apps/beamstream/server');
 const { classifySource } = require('../apps/beamstream/sources');
 const { chromium } = require('playwright-core');
+
+function findBrowserExecutable() {
+  const candidates = [
+    process.env.BEAMDROP_BROWSER_PATH,
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  ].filter(Boolean);
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
 const { network, logger } = require('../src/shared');
 const { installBeamDrop } = require('../src/installer/engine');
 
@@ -233,7 +247,9 @@ test('BeamStream Adversarial Security: frame caps, kick token revocation, panic-
   }
 });
 
-test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame Mode when WebRTC stalls', async () => {
+test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame Mode when WebRTC stalls', async (t) => {
+  const executablePath = findBrowserExecutable();
+  if (!executablePath) { t.skip('No browser executable'); return; }
   const srv = new BeamStreamServer({ port: 0, pin: '5555' });
   const port = await srv.start();
   // Minimal valid 1x1 JPEG bytes
@@ -258,7 +274,7 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
       req.end(tinyJpeg);
     });
 
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     try {
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });
@@ -395,10 +411,7 @@ test('BeamStream OsInputExecutor: maps VK codes safely and detects ViGEmBus with
 });
 
 test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamepad, Arcade, Racing, Touchpad, Buzzer)', async (t) => {
-  const exe = [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
-  ].find((p) => fs.existsSync(p));
+  const exe = findBrowserExecutable();
   if (!exe) { t.skip('No browser executable'); return; }
 
   const srv = new BeamStreamServer({ port: 0, pin: '2468', allowRemoteInput: true });
@@ -551,17 +564,20 @@ test('BeamStream Fallback Frame & Chromeless HUD: /api/host/frame -> /api/stream
     assert.deepEqual(gotFrame.body, fakeJpeg);
 
     // 4. Chromeless /stream?hud=0 keeps .hud-top hidden after PIN auth
-    const browser = await chromium.launch({ headless: true });
-    try {
-      const page = await browser.newPage();
-      await page.goto(`http://127.0.0.1:${port}/stream?hud=0`, { waitUntil: 'domcontentloaded' });
-      await page.fill('#pin-input', '2468');
-      await page.click('#pin-form button[type="submit"]');
-      await page.waitForSelector('#player-screen:not(.hidden)');
-      const hudHidden = await page.evaluate(() => document.querySelector('.hud-top')?.classList.contains('hidden'));
-      assert.equal(hudHidden, true);
-    } finally {
-      await browser.close();
+    const executablePath = findBrowserExecutable();
+    if (executablePath) {
+      const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+      try {
+        const page = await browser.newPage();
+        await page.goto(`http://127.0.0.1:${port}/stream?hud=0`, { waitUntil: 'domcontentloaded' });
+        await page.fill('#pin-input', '2468');
+        await page.click('#pin-form button[type="submit"]');
+        await page.waitForSelector('#player-screen:not(.hidden)');
+        const hudHidden = await page.evaluate(() => document.querySelector('.hud-top')?.classList.contains('hidden'));
+        assert.equal(hudHidden, true);
+      } finally {
+        await browser.close();
+      }
     }
   } finally {
     await srv.stop();
@@ -662,7 +678,9 @@ test('BeamStream Adversarial Security: frame caps, kick token revocation, panic-
   }
 });
 
-test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame Mode when WebRTC stalls', async () => {
+test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame Mode when WebRTC stalls', async (t) => {
+  const executablePath = findBrowserExecutable();
+  if (!executablePath) { t.skip('No browser executable'); return; }
   const srv = new BeamStreamServer({ port: 0, pin: '5555' });
   const port = await srv.start();
   // Minimal valid 1x1 JPEG bytes
@@ -687,7 +705,7 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
       req.end(tinyJpeg);
     });
 
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     try {
       const page = await browser.newPage();
       await page.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });

@@ -20,3 +20,5 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
 11. **Pre-Implementation Plan & Workflow Audit Gate**:
    - Every plan or spec (`docs/specs/*PLAN*.md`) must be audited before implementation for Security/Zero-Trust, `P4INZ_RULES` compliance, Option Isolation, Error/Log Redaction, Multi-Tier Fallbacks, and Test/Docs Sync.
    - CI and Release workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`) must run `audit:static`, `test:hardgate`, `test:beamstream`, `test:mesh`, and verify release tag parity with `package.json`.
+12. **Post-Push CI Verification**:
+   - After every `git push` to `main` or tag push, verify the resulting GitHub Actions CI / Release workflow run (`gh run list` or GitHub Actions API) completes with zero failures; if any job fails, diagnose and fix before moving on.
