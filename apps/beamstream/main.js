@@ -5,9 +5,11 @@ const { app, BrowserWindow, ipcMain, desktopCapturer, shell } = require('electro
 const path = require('path');
 const { network } = require('../../src/shared');
 const { BeamStreamServer } = require('./server');
+const { OsInputExecutor, detectViGEmBus } = require('./os-input');
 
 let mainWindow = null;
 let streamServer = null;
+let osInput = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -30,7 +32,11 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
-  streamServer = new BeamStreamServer({ port: 5060 });
+  osInput = new OsInputExecutor({ enabled: process.platform === 'win32' });
+  streamServer = new BeamStreamServer({
+    port: 5070,
+    onInputExecute: (payload) => osInput.execute(payload)
+  });
   await streamServer.start();
   createWindow();
 
@@ -51,7 +57,8 @@ app.whenReady().then(async () => {
       maxSpectators: streamServer.maxSpectators,
       airgapMode: streamServer.airgapMode,
       allowRemoteInput: streamServer.inputBridge.allowRemoteInput,
-      panicLocked: streamServer.inputBridge.panicLocked
+      panicLocked: streamServer.inputBridge.panicLocked,
+      vigembusAvailable: detectViGEmBus()
     };
   });
 
@@ -90,6 +97,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', async () => {
+  if (osInput) osInput.dispose();
   if (streamServer) await streamServer.stop();
   app.quit();
 });

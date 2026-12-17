@@ -8,7 +8,9 @@ const path = require('node:path');
 const { WebSocket } = require('ws');
 
 const { InputBridge } = require('../apps/beamstream/input-bridge');
+const { OsInputExecutor, detectViGEmBus, VK_MAP } = require('../apps/beamstream/os-input');
 const { BeamStreamServer, sanitizeIceServers, isLoopbackIp } = require('../apps/beamstream/server');
+const { chromium } = require('playwright-core');
 const { network } = require('../src/shared');
 const { installBeamDrop } = require('../src/installer/engine');
 
@@ -167,5 +169,66 @@ test('Suite Installer Engine: writes suite.json with selected BeamDrop / BeamStr
     assert.equal(suite.beamstream, true);
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('BeamStream OsInputExecutor: maps VK codes safely and detects ViGEmBus without crashing', () => {
+  assert.equal(VK_MAP.KeyW, 0x57);
+  assert.equal(VK_MAP.Space, 0x20);
+  assert.equal(typeof detectViGEmBus(), 'boolean');
+  const exec = new OsInputExecutor({ enabled: false });
+  assert.equal(exec.execute({ event: { t: 'key', code: 'KeyW', down: true } }), false);
+  exec.dispose();
+});
+
+test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamepad, Arcade, Racing, Touchpad, Buzzer)', async (t) => {
+  const exe = [
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+  ].find((p) => fs.existsSync(p));
+  if (!exe) { t.skip('No browser executable'); return; }
+
+  const srv = new BeamStreamServer({ port: 0, pin: '2468', allowRemoteInput: true });
+  const port = await srv.start();
+  const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1120, height: 760 } });
+    await page.addInitScript(() => {
+      window.beamstream = {
+        getState: async () => ({
+          port: 5060, pin: '2468', hostSecret: 'x', url: 'http://127.0.0.1:5060/stream',
+          qrDataUrl: '', interfaces: [{ name: 'Wi-Fi', address: '127.0.0.1', kind: 'wifi' }],
+          recommendedAddress: '127.0.0.1', maxSpectators: 16, vigembusAvailable: false
+        }),
+        getSources: async () => [{ id: 'screen:0', name: 'Display 1', kind: 'screen', thumbnail: '' }],
+        openLocalGame: async () => ({ ok: true }),
+        minimize: () => {}, maximize: () => {}, close: () => {}
+      };
+    });
+    await page.goto('file:///' + path.resolve(__dirname, '../apps/beamstream/renderer/index.html').replace(/\\/g, '/'), { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('select').count(), 0);
+    await page.click('#chk-reduce-motion');
+    assert.equal(await page.getAttribute('html', 'data-reduce-motion'), 'true');
+
+    // Viewer 5 layouts
+    const vPage = await browser.newPage({ viewport: { width: 844, height: 420 } });
+    await vPage.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });
+    await vPage.fill('#pin-input', '2468');
+    await vPage.click('#pin-form button[type="submit"]');
+    await vPage.waitForSelector('#player-screen:not(.hidden)');
+
+    // Promote viewer to P1 via host API
+    const viewerId = [...srv.viewers.keys()][0];
+    await httpJson(port, 'POST', `/api/viewers/${viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+    await vPage.waitForSelector('#layout-bar:not(.hidden)');
+
+    for (const layout of ['arcade', 'racing', 'touchpad', 'buzzer', 'gamepad']) {
+      await vPage.click(`#layout-bar [data-layout="${layout}"]`);
+      assert.equal(await vPage.locator(`#pad-${layout}:not(.hidden)`).count(), 1);
+    }
+  } finally {
+    await browser.close();
+    await srv.stop();
   }
 });

@@ -111,6 +111,7 @@
               <label class="toggle-lbl"><input id="chk-audio" type="checkbox" class="switch" checked /> System Audio</label>
               <label class="toggle-lbl"><input id="chk-remote-input" type="checkbox" class="switch" /> Allow Remote Input</label>
               <label class="toggle-lbl"><input id="chk-airgap" type="checkbox" class="switch" /> Airgap (0-Egress ICE)</label>
+              <label class="toggle-lbl"><input id="chk-reduce-motion" type="checkbox" class="switch" /> Reduce Motion</label>
             </div>
           </div>
         </section>
@@ -120,6 +121,16 @@
             <div>
               <h2>Connected Viewers &amp; Players</h2>
               <p class="view-sub">Assign P1-P4 controller slots or keep viewers in Spectator mode (max 16)</p>
+            </div>
+            <div class="custom-select" id="cs-layout">
+              <button type="button" class="custom-select-trigger"><span id="layout-label">Gamepad</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="custom-select-menu">
+                <button type="button" class="custom-select-opt active" data-val="gamepad">Gamepad</button>
+                <button type="button" class="custom-select-opt" data-val="arcade">Arcade</button>
+                <button type="button" class="custom-select-opt" data-val="racing">Racing</button>
+                <button type="button" class="custom-select-opt" data-val="touchpad">Touchpad</button>
+                <button type="button" class="custom-select-opt" data-val="buzzer">Buzzer</button>
+              </div>
             </div>
           </div>
           <div id="viewers-list" class="panel-card">
@@ -137,7 +148,11 @@
           <div class="panel-card sdk-card">
             <div class="sdk-row">
               <span>Local Game SDK WebSocket (127.0.0.1 only)</span>
-              <code id="sdk-ws-url" class="mono">ws://127.0.0.1:5060/ws/game-sdk</code>
+              <code id="sdk-ws-url" class="mono">ws://127.0.0.1:5070/ws/game-sdk</code>
+            </div>
+            <div class="sdk-row">
+              <span>OS Input &amp; Controller Driver</span>
+              <code id="vigembus-status" class="mono">Checking...</code>
             </div>
             <div class="sdk-row">
               <span>Launch Local Game URL</span>

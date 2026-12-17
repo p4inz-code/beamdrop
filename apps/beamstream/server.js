@@ -94,7 +94,7 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
 
 class BeamStreamServer {
   constructor(options = {}) {
-    this.port = Number(options.port) || 5060;
+    this.port = options.port !== undefined ? Number(options.port) : 5070;
     this.pin = String(options.pin || String(crypto.randomInt(1000, 9999)));
     this.requirePin = options.requirePin !== false;
     this.airgapMode = !!options.airgapMode;

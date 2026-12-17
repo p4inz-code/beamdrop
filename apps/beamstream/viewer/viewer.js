@@ -6,17 +6,33 @@ let ws = null;
 let pc = null;
 let canControl = false;
 let currentSlot = 'spectator';
+let currentLayout = 'gamepad';
 const padButtons = new Array(16).fill(0);
 let padAxes = [0, 0, 0, 0];
+
+const LAYOUT_IDS = ['gamepad', 'arcade', 'racing', 'touchpad', 'buzzer'];
 
 function sendInput(event) {
   if (!canControl || !ws || ws.readyState !== 1) return;
   ws.send(JSON.stringify({ type: 'input', event }));
 }
 
+function setLayout(layout) {
+  if (!LAYOUT_IDS.includes(layout)) return;
+  currentLayout = layout;
+  document.querySelectorAll('#layout-bar [data-layout]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.layout === layout);
+  });
+  updateHud();
+}
+
 function updateHud() {
-  $('hud-status').textContent = `LIVE · ${currentSlot}`;
-  $('pad-overlay').classList.toggle('hidden', !canControl);
+  $('hud-status').textContent = `LIVE · ${currentSlot.toUpperCase()}`;
+  $('layout-bar').classList.toggle('hidden', !canControl);
+  for (const id of LAYOUT_IDS) {
+    const el = $(`pad-${id}`);
+    if (el) el.classList.toggle('hidden', !canControl || currentLayout !== id);
+  }
 }
 
 async function startSession(token) {
@@ -31,17 +47,14 @@ async function startSession(token) {
     if (msg.type === 'welcome') {
       currentSlot = msg.slot || 'spectator';
       canControl = !!msg.canControl;
+      if (msg.layout) currentLayout = msg.layout;
       updateHud();
       pc = new RTCPeerConnection({ iceServers: msg.iceServers || [] });
       pc.ontrack = (e) => {
-        if (e.streams && e.streams[0]) {
-          $('stream-video').srcObject = e.streams[0];
-        }
+        if (e.streams && e.streams[0]) $('stream-video').srcObject = e.streams[0];
       };
       pc.onicecandidate = (e) => {
-        if (e.candidate && ws.readyState === 1) {
-          ws.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
-        }
+        if (e.candidate && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
       };
     } else if (msg.type === 'offer' && pc) {
       await pc.setRemoteDescription(msg.sdp);
@@ -53,10 +66,13 @@ async function startSession(token) {
     } else if (msg.type === 'role_updated') {
       currentSlot = msg.slot || 'spectator';
       canControl = !!msg.canControl;
+      if (msg.layout) currentLayout = msg.layout;
       updateHud();
+    } else if (msg.type === 'layout_updated' && msg.layout) {
+      setLayout(msg.layout);
     } else if (msg.type === 'panic_lock' || msg.type === 'kicked') {
       if (pc) pc.close();
-      $('hud-status').textContent = msg.type === 'panic_lock' ? 'Locked by host' : 'Disconnected';
+      $('hud-status').textContent = msg.type === 'panic_lock' ? 'LOCKED' : 'DISCONNECTED';
       canControl = false;
       updateHud();
     }
@@ -80,6 +96,10 @@ $('pin-form').addEventListener('submit', async (e) => {
   await startSession(data.token);
 });
 
+document.querySelectorAll('#layout-bar [data-layout]').forEach((btn) => {
+  btn.addEventListener('click', () => setLayout(btn.dataset.layout));
+});
+
 $('btn-unmute').onclick = () => {
   const v = $('stream-video');
   v.muted = !v.muted;
@@ -91,6 +111,45 @@ $('btn-fullscreen').onclick = () => {
   else document.exitFullscreen?.();
 };
 
+// Analog Thumbstick drag
+const stick = $('touch-stick');
+const knob = $('stick-knob');
+if (stick && knob) {
+  let activePtr = null;
+  const updateStick = (clientX, clientY) => {
+    const r = stick.getBoundingClientRect();
+    const maxR = r.width / 2 - 18;
+    const dx = clientX - (r.left + r.width / 2);
+    const dy = clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(maxR, dist);
+    const ang = Math.atan2(dy, dx);
+    const nx = dist > 0 ? Math.cos(ang) * (clamped / maxR) : 0;
+    const ny = dist > 0 ? Math.sin(ang) * (clamped / maxR) : 0;
+    knob.style.transform = `translate(${nx * maxR}px, ${ny * maxR}px)`;
+    padAxes = [Number(nx.toFixed(3)), Number(ny.toFixed(3)), 0, 0];
+    sendInput({ t: 'pad', axes: padAxes, buttons: padButtons });
+  };
+  stick.addEventListener('pointerdown', (e) => {
+    activePtr = e.pointerId;
+    stick.setPointerCapture?.(e.pointerId);
+    updateStick(e.clientX, e.clientY);
+  });
+  stick.addEventListener('pointermove', (e) => {
+    if (activePtr === e.pointerId) updateStick(e.clientX, e.clientY);
+  });
+  const resetStick = (e) => {
+    if (activePtr !== e.pointerId) return;
+    activePtr = null;
+    knob.style.transform = '';
+    padAxes = [0, 0, 0, 0];
+    sendInput({ t: 'pad', axes: padAxes, buttons: padButtons });
+  };
+  stick.addEventListener('pointerup', resetStick);
+  stick.addEventListener('pointercancel', resetStick);
+}
+
+// Gamepad, Arcade, and Racing pedal buttons
 document.querySelectorAll('[data-btn]').forEach((btn) => {
   const idx = Number(btn.dataset.btn);
   const press = (down) => {
@@ -100,4 +159,53 @@ document.querySelectorAll('[data-btn]').forEach((btn) => {
   btn.addEventListener('pointerdown', () => press(true));
   btn.addEventListener('pointerup', () => press(false));
   btn.addEventListener('pointercancel', () => press(false));
+});
+
+// Racing Steer buttons
+document.querySelectorAll('[data-steer]').forEach((btn) => {
+  const dir = Number(btn.dataset.steer);
+  const steer = (down) => {
+    padAxes = [down ? dir : 0, 0, 0, 0];
+    sendInput({ t: 'pad', axes: padAxes, buttons: padButtons });
+  };
+  btn.addEventListener('pointerdown', () => steer(true));
+  btn.addEventListener('pointerup', () => steer(false));
+  btn.addEventListener('pointercancel', () => steer(false));
+});
+
+// Touchpad + WASD + Mouse buttons
+const tp = $('touchpad-surface');
+if (tp) {
+  let prev = null;
+  tp.addEventListener('pointerdown', (e) => { prev = { x: e.clientX, y: e.clientY }; tp.setPointerCapture?.(e.pointerId); });
+  tp.addEventListener('pointermove', (e) => {
+    if (!prev) return;
+    const dx = Math.max(-1, Math.min(1, (e.clientX - prev.x) / 160));
+    const dy = Math.max(-1, Math.min(1, (e.clientY - prev.y) / 160));
+    prev = { x: e.clientX, y: e.clientY };
+    sendInput({ t: 'mm', dx: Number(dx.toFixed(3)), dy: Number(dy.toFixed(3)) });
+  });
+  tp.addEventListener('pointerup', () => { prev = null; });
+  tp.addEventListener('pointercancel', () => { prev = null; });
+}
+
+document.querySelectorAll('[data-key]').forEach((btn) => {
+  const code = btn.dataset.key;
+  btn.addEventListener('pointerdown', () => sendInput({ t: 'key', code, down: true }));
+  btn.addEventListener('pointerup', () => sendInput({ t: 'key', code, down: false }));
+  btn.addEventListener('pointercancel', () => sendInput({ t: 'key', code, down: false }));
+});
+
+document.querySelectorAll('[data-mouse]').forEach((btn) => {
+  const b = Number(btn.dataset.mouse);
+  btn.addEventListener('pointerdown', () => sendInput({ t: 'mc', b, down: true }));
+  btn.addEventListener('pointerup', () => sendInput({ t: 'mc', b, down: false }));
+  btn.addEventListener('pointercancel', () => sendInput({ t: 'mc', b, down: false }));
+});
+
+document.querySelectorAll('[data-buzzer]').forEach((btn) => {
+  const b = Number(btn.dataset.buzzer);
+  btn.addEventListener('pointerdown', () => sendInput({ t: 'buzzer', b, down: true }));
+  btn.addEventListener('pointerup', () => sendInput({ t: 'buzzer', b, down: false }));
+  btn.addEventListener('pointercancel', () => sendInput({ t: 'buzzer', b, down: false }));
 });

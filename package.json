@@ -5,6 +5,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
+    "stream": "electron apps/beamstream/main.js",
     "server": "node src/cli.js",
     "test": "node --test tests/server.test.js",
     "test:v320": "node --test tests/v320_security_perf.test.js",
@@ -14,7 +15,8 @@
     "test:e2e": "node --test tests/e2e.test.js",
     "test:beamstream": "node --test tests/beamstream.test.js",
     "dist:dir": "electron-builder --dir",
-    "dist:win": "electron-builder --win && node scripts/build-custom-installer.js"
+    "dist:win": "electron-builder --win && node scripts/build-custom-installer.js",
+    "dist:beamstream": "electron-builder --win --config.extraMetadata.main=apps/beamstream/main.js --config.productName=BeamStream --config.appId=com.p4inzcode.beamstream"
   },
   "build": {
     "appId": "com.p4inzcode.beamdrop",

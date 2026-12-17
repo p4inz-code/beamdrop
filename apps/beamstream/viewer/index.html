@@ -5,26 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BeamStream Player</title>
   <style>
-    :root { --bg:#09090b; --surface:#0e0e11; --border:rgba(255,255,255,0.1); --text:#f4f4f5; --muted:#a1a1aa; --accent:#3b82f6; --success:#22c55e; --mono:ui-monospace,Menlo,monospace; }
+    :root { --bg:#09090b; --surface:#0e0e11; --border:rgba(255,255,255,0.12); --text:#f4f4f5; --muted:#a1a1aa; --accent:#3b82f6; --success:#22c55e; --mono:"Geist Mono",ui-monospace,Menlo,monospace; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; height:100dvh; overflow:hidden; display:flex; flex-direction:column; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; height:100dvh; overflow:hidden; display:flex; flex-direction:column; user-select:none; }
+    [data-reduce-motion="true"] * { transition:none !important; animation:none !important; }
     .hidden { display:none !important; }
     .auth-wrap { flex:1; display:grid; place-items:center; padding:20px; }
-    .auth-card { width:100%; max-width:360px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:12px; }
-    .input { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px; }
-    .btn { padding:10px 14px; border-radius:9px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:var(--text); font-size:13px; font-weight:600; cursor:pointer; }
+    .auth-card { width:100%; max-width:360px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:20px; display:flex; flex-direction:column; gap:12px; }
+    .input { width:100%; padding:10px 12px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px; }
+    .btn { padding:7px 12px; border-radius:6px; border:1px solid var(--border); background:rgba(255,255,255,0.06); color:var(--text); font-size:12px; font-weight:600; cursor:pointer; }
     .btn-primary { background:#f4f4f5; color:#09090b; border-color:#f4f4f5; }
+    .btn.active { border-color:var(--accent); color:#fff; background:rgba(59,130,246,0.18); }
     .player-stage { position:relative; flex:1; background:#000; display:flex; align-items:center; justify-content:center; }
     video { width:100%; height:100%; object-fit:contain; }
-    .hud-top { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; pointer-events:none; z-index:10; }
+    .hud-top { position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; pointer-events:none; z-index:10; }
     .hud-top > * { pointer-events:auto; }
-    .pill { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:999px; background:rgba(9,9,11,0.78); border:1px solid var(--border); font-family:var(--mono); font-size:12px; }
-    .dot { width:7px; height:7px; border-radius:50%; background:var(--success); }
+    .hud-tag { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border-radius:6px; background:rgba(9,9,11,0.85); border:1px solid var(--border); font-family:var(--mono); font-size:11.5px; }
+    .dot { width:7px; height:7px; border-radius:2px; background:var(--success); }
+    .layout-bar { display:inline-flex; gap:3px; padding:3px; border-radius:6px; background:rgba(9,9,11,0.85); border:1px solid var(--border); }
     .pad-overlay { position:absolute; bottom:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; z-index:10; }
     .pad-overlay > * { pointer-events:auto; }
-    .stick { width:92px; height:92px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.24); background:rgba(9,9,11,0.6); display:grid; place-items:center; font-size:11px; color:var(--muted); touch-action:none; }
-    .abxy { display:grid; grid-template-columns:repeat(3,38px); gap:5px; }
-    .abxy button { width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.72); color:#fff; font-weight:700; touch-action:none; }
+    .stick { width:104px; height:104px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.28); background:rgba(9,9,11,0.65); position:relative; display:grid; place-items:center; font-family:var(--mono); font-size:10px; color:var(--muted); touch-action:none; }
+    .stick-knob { width:38px; height:38px; border-radius:50%; background:rgba(244,244,245,0.85); position:absolute; pointer-events:none; }
+    .abxy { display:grid; grid-template-columns:repeat(3,40px); gap:5px; }
+    .arcade-grid { display:grid; grid-template-columns:repeat(3,48px); gap:6px; }
+    .dpad-grid { display:grid; grid-template-columns:repeat(3,38px); gap:4px; }
+    .pad-btn { min-width:38px; height:38px; border-radius:6px; border:1px solid rgba(255,255,255,0.26); background:rgba(9,9,11,0.78); color:#fff; font-family:var(--mono); font-size:11.5px; font-weight:700; touch-action:none; cursor:pointer; }
+    .pad-btn:active { background:var(--accent); border-color:var(--accent); }
+    .trackpad { width:220px; height:120px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.72); display:grid; place-items:center; font-family:var(--mono); font-size:11px; color:var(--muted); touch-action:none; }
+    .buzzer-row { width:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .buzzer-btn { height:78px; border-radius:6px; border:1px solid var(--border); background:rgba(14,14,17,0.88); color:#fff; font-family:var(--mono); font-size:18px; font-weight:700; touch-action:none; cursor:pointer; }
+    .race-pedals { display:flex; gap:10px; }
+    .race-pedal { width:76px; height:88px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.78); color:#fff; font-family:var(--mono); font-size:12px; font-weight:700; touch-action:none; }
     .err { color:#fda4af; font-size:12.5px; }
   </style>
 </head>
@@ -32,8 +44,8 @@
   <div id="auth-screen" class="auth-wrap">
     <form id="pin-form" class="auth-card">
       <h2 style="font-size:18px;">BeamStream Player</h2>
-      <p style="font-size:12.5px;color:var(--muted);">Enter the host PIN to watch or join as a wireless controller.</p>
-      <input id="label-input" class="input" type="text" placeholder="Device name (e.g. Pixel 8)" value="Browser Player" />
+      <p style="font-size:12.5px;color:var(--muted);">Enter the host PIN to watch, use a wireless second screen, or join as P1-P4 controller.</p>
+      <input id="label-input" class="input" type="text" placeholder="Device name (e.g. Demo Phone)" value="Browser Player" />
       <input id="pin-input" class="input" type="password" inputmode="numeric" maxlength="8" placeholder="4-digit PIN" required />
       <div id="auth-err" class="err hidden"></div>
       <button type="submit" class="btn btn-primary">Connect to Stream</button>
@@ -43,18 +55,82 @@
   <div id="player-screen" class="player-stage hidden">
     <video id="stream-video" autoplay playsinline muted></video>
     <div class="hud-top">
-      <div class="pill"><span class="dot"></span><span id="hud-status">LIVE · Spectator</span></div>
-      <div style="display:flex;gap:8px;">
+      <div class="hud-tag"><span class="dot"></span><span id="hud-status">LIVE · SPEC</span></div>
+      <div id="layout-bar" class="layout-bar hidden">
+        <button type="button" class="btn active" data-layout="gamepad">Gamepad</button>
+        <button type="button" class="btn" data-layout="arcade">Arcade</button>
+        <button type="button" class="btn" data-layout="racing">Racing</button>
+        <button type="button" class="btn" data-layout="touchpad">Touchpad</button>
+        <button type="button" class="btn" data-layout="buzzer">Buzzer</button>
+      </div>
+      <div style="display:flex;gap:6px;">
         <button id="btn-unmute" type="button" class="btn">Unmute</button>
         <button id="btn-fullscreen" type="button" class="btn">Fullscreen</button>
       </div>
     </div>
-    <div id="pad-overlay" class="pad-overlay hidden">
-      <div id="touch-stick" class="stick">STICK</div>
+
+    <!-- Layout 1: Full Gamepad -->
+    <div id="pad-gamepad" class="pad-overlay hidden">
+      <div id="touch-stick" class="stick"><div id="stick-knob" class="stick-knob"></div></div>
       <div class="abxy">
-        <span></span><button type="button" data-btn="3">Y</button><span></span>
-        <button type="button" data-btn="2">X</button><span></span><button type="button" data-btn="1">B</button>
-        <span></span><button type="button" data-btn="0">A</button><span></span>
+        <span></span><button type="button" class="pad-btn" data-btn="3">Y</button><span></span>
+        <button type="button" class="pad-btn" data-btn="2">X</button><span></span><button type="button" class="pad-btn" data-btn="1">B</button>
+        <span></span><button type="button" class="pad-btn" data-btn="0">A</button><span></span>
+      </div>
+    </div>
+
+    <!-- Layout 2: Arcade 6-Button -->
+    <div id="pad-arcade" class="pad-overlay hidden">
+      <div class="dpad-grid">
+        <span></span><button type="button" class="pad-btn" data-btn="12">U</button><span></span>
+        <button type="button" class="pad-btn" data-btn="14">L</button><span></span><button type="button" class="pad-btn" data-btn="15">R</button>
+        <span></span><button type="button" class="pad-btn" data-btn="13">D</button><span></span>
+      </div>
+      <div class="arcade-grid">
+        <button type="button" class="pad-btn" data-btn="2">LP</button>
+        <button type="button" class="pad-btn" data-btn="3">MP</button>
+        <button type="button" class="pad-btn" data-btn="4">HP</button>
+        <button type="button" class="pad-btn" data-btn="0">LK</button>
+        <button type="button" class="pad-btn" data-btn="1">MK</button>
+        <button type="button" class="pad-btn" data-btn="5">HK</button>
+      </div>
+    </div>
+
+    <!-- Layout 3: Racing -->
+    <div id="pad-racing" class="pad-overlay hidden">
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="race-pedal" data-steer="-1">LEFT</button>
+        <button type="button" class="race-pedal" data-steer="1">RIGHT</button>
+      </div>
+      <div class="race-pedals">
+        <button type="button" class="race-pedal" data-btn="6">BRAKE</button>
+        <button type="button" class="race-pedal" data-btn="7">GAS</button>
+      </div>
+    </div>
+
+    <!-- Layout 4: Touchpad + WASD -->
+    <div id="pad-touchpad" class="pad-overlay hidden">
+      <div class="dpad-grid">
+        <span></span><button type="button" class="pad-btn" data-key="KeyW">W</button><span></span>
+        <button type="button" class="pad-btn" data-key="KeyA">A</button><button type="button" class="pad-btn" data-key="KeyS">S</button><button type="button" class="pad-btn" data-key="KeyD">D</button>
+        <button type="button" class="pad-btn" data-key="Space" style="grid-column:span 3;">SPACE</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+        <div id="touchpad-surface" class="trackpad">DRAG TO MOVE MOUSE</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="pad-btn" data-mouse="0" style="width:86px;">LEFT CLICK</button>
+          <button type="button" class="pad-btn" data-mouse="2" style="width:86px;">RIGHT CLICK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layout 5: Party Buzzer -->
+    <div id="pad-buzzer" class="pad-overlay hidden">
+      <div class="buzzer-row">
+        <button type="button" class="buzzer-btn" data-buzzer="0">1</button>
+        <button type="button" class="buzzer-btn" data-buzzer="1">2</button>
+        <button type="button" class="buzzer-btn" data-buzzer="2">3</button>
+        <button type="button" class="buzzer-btn" data-buzzer="3">4</button>
       </div>
     </div>
   </div>

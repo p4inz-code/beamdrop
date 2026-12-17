@@ -50,6 +50,34 @@ async function handleViewerJoin(viewerId) {
   }
 }
 
+setInterval(async () => {
+  if (!isStreaming || peerConnections.size === 0) return;
+  for (const pc of peerConnections.values()) {
+    try {
+      const stats = await pc.getStats();
+      let rtt = 0;
+      let lost = 0;
+      stats.forEach((rep) => {
+        if (rep.type === 'remote-inbound-rtp') {
+          if (rep.roundTripTime) rtt = rep.roundTripTime;
+          if (rep.packetsLost) lost += rep.packetsLost;
+        }
+      });
+      const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+      if (sender) {
+        const params = sender.getParameters();
+        if (params.encodings && params.encodings[0]) {
+          const targetBitrate = (lost > 15 || rtt > 0.12) ? 3000000 : 12000000;
+          if (params.encodings[0].maxBitrate !== targetBitrate) {
+            params.encodings[0].maxBitrate = targetBitrate;
+            await sender.setParameters(params).catch(() => {});
+          }
+        }
+      }
+    } catch (_) {}
+  }
+}, 2000);
+
 async function refreshSources() {
   const sources = await window.beamstream.getSources();
   const grid = $('sources-grid');
@@ -163,6 +191,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('qr-img').src = appState.qrDataUrl;
   $('pin-label').textContent = `PIN: ${appState.pin}`;
   $('sdk-ws-url').textContent = `ws://127.0.0.1:${appState.port}/ws/game-sdk`;
+  if ($('vigembus-status')) {
+    $('vigembus-status').textContent = appState.vigembusAvailable
+      ? 'ViGEmBus Xbox 360 + Mouse/KB Ready'
+      : 'Mouse/KB + Game SDK Ready (ViGEmBus optional)';
+  }
 
   const adapterMenu = $('adapter-menu');
   if (adapterMenu && Array.isArray(appState.interfaces)) {
@@ -224,6 +257,24 @@ window.addEventListener('DOMContentLoaded', async () => {
       $('cs-quality').classList.remove('open');
     };
   });
+
+  if ($('chk-reduce-motion')) {
+    $('chk-reduce-motion').onchange = () => {
+      document.documentElement.setAttribute('data-reduce-motion', $('chk-reduce-motion').checked ? 'true' : 'false');
+    };
+  }
+  if ($('cs-layout')) {
+    $('cs-layout').querySelector('.custom-select-trigger').onclick = () => $('cs-layout').classList.toggle('open');
+    $('cs-layout').querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.onclick = () => {
+        $('layout-label').textContent = opt.textContent;
+        $('cs-layout').querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        $('cs-layout').classList.remove('open');
+        postHost('/api/host/state', { controllerLayout: opt.dataset.val });
+      };
+    });
+  }
 
   $('btn-refresh-sources').onclick = refreshSources;
   $('btn-toggle-stream').onclick = toggleStream;
