@@ -87,6 +87,31 @@ app.whenReady().then(async () => {
     return { ok: false, error: 'Only localhost/127.0.0.1 URLs are allowed' };
   });
 
+  ipcMain.handle('stream:open-coop-arena', async () => {
+    const arenaWin = new BrowserWindow({
+      width: 920,
+      height: 580,
+      backgroundColor: '#09090b',
+      autoHideMenuBar: true,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      }
+    });
+    await arenaWin.loadFile(path.join(__dirname, 'examples', 'coop-arena.html'), {
+      query: { port: String(streamServer.port) }
+    });
+    return { ok: true };
+  });
+
+  ipcMain.handle('stream:set-capture-shield', (_e, enabled) => {
+    if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setContentProtection === 'function') {
+      mainWindow.setContentProtection(Boolean(enabled));
+    }
+    return { ok: true, enabled: Boolean(enabled) };
+  });
+
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.on('win:maximize', () => {
     if (!mainWindow) return;

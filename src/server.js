@@ -22,6 +22,7 @@ const {
   PinRateLimiter
 } = require('./security');
 const { sanitizeSlug, sanitizeCreatorLinks } = require('./settings');
+const { MeshDiscovery } = require('./shared/mesh');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -215,6 +216,7 @@ class BeamDropServer extends EventEmitter {
     this.httpServer = null;
     this.wss = null;
     this.cleanupTimer = null;
+    this.mesh = new MeshDiscovery({ app: 'beamdrop', port: this.port, airgapMode: Boolean(options.airgapMode) });
   }
 
   async init() {
@@ -888,12 +890,30 @@ class BeamDropServer extends EventEmitter {
     if (req.method === 'GET' && pathname === '/api/health') {
       return sendJson(res, 200, {
         ok: true,
+        app: 'beamdrop',
         ffmpegAvailable: this.ffmpegAvailable,
         hwEncoder: this.ffmpegHwEncoder,
         instantOpen: this.instantOpen,
         lowMemoryMode: this.lowMemoryMode,
         duplicatePolicy: this.duplicatePolicy
       });
+    }
+
+    if (pathname === '/api/mesh/peers') {
+      const ip = String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+      if (ip !== '127.0.0.1' && ip !== '::1') {
+        return sendJson(res, 403, { error: 'Host-only endpoint' });
+      }
+      if (req.method === 'GET') {
+        const probe = reqUrl.searchParams.get('probe') === '1';
+        const peers = await this.mesh.getPeers({ probe });
+        return sendJson(res, 200, { peers });
+      }
+      if (req.method === 'POST') {
+        const b = await readJsonBody(req).catch(() => ({}));
+        const out = await this.mesh.addManualPeer(b.host, b.label);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
     }
 
     if (req.method !== 'GET' && req.method !== 'HEAD' && !this.validateSameOrigin(req)) {
@@ -2277,6 +2297,7 @@ class BeamDropServer extends EventEmitter {
   }
 
   async stop() {
+    this.mesh?.stop();
     if (this.cleanupTimer) clearInterval(this.cleanupTimer);
     if (this.wsHeartbeatTimer) clearInterval(this.wsHeartbeatTimer);
 

@@ -25,6 +25,9 @@
       </div>
       <div class="window-controls">
         <button id="btn-panic" type="button" class="win-btn-pill" data-tip="Disconnect all viewers and zero inputs">Panic Lock</button>
+        <button id="btn-hide-ip" type="button" class="win-btn" data-tip="Hide IP &amp; QR (Capture Shield)" aria-label="Hide IP" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
         <button id="btn-theme" type="button" class="win-btn" data-tip="Toggle Dark/Light Theme" aria-label="Toggle Theme">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
         </button>
@@ -167,6 +170,10 @@
               <code id="vigembus-status" class="mono">Checking...</code>
             </div>
             <div class="sdk-row">
+              <span>Built-in Test Game (P1-P4 Phone Co-Op)</span>
+              <button id="btn-open-coop" type="button" class="btn btn-sm">Launch Co-Op Arena</button>
+            </div>
+            <div class="sdk-row">
               <span>Launch Local Game URL</span>
               <div class="btn-row">
                 <input id="local-game-url" type="text" class="input" value="http://127.0.0.1:3000" placeholder="http://127.0.0.1:3000" />
@@ -178,6 +185,7 @@
       </main>
     </div>
   </div>
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>

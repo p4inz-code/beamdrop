@@ -29,11 +29,28 @@ function setLayout(layout) {
 function updateHud() {
   $('hud-status').textContent = `LIVE · ${currentSlot.toUpperCase()}`;
   $('layout-bar').classList.toggle('hidden', !canControl);
+  if ($('spec-hint')) $('spec-hint').classList.toggle('hidden', canControl);
   for (const id of LAYOUT_IDS) {
     const el = $(`pad-${id}`);
     if (el) el.classList.toggle('hidden', !canControl || currentLayout !== id);
   }
 }
+
+setInterval(async () => {
+  if (!pc || pc.connectionState !== 'connected') return;
+  try {
+    const stats = await pc.getStats();
+    let fps = 0;
+    let rttMs = 0;
+    stats.forEach((rep) => {
+      if (rep.type === 'inbound-rtp' && rep.kind === 'video' && rep.framesPerSecond) fps = Math.round(rep.framesPerSecond);
+      if (rep.type === 'candidate-pair' && rep.state === 'succeeded' && rep.currentRoundTripTime) rttMs = Math.round(rep.currentRoundTripTime * 1000);
+    });
+    if ($('hud-stats') && (fps || rttMs)) {
+      $('hud-stats').textContent = `· ${fps || '--'} fps · ${rttMs || '--'} ms`;
+    }
+  } catch (_) {}
+}, 1500);
 
 async function startSession(token) {
   $('auth-screen').classList.add('hidden');

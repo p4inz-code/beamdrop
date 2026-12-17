@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('beamstream', {
   getState: () => ipcRenderer.invoke('stream:get-state'),
   getSources: () => ipcRenderer.invoke('stream:get-sources'),
   openLocalGame: (url) => ipcRenderer.invoke('stream:open-local-game', url),
+  openCoopArena: () => ipcRenderer.invoke('stream:open-coop-arena'),
+  setCaptureShield: (enabled) => ipcRenderer.invoke('stream:set-capture-shield', enabled),
   minimize: () => ipcRenderer.send('win:minimize'),
   maximize: () => ipcRenderer.send('win:maximize'),
   close: () => ipcRenderer.send('win:close')

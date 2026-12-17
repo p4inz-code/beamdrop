@@ -272,3 +272,24 @@ h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
   pointer-events: none;
   z-index: 50;
 }
+.qr-blurred { filter: blur(10px); }
+.win-btn.active-privacy { color: var(--accent); background: var(--surface-2); }
+.toast-host {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 60;
+  pointer-events: none;
+}
+.toast {
+  background: var(--surface-solid);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}

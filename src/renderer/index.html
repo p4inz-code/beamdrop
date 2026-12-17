@@ -17,14 +17,14 @@
           <path d="M16 6v12m-3-3 3 3 3-3" stroke="#3b82f6"/>
         </svg>
         <span class="titlebar-name">BeamDrop</span>
-        <button type="button" class="status-badge status-btn" id="lan-status-badge" title="View System Wellbeing">
+        <button type="button" class="status-badge status-btn" id="lan-status-badge" data-tip="View System Wellbeing">
           <span class="status-dot" id="lan-status-dot"></span>
           <span id="lan-status-text">Ready</span>
         </button>
-        <span id="capture-shield-badge" class="status-badge hidden" title="Screen Capture Protection Active (Black Screen on Share/Screenshot)">Capture Shield: ON</span>
+        <span id="capture-shield-badge" class="status-badge hidden" data-tip="Screen Capture Protection Active (Black Screen on Share/Screenshot)">Capture Shield: ON</span>
       </div>
       <div class="window-controls">
-        <div class="custom-select custom-select-sm" id="dd-header-locale" title="Language">
+        <div class="custom-select custom-select-sm" id="dd-header-locale" data-tip="Language">
           <button type="button" class="custom-select-trigger"><span class="dd-label">EN</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="custom-select-menu hidden">
             <button type="button" class="custom-select-opt active" data-val="en">English (EN)</button>
@@ -41,22 +41,22 @@
             <button type="button" class="custom-select-opt" data-val="id">Indonesia (ID)</button>
           </div>
         </div>
-        <button id="btn-hide-ip" class="win-btn" title="Hide IP (Privacy Mode)" aria-label="Hide IP" aria-pressed="false">
+        <button id="btn-hide-ip" class="win-btn" data-tip="Hide IP (Privacy Mode)" aria-label="Hide IP" aria-pressed="false">
           <svg id="eye-ip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-        <button id="btn-open-help" class="win-btn" title="Quick Guide &amp; About" aria-label="Help">
+        <button id="btn-open-help" class="win-btn" data-tip="Quick Guide &amp; About" aria-label="Help">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></svg>
         </button>
-        <button id="btn-open-settings" class="win-btn" title="Settings" aria-label="Settings">
+        <button id="btn-open-settings" class="win-btn" data-tip="Settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-        <button id="win-min" class="win-btn" title="Minimize" aria-label="Minimize">
+        <button id="win-min" class="win-btn" data-tip="Minimize" aria-label="Minimize">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
         </button>
-        <button id="win-max" class="win-btn" title="Maximize" aria-label="Maximize">
+        <button id="win-max" class="win-btn" data-tip="Maximize" aria-label="Maximize">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>
         </button>
-        <button id="win-close" class="win-btn win-close" title="Minimize to Tray" aria-label="Close">
+        <button id="win-close" class="win-btn win-close" data-tip="Minimize to Tray" aria-label="Close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
@@ -94,7 +94,7 @@
             <span id="updater-rail-label">Check Updates</span>
             <span id="updater-dot" class="update-dot hidden"></span>
           </button>
-          <button id="btn-rail-save" class="rail-btn" title="Open Save Folder">
+          <button id="btn-rail-save" class="rail-btn" data-tip="Open Save Folder">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
             <span class="truncate" id="rail-save-label">BeamDrop</span>
           </button>
@@ -176,14 +176,14 @@
                 <button id="btn-gen-wifi-qr" type="button" class="btn btn-primary btn-sm btn-full-w">Show Wi-Fi QR</button>
               </div>
               <div class="qr-veil-wrap">
-                <img id="qr-img" class="qr-clickable" title="Click to expand QR Code" alt="Scan to connect" />
-                <button type="button" id="btn-qr-eye" class="qr-eye-btn" title="Show/Hide QR Code" aria-label="Toggle QR visibility" aria-pressed="false">
+                <img id="qr-img" class="qr-clickable" data-tip="Click to expand QR Code" alt="Scan to connect" />
+                <button type="button" id="btn-qr-eye" class="qr-eye-btn" data-tip="Show/Hide QR Code" aria-label="Toggle QR visibility" aria-pressed="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
               <div class="url-row">
                 <div class="url-pill" id="server-url">http://...</div>
-                <button id="btn-copy-url" class="btn-icon" title="Copy Address">
+                <button id="btn-copy-url" class="btn-icon" data-tip="Copy Address">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 </button>
               </div>
@@ -192,10 +192,10 @@
               <div class="pin-row">
                 <span class="pin-label">PIN</span>
                 <span class="pin-code" id="pin-code">----</span>
-                <button id="btn-pin-eye" class="btn-icon" title="Show/Hide PIN" aria-label="Show/Hide PIN" aria-pressed="false">
+                <button id="btn-pin-eye" class="btn-icon" data-tip="Show/Hide PIN" aria-label="Show/Hide PIN" aria-pressed="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
-                <button id="btn-regen-pin" class="btn-icon" title="New PIN">
+                <button id="btn-regen-pin" class="btn-icon" data-tip="New PIN">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                 </button>
               </div>
@@ -205,7 +205,7 @@
               <div class="card">
                 <div class="field-row">
                   <span class="card-title" style="margin:0;">Network &amp; Security</span>
-                  <button id="btn-refresh-net" class="btn-icon-xs" title="Refresh Networks">
+                  <button id="btn-refresh-net" class="btn-icon-xs" data-tip="Refresh Networks">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                   </button>
                 </div>
@@ -233,7 +233,7 @@
                   <input type="checkbox" id="chk-disable-pin" class="switch" />
                 </label>
                 <div class="btn-row" style="margin-top:8px;">
-                  <button type="button" id="btn-panic-lock" class="btn btn-sm danger-btn btn-full-w" title="Immediately disconnect all guests and rotate PIN &amp; QR secret">Panic Lock (Revoke &amp; Rotate)</button>
+                  <button type="button" id="btn-panic-lock" class="btn btn-sm danger-btn btn-full-w" data-tip="Immediately disconnect all guests and rotate PIN &amp; QR secret">Panic Lock (Revoke &amp; Rotate)</button>
                 </div>
                 <label class="toggle-row" for="chk-one-time">
                   <span>One-Time Share (Remove after download)</span>
@@ -250,7 +250,7 @@
                 <div class="net-tools">
                   <button id="btn-fix-fw" class="btn btn-sm">Fix Firewall</button>
                   <button id="btn-open-hotspot" class="btn btn-sm">Hotspot</button>
-                  <button id="btn-adb-turbo" class="btn btn-sm" title="Map Android USB via adb reverse">USB Turbo (ADB)</button>
+                  <button id="btn-adb-turbo" class="btn btn-sm" data-tip="Map Android USB via adb reverse">USB Turbo (ADB)</button>
                 </div>
                 <div class="save-dir-box" style="margin-top:10px;">
                   <span class="field-label">Creator Presets &amp; Streamer Tools</span>
@@ -317,7 +317,7 @@
             <div class="clip-btns">
               <button id="btn-send-clip" class="btn btn-primary">Send</button>
               <button id="btn-paste-send" class="btn btn-sm">Paste &amp; Send</button>
-              <label class="clip-burn-opt" title="Auto-delete secret text after 60 seconds">
+              <label class="clip-burn-opt" data-tip="Auto-delete secret text after 60 seconds">
                 <input type="checkbox" id="chk-burn-clip" />
                 <span>Burn 60s</span>
               </label>
@@ -453,11 +453,11 @@
         <div class="setting-row">
           <span>Accent Color</span>
           <div class="accent-swatches" id="accent-swatches" role="radiogroup" aria-label="Accent color">
-            <button type="button" class="accent-swatch active" data-accent="blue" title="Blue"></button>
-            <button type="button" class="accent-swatch" data-accent="emerald" title="Emerald"></button>
-            <button type="button" class="accent-swatch" data-accent="violet" title="Violet"></button>
-            <button type="button" class="accent-swatch" data-accent="amber" title="Amber"></button>
-            <button type="button" class="accent-swatch" data-accent="rose" title="Rose"></button>
+            <button type="button" class="accent-swatch active" data-accent="blue" data-tip="Blue"></button>
+            <button type="button" class="accent-swatch" data-accent="emerald" data-tip="Emerald"></button>
+            <button type="button" class="accent-swatch" data-accent="violet" data-tip="Violet"></button>
+            <button type="button" class="accent-swatch" data-accent="amber" data-tip="Amber"></button>
+            <button type="button" class="accent-swatch" data-accent="rose" data-tip="Rose"></button>
           </div>
         </div>
         <div class="setting-row">

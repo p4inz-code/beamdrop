@@ -36,7 +36,7 @@ for (const base of ['src', 'apps/beamstream']) {
       if (/<select\b|type=["'](range|color)["']/i.test(txt)) {
         failures.push(`Native OS form control in ${rel}`);
       }
-      if (/\btitle="/.test(txt) && !rel.startsWith('src/renderer/')) {
+      if (/\btitle="/.test(txt)) {
         failures.push(`Native title= hover hint in ${rel}`);
       }
     }

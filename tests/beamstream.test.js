@@ -210,13 +210,19 @@ test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamep
     assert.equal(await page.locator('select').count(), 0);
     await page.click('#chk-reduce-motion');
     assert.equal(await page.getAttribute('html', 'data-reduce-motion'), 'true');
+    await page.click('#btn-hide-ip');
+    assert.equal(await page.getAttribute('#btn-hide-ip', 'aria-pressed'), 'true');
+    assert.ok((await page.textContent('#pin-label')).includes('••••'));
+    await page.click('#btn-copy-url');
+    assert.ok((await page.textContent('#toast-host')).includes('Viewer URL copied'));
 
-    // Viewer 5 layouts
+    // Viewer 5 layouts + Spectator hint
     const vPage = await browser.newPage({ viewport: { width: 844, height: 420 } });
     await vPage.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });
     await vPage.fill('#pin-input', '2468');
     await vPage.click('#pin-form button[type="submit"]');
     await vPage.waitForSelector('#player-screen:not(.hidden)');
+    assert.equal(await vPage.locator('#spec-hint:not(.hidden)').count(), 1);
 
     // Promote viewer to P1 via host API
     const viewerId = [...srv.viewers.keys()][0];

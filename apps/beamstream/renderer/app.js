@@ -8,7 +8,18 @@ let selectedQuality = '1080p60';
 let isStreaming = false;
 let localStream = null;
 let hostWs = null;
+let hideIpMode = false;
 const peerConnections = new Map();
+
+function showToast(msg) {
+  const host = $('toast-host');
+  if (!host) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
+}
 
 function connectHostWs() {
   if (!appState) return;
@@ -183,6 +194,7 @@ async function toggleStream() {
   });
   $('btn-toggle-stream').textContent = 'Stop Stream';
   $('btn-toggle-stream').className = 'btn btn-danger';
+  showToast('Stream is live');
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -276,7 +288,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  $('btn-refresh-sources').onclick = refreshSources;
+  $('btn-refresh-sources').onclick = () => refreshSources().then(() => showToast('Sources refreshed'));
   const refreshMeshPeers = async (probe = false) => {
     const res = await fetch(`http://127.0.0.1:${appState.port}/api/mesh/peers?probe=${probe ? '1' : '0'}`, {
       headers: { 'x-beamstream-host': appState.hostSecret }
@@ -319,8 +331,45 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   refreshMeshPeers(false);
   $('btn-toggle-stream').onclick = toggleStream;
-  $('btn-copy-url').onclick = () => navigator.clipboard?.writeText(appState.url);
-  $('btn-panic').onclick = () => postHost('/api/panic-lock').then(() => { if (isStreaming) toggleStream(); refreshViewers(); });
+  $('btn-copy-url').onclick = () => {
+    navigator.clipboard?.writeText(appState.url);
+    showToast('Viewer URL copied');
+  };
+  $('btn-panic').onclick = () => postHost('/api/panic-lock').then(() => {
+    if (isStreaming) toggleStream();
+    refreshViewers();
+    showToast('Panic Lock active: all viewers disconnected');
+  });
+  if ($('btn-hide-ip')) {
+    $('btn-hide-ip').onclick = () => {
+      hideIpMode = !hideIpMode;
+      $('btn-hide-ip').classList.toggle('active-privacy', hideIpMode);
+      $('btn-hide-ip').setAttribute('aria-pressed', hideIpMode ? 'true' : 'false');
+      $('qr-img').classList.toggle('qr-blurred', hideIpMode);
+      $('net-label').textContent = hideIpMode ? 'IP Hidden' : `${appState.recommendedAddress}:${appState.port}`;
+      $('pin-label').textContent = hideIpMode ? 'PIN: ••••' : `PIN: ${appState.pin}`;
+      window.beamstream.setCaptureShield?.(hideIpMode);
+      showToast(hideIpMode ? 'Hide IP & Capture Shield ON' : 'Hide IP OFF');
+    };
+  }
+  if ($('btn-open-coop')) {
+    $('btn-open-coop').onclick = () => window.beamstream.openCoopArena?.();
+  }
+  window.addEventListener('focus', () => {
+    if (!isStreaming) refreshSources().catch(() => {});
+  });
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') {
+      refreshSources().then(() => showToast('Sources refreshed'));
+    } else if (e.key === 'p' || e.key === 'P') {
+      $('btn-panic').click();
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      toggleStream();
+    }
+  });
   $('btn-launch-game').onclick = () => window.beamstream.openLocalGame($('local-game-url').value);
   $('win-min').onclick = () => window.beamstream.minimize();
   $('win-max').onclick = () => window.beamstream.maximize();
