@@ -74,12 +74,14 @@ class InputBridge {
     }
 
     if (type === 'pad') {
-      const axes = Array.isArray(raw.axes)
-        ? raw.axes.slice(0, 4).map((v) => clamp(v, -1, 1))
-        : [0, 0, 0, 0];
-      const buttons = Array.isArray(raw.buttons)
-        ? raw.buttons.slice(0, 16).map((b) => (b ? 1 : 0))
-        : new Array(16).fill(0);
+      const axes = [0, 0, 0, 0];
+      if (Array.isArray(raw.axes)) {
+        for (let i = 0; i < 4 && i < raw.axes.length; i++) axes[i] = clamp(raw.axes[i], -1, 1);
+      }
+      const buttons = new Array(16).fill(0);
+      if (Array.isArray(raw.buttons)) {
+        for (let i = 0; i < 16 && i < raw.buttons.length; i++) buttons[i] = raw.buttons[i] ? 1 : 0;
+      }
       return { t: 'pad', axes, buttons };
     }
 

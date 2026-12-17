@@ -164,6 +164,72 @@
         </div>
       </div>
     </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Supported Emulators &amp; Automatic Fallbacks</h2>
+          <p class="section-sub">Automatic window detection across 24 emulators plus 3-tier recovery so your stream never stays black.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Platform / Category</th>
+              <th>Auto-Detected Emulators</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Multi-System &amp; Arcade</strong></td>
+              <td>RetroArch, MAME, Flycast</td>
+            </tr>
+            <tr>
+              <td><strong>PlayStation</strong></td>
+              <td>DuckStation (PS1), PCSX2 (PS2), RPCS3 (PS3), PPSSPP (PSP), Vita3K (PS Vita)</td>
+            </tr>
+            <tr>
+              <td><strong>Nintendo</strong></td>
+              <td>Mesen (NES), Snes9x (SNES), Project64 (N64), Dolphin (GameCube &amp; Wii), Cemu (Wii U), Ryujinx &amp; Yuzu (Switch), mGBA (GBA), MelonDS &amp; DeSmuME (DS), Citra (3DS)</td>
+            </tr>
+            <tr>
+              <td><strong>Xbox &amp; Android</strong></td>
+              <td>Xemu (Xbox), Xenia (Xbox 360), BlueStacks, LDPlayer, Nox</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="matrix-2" style="margin-top:14px;">
+        <div class="cell">
+          <h3>3-Tier Automatic Fallback</h3>
+          <p>If an emulator uses exclusive fullscreen or blocks window capture, BeamStream drops system audio if needed, switches cleanly to your primary monitor, or activates live browser frame streaming if peer video stalls for 4.5 seconds.</p>
+        </div>
+        <div class="cell">
+          <h3>Chromeless TV &amp; OBS Mode</h3>
+          <p>Add <code>?hud=0</code> to any stream link (<code>/stream?hud=0</code>) to hide all status badges and buttons for clean smart-TV playback or OBS Browser Source overlays.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>Zero-Trust Security Architecture</h2>
+          <p class="section-sub">Built for real studio playtests and shared Wi-Fi without cloud exposure.</p>
+        </div>
+      </div>
+      <div class="matrix-2">
+        <div class="cell">
+          <h3>IP-Bound Tokens &amp; Instant Kick</h3>
+          <p>PIN tokens are rate-limited, compared in constant time, bound to the viewer's IP address, and permanently revoked the instant you kick a viewer.</p>
+        </div>
+        <div class="cell">
+          <h3>Exclusive P1-P4 Slots &amp; Panic Lock</h3>
+          <p>Only one viewer can hold each player slot at a time, all inputs are clamped and key-allowlisted, and Panic Lock zeroes every held key and locks out tokens immediately.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">

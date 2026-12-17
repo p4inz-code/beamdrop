@@ -18,8 +18,12 @@ function isValidIceUrl(urlStr) {
   return /^(stun|stuns|turn|turns):[a-zA-Z0-9.-]+(:\d{1,5})?(\?.*)?$/i.test(s);
 }
 
+function normalizeIp(ip) {
+  return String(ip || '').replace(/^::ffff:/, '');
+}
+
 function isLoopbackIp(ip) {
-  const clean = String(ip || '').replace(/^::ffff:/, '');
+  const clean = normalizeIp(ip);
   return clean === '127.0.0.1' || clean === '::1' || clean === 'localhost';
 }
 
@@ -151,13 +155,22 @@ class BeamStreamServer {
 
     if (method === 'GET' && (pathname === '/' || pathname === '/stream')) {
       const htmlPath = path.join(__dirname, 'viewer', 'index.html');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'self';"
+      });
       return fs.createReadStream(htmlPath).pipe(res);
     }
 
     if (method === 'GET' && pathname === '/viewer/viewer.js') {
       const jsPath = path.join(__dirname, 'viewer', 'viewer.js');
-      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'no-referrer'
+      });
       return fs.createReadStream(jsPath).pipe(res);
     }
 
@@ -200,7 +213,7 @@ class BeamStreamServer {
       }
       const token = crypto.randomBytes(24).toString('hex');
       const label = security.sanitizeFilename(String(body.label || 'Browser Viewer')).slice(0, 40) || 'Browser Viewer';
-      this.tokens.set(token, { label, ip, createdAt: now });
+      this.tokens.set(token, { label, ip: normalizeIp(ip), createdAt: now });
       return sendJsonRes(res, 200, { ok: true, token, maxSpectators: this.maxSpectators });
     }
 
@@ -222,7 +235,8 @@ class BeamStreamServer {
     if (method === 'GET' && pathname === '/api/stream/frame') {
       const token = parsed.searchParams.get('token') || '';
       const session = this.tokens.get(token);
-      if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked) {
+      const reqIp = normalizeIp(req.socket?.remoteAddress);
+      if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked || (session.ip && session.ip !== reqIp)) {
         if (session && (Date.now() - session.createdAt > TOKEN_TTL_MS)) this.tokens.delete(token);
         return sendJsonRes(res, 401, { error: 'Unauthorized' });
       }
@@ -256,7 +270,11 @@ class BeamStreamServer {
       if (total === 0) {
         return sendJsonRes(res, 400, { error: 'Empty frame' });
       }
-      this.latestFrameBuf = Buffer.concat(chunks);
+      const frameBuf = Buffer.concat(chunks);
+      if (frameBuf.length < 2 || frameBuf[0] !== 0xff || frameBuf[1] !== 0xd8) {
+        return sendJsonRes(res, 400, { error: 'Invalid JPEG frame' });
+      }
+      this.latestFrameBuf = frameBuf;
       return sendJsonRes(res, 200, { ok: true });
     }
 
@@ -305,8 +323,25 @@ class BeamStreamServer {
       if (!v) return sendJsonRes(res, 404, { error: 'Viewer not found' });
       const b = await readJsonBody(req).catch(() => ({}));
       const slot = String(b.slot || 'spectator');
-      const canControl = !!b.canControl && PLAYER_SLOTS.has(slot);
-      v.slot = PLAYER_SLOTS.has(slot) ? slot : 'spectator';
+      const nextSlot = PLAYER_SLOTS.has(slot) ? slot : 'spectator';
+      const canControl = !!b.canControl && PLAYER_SLOTS.has(nextSlot);
+      if (PLAYER_SLOTS.has(nextSlot)) {
+        for (const other of this.viewers.values()) {
+          if (other.id !== v.id && other.slot === nextSlot) {
+            other.slot = 'spectator';
+            other.canControl = false;
+            this.inputBridge.zeroViewerInputs(other.id);
+            this._sendJson(other.ws, {
+              type: 'role_updated',
+              slot: 'spectator',
+              canControl: false,
+              layout: this.streamState.controllerLayout
+            });
+            this._broadcastGameSdk({ type: 'player_updated', viewerId: other.id, label: other.label, slot: 'spectator', canControl: false });
+          }
+        }
+      }
+      v.slot = nextSlot;
       v.canControl = canControl;
       if (!canControl) this.inputBridge.zeroViewerInputs(v.id);
       this._sendJson(v.ws, {
@@ -459,7 +494,8 @@ class BeamStreamServer {
         }
 
         const session = this.tokens.get(token);
-        if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked) {
+        const reqIp = normalizeIp(req.socket?.remoteAddress);
+        if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked || (session.ip && session.ip !== reqIp)) {
           if (session && (Date.now() - session.createdAt > TOKEN_TTL_MS)) this.tokens.delete(token);
           socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
           socket.destroy();

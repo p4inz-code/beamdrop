@@ -277,6 +277,80 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
   }
 });
 
+test('BeamStream All 24 Emulators Proof: detects every supported emulator across platforms', () => {
+  const all24 = [
+    'RetroArch 1.19', 'Dolphin 2409', 'PCSX2 v2.0', 'RPCS3', 'PPSSPP',
+    'BlueStacks', 'LDPlayer', 'Nox', 'Ryujinx', 'Cemu', 'MAME', 'Citra',
+    'Yuzu', 'Xemu', 'DuckStation', 'mGBA', 'Vita3K', 'Flycast', 'Mesen',
+    'Snes9x', 'MelonDS', 'DeSmuME', 'Project64', 'Xenia'
+  ];
+  assert.equal(all24.length, 24);
+  for (const name of all24) {
+    const out = classifySource({ id: 'window:101:0', name: `${name} - Game` });
+    assert.equal(out.isEmulator, true, `Expected ${name} to be detected as emulator`);
+  }
+});
+
+test('BeamStream Backend & Security Hardening: non-JPEG rejection, CSP headers, exclusive P1-P4 slots, and InputBridge padding', async () => {
+  // 1. InputBridge pads partial pad axes/buttons cleanly
+  const bridge = new InputBridge();
+  const padded = bridge.sanitizeEvent({ t: 'pad', axes: [0.5], buttons: [1, 0] });
+  assert.deepEqual(padded.axes, [0.5, 0, 0, 0]);
+  assert.equal(padded.buttons.length, 16);
+  assert.equal(padded.buttons[0], 1);
+  assert.equal(padded.buttons[15], 0);
+
+  const srv = new BeamStreamServer({ port: 0, pin: '8888' });
+  const port = await srv.start();
+  try {
+    // 2. /stream serves strict CSP and nosniff headers
+    const htmlHdrs = await new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}/stream`, (res) => {
+        res.resume();
+        resolve(res.headers);
+      }).on('error', reject);
+    });
+    assert.equal(htmlHdrs['x-content-type-options'], 'nosniff');
+    assert.match(htmlHdrs['content-security-policy'] || '', /default-src 'self'/);
+
+    // 3. Non-JPEG payload rejected with 400
+    const badJpeg = await new Promise((resolve, reject) => {
+      const buf = Buffer.from('not-a-jpeg-file');
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Length': buf.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(buf);
+    });
+    assert.equal(badJpeg, 400);
+
+    // 4. Exclusive P1 slot ownership: assigning P1 to viewer 2 demotes viewer 1 to spectator
+    const a1 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '8888', label: 'V1' });
+    const a2 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '8888', label: 'V2' });
+    const ws1 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a1.body.token)}`);
+    const ws2 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a2.body.token)}`);
+    const w1 = await new Promise((r) => ws1.once('message', (d) => r(JSON.parse(String(d)))));
+    const w2 = await new Promise((r) => ws2.once('message', (d) => r(JSON.parse(String(d)))));
+
+    await httpJson(port, 'POST', `/api/viewers/${w1.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+    await httpJson(port, 'POST', `/api/viewers/${w2.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+
+    const list = await httpJson(port, 'GET', '/api/viewers', null, { 'x-beamstream-host': srv.hostSecret });
+    const v1State = list.body.viewers.find((v) => v.id === w1.viewerId);
+    const v2State = list.body.viewers.find((v) => v.id === w2.viewerId);
+    assert.equal(v1State.slot, 'spectator');
+    assert.equal(v1State.canControl, false);
+    assert.equal(v2State.slot, 'P1');
+    assert.equal(v2State.canControl, true);
+
+    ws1.close();
+    ws2.close();
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('Shared Network: classifyInterface detects Tailscale, ZeroTier, WireGuard, USB, and Wi-Fi', () => {
   assert.equal(network.classifyInterface('Tailscale', '100.84.12.9'), 'tailscale');
   assert.equal(network.classifyInterface('ZeroTier One [abcd]', '10.147.20.5'), 'zerotier');
@@ -627,6 +701,80 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
     } finally {
       await browser.close();
     }
+  } finally {
+    await srv.stop();
+  }
+});
+
+test('BeamStream All 24 Emulators Proof: detects every supported emulator across platforms', () => {
+  const all24 = [
+    'RetroArch 1.19', 'Dolphin 2409', 'PCSX2 v2.0', 'RPCS3', 'PPSSPP',
+    'BlueStacks', 'LDPlayer', 'Nox', 'Ryujinx', 'Cemu', 'MAME', 'Citra',
+    'Yuzu', 'Xemu', 'DuckStation', 'mGBA', 'Vita3K', 'Flycast', 'Mesen',
+    'Snes9x', 'MelonDS', 'DeSmuME', 'Project64', 'Xenia'
+  ];
+  assert.equal(all24.length, 24);
+  for (const name of all24) {
+    const out = classifySource({ id: 'window:101:0', name: `${name} - Game` });
+    assert.equal(out.isEmulator, true, `Expected ${name} to be detected as emulator`);
+  }
+});
+
+test('BeamStream Backend & Security Hardening: non-JPEG rejection, CSP headers, exclusive P1-P4 slots, and InputBridge padding', async () => {
+  // 1. InputBridge pads partial pad axes/buttons cleanly
+  const bridge = new InputBridge();
+  const padded = bridge.sanitizeEvent({ t: 'pad', axes: [0.5], buttons: [1, 0] });
+  assert.deepEqual(padded.axes, [0.5, 0, 0, 0]);
+  assert.equal(padded.buttons.length, 16);
+  assert.equal(padded.buttons[0], 1);
+  assert.equal(padded.buttons[15], 0);
+
+  const srv = new BeamStreamServer({ port: 0, pin: '8888' });
+  const port = await srv.start();
+  try {
+    // 2. /stream serves strict CSP and nosniff headers
+    const htmlHdrs = await new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}/stream`, (res) => {
+        res.resume();
+        resolve(res.headers);
+      }).on('error', reject);
+    });
+    assert.equal(htmlHdrs['x-content-type-options'], 'nosniff');
+    assert.match(htmlHdrs['content-security-policy'] || '', /default-src 'self'/);
+
+    // 3. Non-JPEG payload rejected with 400
+    const badJpeg = await new Promise((resolve, reject) => {
+      const buf = Buffer.from('not-a-jpeg-file');
+      const req = http.request({
+        hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+        headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Length': buf.length }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(buf);
+    });
+    assert.equal(badJpeg, 400);
+
+    // 4. Exclusive P1 slot ownership: assigning P1 to viewer 2 demotes viewer 1 to spectator
+    const a1 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '8888', label: 'V1' });
+    const a2 = await httpJson(port, 'POST', '/api/auth/pin', { pin: '8888', label: 'V2' });
+    const ws1 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a1.body.token)}`);
+    const ws2 = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=viewer&token=${encodeURIComponent(a2.body.token)}`);
+    const w1 = await new Promise((r) => ws1.once('message', (d) => r(JSON.parse(String(d)))));
+    const w2 = await new Promise((r) => ws2.once('message', (d) => r(JSON.parse(String(d)))));
+
+    await httpJson(port, 'POST', `/api/viewers/${w1.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+    await httpJson(port, 'POST', `/api/viewers/${w2.viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+
+    const list = await httpJson(port, 'GET', '/api/viewers', null, { 'x-beamstream-host': srv.hostSecret });
+    const v1State = list.body.viewers.find((v) => v.id === w1.viewerId);
+    const v2State = list.body.viewers.find((v) => v.id === w2.viewerId);
+    assert.equal(v1State.slot, 'spectator');
+    assert.equal(v1State.canControl, false);
+    assert.equal(v2State.slot, 'P1');
+    assert.equal(v2State.canControl, true);
+
+    ws1.close();
+    ws2.close();
   } finally {
     await srv.stop();
   }
