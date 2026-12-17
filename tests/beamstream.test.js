@@ -11,7 +11,7 @@ const { InputBridge } = require('../apps/beamstream/input-bridge');
 const { OsInputExecutor, detectViGEmBus, VK_MAP } = require('../apps/beamstream/os-input');
 const { BeamStreamServer, sanitizeIceServers, isLoopbackIp } = require('../apps/beamstream/server');
 const { chromium } = require('playwright-core');
-const { network } = require('../src/shared');
+const { network, logger } = require('../src/shared');
 const { installBeamDrop } = require('../src/installer/engine');
 
 function httpJson(port, method, urlPath, body, headers = {}) {
@@ -236,5 +236,44 @@ test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamep
   } finally {
     await browser.close();
     await srv.stop();
+  }
+});
+
+test('BeamStream Option Isolation & Diagnostics: Airgap toggle preserves customIceServers and /api/diagnostics redacts secrets', async () => {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'beam-diag-'));
+  const diagLog = new logger.DiagnosticsLogger(tmpDir);
+  await diagLog.init();
+  diagLog.log('INFO', 'test', 'pin=9999 token=secret123 x-beamstream-host=hosttok999');
+
+  const srv = new BeamStreamServer({
+    port: 0,
+    pin: '4321',
+    iceServers: ['stun:stun.example.org:3478'],
+    logger: diagLog
+  });
+  const port = await srv.start();
+  try {
+    // 1. Option isolation: Airgap ON forces iceServers: [] without wiping customIceServers
+    await httpJson(port, 'POST', '/api/host/state', { airgapMode: true }, { 'x-beamstream-host': srv.hostSecret });
+    const cfgOn = await httpJson(port, 'GET', '/api/stream/config');
+    assert.deepEqual(cfgOn.body.iceServers, []);
+
+    await httpJson(port, 'POST', '/api/host/state', { airgapMode: false }, { 'x-beamstream-host': srv.hostSecret });
+    const cfgOff = await httpJson(port, 'GET', '/api/stream/config');
+    assert.deepEqual(cfgOff.body.iceServers, [{ urls: 'stun:stun.example.org:3478' }]);
+
+    // 2. Diagnostics endpoint requires host token & redacts secrets
+    const unauth = await httpJson(port, 'GET', '/api/diagnostics');
+    assert.equal(unauth.status, 403);
+
+    const auth = await httpJson(port, 'GET', '/api/diagnostics', null, { 'x-beamstream-host': srv.hostSecret });
+    assert.equal(auth.status, 200);
+    const joined = auth.body.recentLines.join('\n');
+    assert.ok(!joined.includes('9999'));
+    assert.ok(!joined.includes('secret123'));
+    assert.ok(!joined.includes('hosttok999'));
+  } finally {
+    await srv.stop();
+    await fsp.rm(tmpDir, { recursive: true, force: true });
   }
 });

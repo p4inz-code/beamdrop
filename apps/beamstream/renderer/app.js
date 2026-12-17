@@ -21,6 +21,13 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 2200);
 }
 
+window.addEventListener('error', (e) => {
+  window.beamstream?.logError?.(e.message || 'Renderer error');
+});
+window.addEventListener('unhandledrejection', (e) => {
+  window.beamstream?.logError?.(String(e.reason?.message || e.reason || 'Unhandled rejection'));
+});
+
 function connectHostWs() {
   if (!appState) return;
   const wsUrl = `ws://127.0.0.1:${appState.port}/ws/stream?role=host&token=${encodeURIComponent(appState.hostSecret)}`;
@@ -177,24 +184,33 @@ async function toggleStream() {
     $('btn-toggle-stream').className = 'btn btn-primary';
     return;
   }
-  if (!selectedSourceId) return;
-  const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
-  const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
-  localStream = await navigator.mediaDevices.getUserMedia({
-    audio: $('chk-audio').checked ? { mandatory: { chromeMediaSource: 'desktop' } } : false,
-    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selectedSourceId, maxWidth: maxW, maxHeight: maxH } }
-  });
-  isStreaming = true;
-  await postHost('/api/host/state', {
-    active: true,
-    quality: selectedQuality,
-    audioEnabled: $('chk-audio').checked,
-    allowRemoteInput: $('chk-remote-input').checked,
-    airgapMode: $('chk-airgap').checked
-  });
-  $('btn-toggle-stream').textContent = 'Stop Stream';
-  $('btn-toggle-stream').className = 'btn btn-danger';
-  showToast('Stream is live');
+  if (!selectedSourceId) {
+    showToast('Select a screen or window first');
+    return;
+  }
+  try {
+    const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
+    const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: $('chk-audio').checked ? { mandatory: { chromeMediaSource: 'desktop' } } : false,
+      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selectedSourceId, maxWidth: maxW, maxHeight: maxH } }
+    });
+    isStreaming = true;
+    await postHost('/api/host/state', {
+      active: true,
+      quality: selectedQuality,
+      audioEnabled: $('chk-audio').checked,
+      allowRemoteInput: $('chk-remote-input').checked,
+      airgapMode: $('chk-airgap').checked
+    });
+    $('btn-toggle-stream').textContent = 'Stop Stream';
+    $('btn-toggle-stream').className = 'btn btn-danger';
+    showToast('Stream is live');
+  } catch (err) {
+    isStreaming = false;
+    window.beamstream?.logError?.(`toggleStream: ${err?.message || err}`);
+    showToast('Could not start capture: check screen permissions');
+  }
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -354,6 +370,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
   if ($('btn-open-coop')) {
     $('btn-open-coop').onclick = () => window.beamstream.openCoopArena?.();
+  }
+  if ($('btn-copy-diag')) {
+    $('btn-copy-diag').onclick = async () => {
+      try {
+        const diag = await fetch(`http://127.0.0.1:${appState.port}/api/diagnostics`, {
+          headers: { 'x-beamstream-host': appState.hostSecret }
+        }).then((r) => r.json());
+        await navigator.clipboard?.writeText(JSON.stringify(diag, null, 2));
+        showToast('Support diagnostics copied');
+      } catch {
+        showToast('Could not read diagnostics');
+      }
+    };
   }
   window.addEventListener('focus', () => {
     if (!isStreaming) refreshSources().catch(() => {});

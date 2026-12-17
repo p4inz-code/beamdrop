@@ -123,6 +123,7 @@ class BeamStreamServer {
     this.wssStream = null;
     this.wssGameSdk = null;
     this.deadManTimer = null;
+    this.logger = options.logger || null;
     this.mesh = new mesh.MeshDiscovery({
       app: 'beamstream',
       port: this.port,
@@ -184,6 +185,7 @@ class BeamStreamServer {
       const submitted = String(body.pin || '');
       if (this.requirePin && !security.timingSafeEqualStr(submitted, this.pin)) {
         this.rateLimiter.recordFailure(ip);
+        this.logger?.log('WARN', 'beamstream-auth', `Invalid PIN attempt from ${ip}`);
         return sendJsonRes(res, 401, { error: 'Invalid PIN' });
       }
       this.rateLimiter.recordSuccess(ip);
@@ -289,8 +291,23 @@ class BeamStreamServer {
 
     if (method === 'POST' && pathname === '/api/panic-lock') {
       if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      this.logger?.log('WARN', 'beamstream-sec', 'Panic Lock triggered by host');
       this.triggerPanicLock();
       return sendJsonRes(res, 200, { ok: true, panicLocked: true });
+    }
+
+    if (method === 'GET' && pathname === '/api/diagnostics') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      return sendJsonRes(res, 200, {
+        app: 'beamstream',
+        port: this.port,
+        airgapMode: this.airgapMode,
+        allowRemoteInput: this.inputBridge.allowRemoteInput,
+        panicLocked: this.inputBridge.panicLocked,
+        viewers: this.viewers.size,
+        recentLines: this.logger ? this.logger.recentLines.slice(-40) : [],
+        recentErrors: this.logger ? this.logger.recentErrors.slice(-20) : []
+      });
     }
 
     if (method === 'GET' && pathname === '/api/mesh/peers') {

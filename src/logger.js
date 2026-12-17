@@ -11,7 +11,8 @@ const MAX_RECENT_ERRORS = 50;
 
 function redactSecrets(text) {
   return String(text || '')
-    .replace(/\b(pin|qrsecret|trustkey|token|bd_token|password)=([^\s&;,]+)/gi, '$1=[REDACTED]')
+    .replace(/\b(pin|qrsecret|trustkey|token|bd_token|hostsecret|password)=([^\s&;,]+)/gi, '$1=[REDACTED]')
+    .replace(/(x-beamstream-host\s*[:=]\s*)[A-Za-z0-9._-]+/gi, '$1[REDACTED]')
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]')
     .replace(/(WIFI:T:[^;]*;S:[^;]*;P:)([^;]*)(;;)/gi, '$1[REDACTED]$3');
 }

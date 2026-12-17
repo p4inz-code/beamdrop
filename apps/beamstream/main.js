@@ -3,13 +3,22 @@
 
 const { app, BrowserWindow, ipcMain, desktopCapturer, shell } = require('electron');
 const path = require('path');
-const { network } = require('../../src/shared');
+const os = require('os');
+const { network, logger } = require('../../src/shared');
 const { BeamStreamServer } = require('./server');
 const { OsInputExecutor, detectViGEmBus } = require('./os-input');
 
 let mainWindow = null;
 let streamServer = null;
 let osInput = null;
+const streamLogger = new logger.DiagnosticsLogger(path.join(os.homedir(), '.beamstream', 'logs'));
+
+process.on('uncaughtException', (err) => {
+  streamLogger.log('ERROR', 'beamstream-main', `Uncaught: ${err?.stack || err?.message || err}`);
+});
+process.on('unhandledRejection', (reason) => {
+  streamLogger.log('ERROR', 'beamstream-main', `UnhandledRejection: ${reason?.stack || reason}`);
+});
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -32,12 +41,15 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  await streamLogger.init();
   osInput = new OsInputExecutor({ enabled: process.platform === 'win32' });
   streamServer = new BeamStreamServer({
     port: 5070,
+    logger: streamLogger,
     onInputExecute: (payload) => osInput.execute(payload)
   });
   await streamServer.start();
+  streamLogger.log('INFO', 'beamstream-main', `Server started on port ${streamServer.port}`);
   createWindow();
 
   ipcMain.handle('stream:get-state', async () => {
@@ -110,6 +122,11 @@ app.whenReady().then(async () => {
       mainWindow.setContentProtection(Boolean(enabled));
     }
     return { ok: true, enabled: Boolean(enabled) };
+  });
+
+  ipcMain.handle('stream:log-error', (_e, msg) => {
+    streamLogger.log('ERROR', 'beamstream-renderer', String(msg || 'Renderer error'));
+    return { ok: true };
   });
 
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
