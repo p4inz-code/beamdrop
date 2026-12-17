@@ -134,13 +134,29 @@
     }
   });
 
+  // Accessible Skip-to-Content Link
+  const mainEl = document.querySelector('main');
+  if (mainEl) {
+    if (!mainEl.id) mainEl.id = 'main-content';
+    if (!document.querySelector('.skip-link')) {
+      const skip = document.createElement('a');
+      skip.className = 'skip-link';
+      skip.href = `#${mainEl.id}`;
+      skip.textContent = 'Skip to content';
+      document.body.prepend(skip);
+    }
+  }
+
   // Global Ctrl+K / Cmd+K SaaS Command Palette
   const CMD_ITEMS = [
-    { label: 'Overview & 3D Hardware Stage', cat: 'Page', href: 'index.html' },
+    { label: 'Overview & Hardware Showcase', cat: 'Page', href: 'index.html' },
+    { label: 'BeamStream: Live Game & Screen Streaming', cat: 'Stream', href: 'beamstream.html' },
+    { label: '24 Supported Emulators (Dolphin, PCSX2, RetroArch...)', cat: 'Stream', href: 'beamstream.html#emulators' },
+    { label: '3-Tier Automatic Fallbacks & /stream?hud=0', cat: 'Stream', href: 'beamstream.html#emulators' },
     { label: 'BeamDrop Web Lite (Browser P2P)', cat: 'Page', href: 'web.html' },
     { label: 'Role Playbook (PC-to-PC, Streamers, Studios)', cat: 'Roles', href: 'index.html#roles' },
     { label: 'Direct Releases (Setup vs Portable)', cat: 'Download', href: 'downloads.html#download' },
-    { label: 'All Releases Archive (v4.0.2 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
+    { label: 'All Releases Archive (v4.1.0 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
     { label: 'Transfer Time-Saved Calculator & Phone Sandbox', cat: 'Interactive', href: 'index.html#simulator' },
     { label: 'Exploded 3D Architecture Stack', cat: 'Architecture', href: 'index.html#architecture' },
     { label: 'Guide: 4-Step Workflow & Settings Reference', cat: 'Docs', href: 'guide.html#walkthrough' },
@@ -220,10 +236,12 @@
       e.preventDefault();
       activeIdx = Math.min(Math.max(0, filtered.length - 1), activeIdx + 1);
       renderCmdList();
+      cmdList.children[activeIdx]?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       activeIdx = Math.max(0, activeIdx - 1);
       renderCmdList();
+      cmdList.children[activeIdx]?.scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter' && filtered[activeIdx]) {
       e.preventDefault();
       closeCmdk();

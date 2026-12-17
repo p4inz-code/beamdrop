@@ -94,6 +94,21 @@ code, kbd {
   border-radius: 5px;
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip-link {
+  position: fixed;
+  top: -60px;
+  left: 16px;
+  z-index: 200;
+  background: var(--text);
+  color: var(--bg);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 140ms var(--ease);
+}
+.skip-link:focus-visible { top: 14px; }
 
 /* Frosted Glass Sticky Navbar */
 .topbar-wrap {
@@ -1268,6 +1283,7 @@ input[type="checkbox"]:checked::after {
     padding: 6px 10px;
   }
   .island-tip { display: none; }
+  .footer { padding-bottom: 84px; }
 }
 
 .footer {
