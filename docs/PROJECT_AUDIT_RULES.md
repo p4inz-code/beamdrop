@@ -1,0 +1,9 @@
+# Project Deep Audit Rules (BeamDrop & BeamStream)
+
+These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.md`. Run `npm run audit:deep` before any release or major merge.
+
+1. **Zero OS Controls & Native Tooltips**: No `<select>`, `<input type="range">`, `<input type="color">`, `alert()`, `confirm()`, `prompt()`, or `title="..."` attributes in `src/renderer/`, `src/mobile/`, `src/installer/`, `apps/beamstream/`, or `docs/`.
+2. **Strict Electron Sandbox & CSP**: Every `BrowserWindow` must set `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. Every HTML page in `src/` and `apps/beamstream/` must avoid inline `style="..."` and inline `<script>`.
+3. **No Command-Injection Primitives**: Zero `exec(`, `execSync(`, or `shell: true` anywhere in `src/` or `apps/beamstream/`.
+4. **Docs & Version Parity**: Every HTML page in `docs/` must match `package.json` version (`node scripts/sync-docs-version.js`) and accurate automated test counts.
+5. **Repeated Soak Gate**: Security, server, stress, and BeamStream suites must pass **3 consecutive rounds** with zero timing flakes, followed by the full Playwright E2E suite.
