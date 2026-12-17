@@ -118,6 +118,7 @@ class BeamStreamServer {
     this.viewers = new Map();
     this.hostSockets = new Set();
     this.gameSdkSockets = new Set();
+    this.latestFrameBuf = null;
 
     this.server = null;
     this.wssStream = null;
@@ -216,6 +217,42 @@ class BeamStreamServer {
         airgapMode: this.airgapMode,
         iceServers: this.getIceServers()
       });
+    }
+
+    if (method === 'GET' && pathname === '/api/stream/frame') {
+      const token = parsed.searchParams.get('token') || '';
+      const session = this.tokens.get(token);
+      if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked) {
+        return sendJsonRes(res, 401, { error: 'Unauthorized' });
+      }
+      if (!this.latestFrameBuf) {
+        res.writeHead(204);
+        return res.end();
+      }
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(this.latestFrameBuf);
+    }
+
+    if (method === 'POST' && pathname === '/api/host/frame') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const chunks = [];
+      let total = 0;
+      await new Promise((resolve) => {
+        req.on('data', (c) => {
+          total += c.length;
+          if (total <= 512 * 1024) chunks.push(c);
+        });
+        req.on('end', resolve);
+        req.on('error', resolve);
+      });
+      if (total > 0 && total <= 512 * 1024) {
+        this.latestFrameBuf = Buffer.concat(chunks);
+      }
+      return sendJsonRes(res, 200, { ok: true });
     }
 
     if (method === 'GET' && pathname === '/api/viewers') {

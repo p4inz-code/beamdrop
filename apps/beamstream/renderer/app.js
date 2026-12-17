@@ -9,6 +9,8 @@ let isStreaming = false;
 let localStream = null;
 let hostWs = null;
 let hideIpMode = false;
+let fallbackFrameTimer = null;
+let cachedSources = [];
 const peerConnections = new Map();
 
 function showToast(msg) {
@@ -98,16 +100,21 @@ setInterval(async () => {
 
 async function refreshSources() {
   const sources = await window.beamstream.getSources();
+  cachedSources = sources;
   const grid = $('sources-grid');
   grid.innerHTML = '';
   const activeFilter = document.querySelector('#source-filter .seg-btn.active')?.dataset.kind || 'all';
   sources
-    .filter((s) => activeFilter === 'all' || s.kind === activeFilter)
+    .filter((s) => {
+      if (activeFilter === 'all') return true;
+      if (activeFilter === 'emulator') return Boolean(s.isEmulator);
+      return s.kind === activeFilter;
+    })
     .forEach((s) => {
       const el = document.createElement('div');
       el.className = `source-item${s.id === selectedSourceId ? ' selected' : ''}`;
       el.innerHTML = `<img src="${s.thumbnail}" alt="" /><div class="source-name"></div>`;
-      el.querySelector('.source-name').textContent = s.name;
+      el.querySelector('.source-name').textContent = s.isEmulator ? `[Emulator] ${s.name}` : s.name;
       el.onclick = () => {
         selectedSourceId = s.id;
         document.querySelectorAll('.source-item').forEach((n) => n.classList.remove('selected'));
@@ -170,9 +177,64 @@ async function refreshViewers() {
   });
 }
 
+async function captureStreamWithFallback(sourceId, maxW, maxH, wantAudio) {
+  const tryGrab = async (id, audioOn) => navigator.mediaDevices.getUserMedia({
+    audio: audioOn ? { mandatory: { chromeMediaSource: 'desktop' } } : false,
+    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: maxW, maxHeight: maxH } }
+  });
+  let stream;
+  try {
+    stream = await tryGrab(sourceId, wantAudio);
+  } catch (err) {
+    if (wantAudio) {
+      showToast('System audio unavailable: streaming video only');
+      stream = await tryGrab(sourceId, false);
+    } else {
+      throw err;
+    }
+  }
+  const vTrack = stream.getVideoTracks()[0];
+  const vSettings = vTrack?.getSettings?.() || {};
+  if (sourceId.startsWith('window:') && (!vTrack || vSettings.width === 0)) {
+    const fallbackScreen = cachedSources.find((s) => s.kind === 'screen');
+    if (fallbackScreen) {
+      stream.getTracks().forEach((t) => t.stop());
+      showToast('Window capture blank: switched to Display fallback');
+      stream = await tryGrab(fallbackScreen.id, false);
+    }
+  }
+  return stream;
+}
+
+function startFallbackFramePump(stream) {
+  if (fallbackFrameTimer) clearInterval(fallbackFrameTimer);
+  const vid = document.createElement('video');
+  vid.muted = true;
+  vid.playsInline = true;
+  vid.srcObject = stream;
+  vid.play().catch(() => {});
+  const canvas = document.createElement('canvas');
+  canvas.width = 960;
+  canvas.height = 540;
+  const ctx = canvas.getContext('2d');
+  fallbackFrameTimer = setInterval(() => {
+    if (!isStreaming || vid.readyState < 2 || !ctx) return;
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (!blob || !appState) return;
+      fetch(`http://127.0.0.1:${appState.port}/api/host/frame`, {
+        method: 'POST',
+        headers: { 'x-beamstream-host': appState.hostSecret },
+        body: blob
+      }).catch(() => {});
+    }, 'image/jpeg', 0.65);
+  }, 160);
+}
+
 async function toggleStream() {
   if (isStreaming) {
     isStreaming = false;
+    if (fallbackFrameTimer) { clearInterval(fallbackFrameTimer); fallbackFrameTimer = null; }
     if (localStream) {
       localStream.getTracks().forEach((t) => t.stop());
       localStream = null;
@@ -191,11 +253,18 @@ async function toggleStream() {
   try {
     const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
     const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
-    localStream = await navigator.mediaDevices.getUserMedia({
-      audio: $('chk-audio').checked ? { mandatory: { chromeMediaSource: 'desktop' } } : false,
-      video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: selectedSourceId, maxWidth: maxW, maxHeight: maxH } }
-    });
+    localStream = await captureStreamWithFallback(selectedSourceId, maxW, maxH, $('chk-audio').checked);
     isStreaming = true;
+    startFallbackFramePump(localStream);
+    const vTrack = localStream.getVideoTracks()[0];
+    if (vTrack) {
+      vTrack.onended = () => {
+        if (isStreaming) {
+          showToast('Captured window closed');
+          toggleStream();
+        }
+      };
+    }
     await postHost('/api/host/state', {
       active: true,
       quality: selectedQuality,

@@ -4,9 +4,15 @@ const $ = (id) => document.getElementById(id);
 
 let ws = null;
 let pc = null;
+let sessionToken = '';
+let fallbackTimer = null;
+let fallbackPollTimer = null;
+let fallbackObjectUrl = null;
+let fallbackInFlight = false;
 let canControl = false;
 let currentSlot = 'spectator';
 let currentLayout = 'gamepad';
+const isHudHidden = new URLSearchParams(location.search).get('hud') === '0';
 const padButtons = new Array(16).fill(0);
 let padAxes = [0, 0, 0, 0];
 
@@ -27,6 +33,10 @@ function setLayout(layout) {
 }
 
 function updateHud() {
+  if (isHudHidden) {
+    const hudTop = document.querySelector('.hud-top');
+    if (hudTop) hudTop.classList.add('hidden');
+  }
   $('hud-status').textContent = `LIVE · ${currentSlot.toUpperCase()}`;
   $('layout-bar').classList.toggle('hidden', !canControl);
   if ($('spec-hint')) $('spec-hint').classList.toggle('hidden', canControl);
@@ -52,9 +62,65 @@ setInterval(async () => {
   } catch (_) {}
 }, 1500);
 
+function stopFrameFallback() {
+  if (fallbackTimer) {
+    clearTimeout(fallbackTimer);
+    fallbackTimer = null;
+  }
+  if (fallbackPollTimer) {
+    clearInterval(fallbackPollTimer);
+    fallbackPollTimer = null;
+  }
+  if (fallbackObjectUrl) {
+    URL.revokeObjectURL(fallbackObjectUrl);
+    fallbackObjectUrl = null;
+  }
+  if ($('fallback-img')) $('fallback-img').classList.add('hidden');
+  if ($('stream-video')) $('stream-video').classList.remove('hidden');
+}
+
+function startFrameFallback() {
+  if (pc && pc.connectionState === 'connected') return;
+  if (!sessionToken || fallbackPollTimer) return;
+  const img = $('fallback-img');
+  const video = $('stream-video');
+  if (!img || !video) return;
+  video.classList.add('hidden');
+  img.classList.remove('hidden');
+  if ($('hud-stats')) $('hud-stats').textContent = '· Fallback Frame Mode';
+
+  const pullFrame = async () => {
+    if (fallbackInFlight || !sessionToken) return;
+    if (pc && pc.connectionState === 'connected') {
+      stopFrameFallback();
+      return;
+    }
+    fallbackInFlight = true;
+    try {
+      const res = await fetch(`/api/stream/frame?token=${encodeURIComponent(sessionToken)}`, { cache: 'no-store' });
+      if (res.status === 200) {
+        const blob = await res.blob();
+        const nextUrl = URL.createObjectURL(blob);
+        img.src = nextUrl;
+        if (fallbackObjectUrl) URL.revokeObjectURL(fallbackObjectUrl);
+        fallbackObjectUrl = nextUrl;
+      }
+    } catch (_) {
+    } finally {
+      fallbackInFlight = false;
+    }
+  };
+  pullFrame();
+  fallbackPollTimer = setInterval(pullFrame, 200);
+}
+
 async function startSession(token) {
+  sessionToken = token;
+  stopFrameFallback();
   $('auth-screen').classList.add('hidden');
   $('player-screen').classList.remove('hidden');
+  updateHud();
+  fallbackTimer = setTimeout(startFrameFallback, 4500);
 
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${location.host}/ws/stream?role=viewer&token=${encodeURIComponent(token)}`);
@@ -68,7 +134,13 @@ async function startSession(token) {
       updateHud();
       pc = new RTCPeerConnection({ iceServers: msg.iceServers || [] });
       pc.ontrack = (e) => {
-        if (e.streams && e.streams[0]) $('stream-video').srcObject = e.streams[0];
+        if (e.streams && e.streams[0]) {
+          $('stream-video').srcObject = e.streams[0];
+          stopFrameFallback();
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc && pc.connectionState === 'connected') stopFrameFallback();
       };
       pc.onicecandidate = (e) => {
         if (e.candidate && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
@@ -88,6 +160,7 @@ async function startSession(token) {
     } else if (msg.type === 'layout_updated' && msg.layout) {
       setLayout(msg.layout);
     } else if (msg.type === 'panic_lock' || msg.type === 'kicked') {
+      stopFrameFallback();
       if (pc) pc.close();
       $('hud-status').textContent = msg.type === 'panic_lock' ? 'LOCKED' : 'DISCONNECTED';
       canControl = false;

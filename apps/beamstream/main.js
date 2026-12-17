@@ -8,6 +8,20 @@ const { network, logger } = require('../../src/shared');
 const { BeamStreamServer } = require('./server');
 const { OsInputExecutor, detectViGEmBus } = require('./os-input');
 
+const EMULATOR_RE = /\b(retroarch|dolphin|pcsx2|rpcs3|ppsspp|bluestacks|ldplayer|nox|ryujinx|cemu|mame|citra|yuzu|xemu|duckstation|mgba)\b/i;
+
+function classifySource(s) {
+  const isScreen = s.id.startsWith('screen:');
+  const isEmulator = !isScreen && EMULATOR_RE.test(s.name || '');
+  return {
+    id: s.id,
+    name: s.name,
+    kind: isScreen ? 'screen' : 'window',
+    isEmulator,
+    thumbnail: s.thumbnail ? s.thumbnail.toDataURL() : ''
+  };
+}
+
 let mainWindow = null;
 let streamServer = null;
 let osInput = null;
@@ -80,12 +94,7 @@ app.whenReady().then(async () => {
       thumbnailSize: { width: 320, height: 180 },
       fetchWindowIcons: false
     });
-    return sources.map((s) => ({
-      id: s.id,
-      name: s.name,
-      kind: s.id.startsWith('screen:') ? 'screen' : 'window',
-      thumbnail: s.thumbnail ? s.thumbnail.toDataURL() : ''
-    }));
+    return sources.map(classifySource);
   });
 
   ipcMain.handle('stream:open-local-game', async (_e, rawUrl) => {

@@ -277,3 +277,80 @@ test('BeamStream Option Isolation & Diagnostics: Airgap toggle preserves customI
     await fsp.rm(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('BeamStream Fallback Frame & Chromeless HUD: /api/host/frame -> /api/stream/frame and /stream?hud=0', async () => {
+  const srv = new BeamStreamServer({ port: 0, pin: '2468' });
+  const port = await srv.start();
+  try {
+    // 1. Unauthenticated viewer frame request rejected
+    const unauthFrame = await httpJson(port, 'GET', '/api/stream/frame');
+    assert.equal(unauthFrame.status, 401);
+
+    // 2. Host frame upload requires host secret
+    const badHost = await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1',
+        port,
+        path: '/api/host/frame',
+        method: 'POST',
+        headers: { 'Content-Type': 'image/jpeg', 'Content-Length': 4 }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    });
+    assert.equal(badHost, 403);
+
+    // 3. Valid host frame upload -> authenticated viewer receives JPEG
+    const authRes = await httpJson(port, 'POST', '/api/auth/pin', { pin: '2468', label: 'TV' });
+    assert.equal(authRes.status, 200);
+    const token = authRes.body.token;
+
+    const emptyFrame = await httpJson(port, 'GET', `/api/stream/frame?token=${encodeURIComponent(token)}`);
+    assert.equal(emptyFrame.status, 204);
+
+    const fakeJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+    const okHost = await new Promise((resolve, reject) => {
+      const req = http.request({
+        hostname: '127.0.0.1',
+        port,
+        path: '/api/host/frame',
+        method: 'POST',
+        headers: {
+          'x-beamstream-host': srv.hostSecret,
+          'Content-Type': 'image/jpeg',
+          'Content-Length': fakeJpeg.length
+        }
+      }, (res) => { res.resume(); resolve(res.statusCode); });
+      req.on('error', reject);
+      req.end(fakeJpeg);
+    });
+    assert.equal(okHost, 200);
+
+    const gotFrame = await new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${port}/api/stream/frame?token=${encodeURIComponent(token)}`, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body: Buffer.concat(chunks) }));
+      }).on('error', reject);
+    });
+    assert.equal(gotFrame.status, 200);
+    assert.equal(gotFrame.type, 'image/jpeg');
+    assert.deepEqual(gotFrame.body, fakeJpeg);
+
+    // 4. Chromeless /stream?hud=0 keeps .hud-top hidden after PIN auth
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${port}/stream?hud=0`, { waitUntil: 'domcontentloaded' });
+      await page.fill('#pin-input', '2468');
+      await page.click('#pin-form button[type="submit"]');
+      await page.waitForSelector('#player-screen:not(.hidden)');
+      const hudHidden = await page.evaluate(() => document.querySelector('.hud-top')?.classList.contains('hidden'));
+      assert.equal(hudHidden, true);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await srv.stop();
+  }
+});
