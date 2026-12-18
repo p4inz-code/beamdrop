@@ -1300,6 +1300,9 @@ class BeamDropServer extends EventEmitter {
     }
 
     res.on('close', () => {
+      if (sentBytes >= (meta.totalSize || 0) && (meta.totalSize || 0) > 0) {
+        recordDownloadEnd();
+      }
       if (!res.writableFinished && !stream.destroyed) {
         stream.destroy();
         if (outputStream !== stream && !outputStream.destroyed) outputStream.destroy();

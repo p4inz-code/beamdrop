@@ -7,6 +7,30 @@ const fsp = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 const { EventEmitter } = require('events');
+const { resolveSafePath } = require('./security');
+
+const ALLOWED_INSTALLER_EXTS = new Set(['.exe', '.dmg', '.appimage', '.deb']);
+
+function validateDownloadedInstaller(filePath, downloadDir) {
+  const raw = String(filePath || '').trim();
+  if (!raw) return { ok: false, error: 'Missing installer path' };
+  const resolved = path.resolve(raw);
+  const ext = path.extname(resolved).toLowerCase();
+  if (!ALLOWED_INSTALLER_EXTS.has(ext)) {
+    return { ok: false, error: `Unsupported installer extension: ${ext || 'none'}` };
+  }
+  if (downloadDir) {
+    const base = path.basename(resolved);
+    const confined = resolveSafePath(path.resolve(downloadDir), base);
+    if (!confined || path.resolve(confined) !== resolved) {
+      return { ok: false, error: 'Installer path outside download directory' };
+    }
+  }
+  if (!fs.existsSync(resolved)) {
+    return { ok: false, error: 'Downloaded installer not found on disk' };
+  }
+  return { ok: true, filePath: resolved, ext };
+}
 
 function parseSemver(v) {
   const clean = String(v || '').replace(/^v/i, '').split('-')[0];
@@ -414,5 +438,6 @@ module.exports = {
   parseSha256Sums,
   buildFallbackAssets,
   fetchText,
-  fetchRedirectTag
+  fetchRedirectTag,
+  validateDownloadedInstaller
 };

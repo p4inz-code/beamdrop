@@ -63,6 +63,7 @@ const iconPath = path.join(distDir, '.icon-ico', 'icon.ico');
 const iconLine = fs.existsSync(iconPath) ? `Icon "${iconPath}"` : '';
 
 const nsiContent = `
+!include "FileFunc.nsh"
 Unicode true
 Name "BeamDrop ${version}"
 OutFile "${outExe}"
@@ -73,10 +74,11 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 
 Section "Setup"
+  \${GetParameters} $R0
   InitPluginsDir
   SetOutPath "$PLUGINSDIR\\app"
   File /r "${unpackedDir}\\*.*"
-  ExecWait '"$PLUGINSDIR\\app\\BeamDrop.exe" --installer-mode'
+  ExecWait '"$PLUGINSDIR\\app\\BeamDrop.exe" --installer-mode $R0'
 SectionEnd
 `;
 

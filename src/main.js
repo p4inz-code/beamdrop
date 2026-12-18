@@ -18,7 +18,8 @@ const {
 const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
-const { installBeamDrop, detectExistingInstall } = require('./installer/engine');
+const { validateDownloadedInstaller } = require('./updater');
+const { installBeamDrop, detectExistingInstall, parseInstallerFlags, waitForPidExit } = require('./installer/engine');
 const { BeamDropServer } = require('./server');
 const { resolveSafePath } = require('./security');
 const {
@@ -1003,9 +1004,37 @@ function registerIpc() {
     const url = updater?.latestRelease?.htmlUrl || 'https://github.com/p4inz-code/beamdrop/releases/latest';
     return shell.openExternal(url);
   });
+  async function launchDownloadedUpdate() {
+    const check = validateDownloadedInstaller(updater?.downloadedPath, updater?.downloadDir);
+    if (!check.ok) {
+      logger?.error('Updater', `Update launch rejected: ${check.error}`);
+      return { ok: false, error: check.error };
+    }
+    try {
+      if (process.platform === 'win32' && check.ext === '.exe') {
+        const child = spawn(
+          check.filePath,
+          ['--auto-update', '--relaunch', `--wait-pid=${process.pid}`],
+          { detached: true, stdio: 'ignore', shell: false }
+        );
+        child.unref();
+      } else {
+        const openErr = await shell.openPath(check.filePath);
+        if (openErr) {
+          logger?.error('Updater', `shell.openPath failed: ${openErr}`);
+          return { ok: false, error: openErr };
+        }
+      }
+      return { ok: true };
+    } catch (err) {
+      logger?.error('Updater', `Update launch failed: ${err?.message || err}`);
+      return { ok: false, error: err?.message || 'Failed to launch installer' };
+    }
+  }
+
   ipcMain.handle('updater:install-now', async () => {
-    if (!updater.downloadedPath) return false;
-    await shell.openPath(updater.downloadedPath);
+    const res = await launchDownloadedUpdate();
+    if (!res.ok) return false;
     isQuitting = true;
     app.quit();
     return true;
@@ -1107,6 +1136,16 @@ async function runInstallerWindow() {
   const defaultInstallDir = process.env.BEAMDROP_INSTALL_DIR || path.join(localAppData, 'Programs', 'BeamDrop');
   const sourceDir = process.env.BEAMDROP_INSTALL_SOURCE || (app.isPackaged ? path.dirname(process.execPath) : path.join(__dirname, '..', 'dist', 'win-unpacked'));
   const skipRegistry = process.env.BEAMDROP_INSTALL_SANDBOX === '1';
+  const cliFlags = parseInstallerFlags(process.argv);
+
+  const createShortcutsForDir = async (destDir) => {
+    const target = path.join(destDir, 'BeamDrop.exe');
+    const lnkOpts = { target, workingDirectory: destDir, description: 'BeamDrop — Local Wi-Fi & USB Transfer' };
+    shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamDrop.lnk'), 'create', lnkOpts);
+    const startDir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    fs.mkdirSync(startDir, { recursive: true });
+    shell.writeShortcutLink(path.join(startDir, 'BeamDrop.lnk'), 'create', lnkOpts);
+  };
 
   ipcMain.handle('installer:get-defaults', async () => ({
     defaultInstallDir,
@@ -1123,6 +1162,7 @@ async function runInstallerWindow() {
   });
   ipcMain.handle('installer:start', async (_e, opts = {}) => {
     try {
+      if (cliFlags.waitPid > 0) await waitForPidExit(cliFlags.waitPid, 10000);
       const targetDir = String(opts.installDir || defaultInstallDir).trim() || defaultInstallDir;
       return await installBeamDrop(
         {
@@ -1138,14 +1178,7 @@ async function runInstallerWindow() {
           onProgress: (p) => {
             if (!win.isDestroyed()) win.webContents.send('installer:progress', p);
           },
-          createShortcuts: async (destDir) => {
-            const target = path.join(destDir, 'BeamDrop.exe');
-            const lnkOpts = { target, workingDirectory: destDir, description: 'BeamDrop — Local Wi-Fi & USB Transfer' };
-            shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamDrop.lnk'), 'create', lnkOpts);
-            const startDir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
-            fs.mkdirSync(startDir, { recursive: true });
-            shell.writeShortcutLink(path.join(startDir, 'BeamDrop.lnk'), 'create', lnkOpts);
-          }
+          createShortcuts: createShortcutsForDir
         }
       );
     } catch (err) {
@@ -1165,6 +1198,42 @@ async function runInstallerWindow() {
   ipcMain.handle('installer:minimize', () => win.minimize());
 
   await win.loadFile(path.join(__dirname, 'installer', 'index.html'));
+
+  if (cliFlags.autoUpdate) {
+    if (cliFlags.waitPid > 0) await waitForPidExit(cliFlags.waitPid, 10000);
+    const existing = await detectExistingInstall(defaultInstallDir, { skipRegistry });
+    const targetDir = existing.installDir || defaultInstallDir;
+    try {
+      const res = await installBeamDrop(
+        {
+          sourceDir,
+          installDir: targetDir,
+          contextMenu: true,
+          shortcuts: true,
+          autostart: false,
+          firewall: true,
+          skipRegistry
+        },
+        {
+          onProgress: (p) => {
+            if (!win.isDestroyed()) win.webContents.send('installer:progress', p);
+          },
+          createShortcuts: createShortcutsForDir
+        }
+      );
+      if (res?.ok) {
+        if (cliFlags.relaunch && !skipRegistry) {
+          const exe = path.join(targetDir, 'BeamDrop.exe');
+          if (fs.existsSync(exe)) {
+            spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
+          }
+        }
+        app.quit();
+      }
+    } catch (err) {
+      logger?.error('Installer', `Auto-update failed: ${err?.message || err}`);
+    }
+  }
 }
 
 app.whenReady().then(async () => {
@@ -1241,7 +1310,22 @@ app.on('before-quit', async () => {
   }
   if (server) await server.stop();
   if (updater?.pendingInstallOnQuit && updater.downloadedPath) {
-    await shell.openPath(updater.downloadedPath).catch(() => {});
+    const check = validateDownloadedInstaller(updater.downloadedPath, updater.downloadDir);
+    if (check.ok) {
+      if (process.platform === 'win32' && check.ext === '.exe') {
+        try {
+          spawn(check.filePath, ['--auto-update', '--relaunch', `--wait-pid=${process.pid}`], {
+            detached: true,
+            stdio: 'ignore',
+            shell: false
+          }).unref();
+        } catch (err) {
+          logger?.error('Updater', `Install-on-quit failed: ${err?.message || err}`);
+        }
+      } else {
+        await shell.openPath(check.filePath).catch(() => {});
+      }
+    }
   }
 });
 

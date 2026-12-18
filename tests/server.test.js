@@ -1225,3 +1225,36 @@ test('v4.0.0 1 TB Limit Gate: 512 GB upload init auto-chunks at 16 MB and reject
   const errData = await over1tb.json();
   assert.match(errData.error, /max 1 TB/);
 });
+
+test('v4.2.1 Auto-Updater & Relaunch Gate: validateDownloadedInstaller confinement and installer CLI flags', async () => {
+  const { validateDownloadedInstaller } = require('../src/updater');
+  const { parseInstallerFlags, waitForPidExit } = require('../src/installer/engine');
+
+  const dlDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-upd-'));
+  const outsideDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-out-'));
+  try {
+    const validExe = path.join(dlDir, 'BeamDrop.Setup.4.1.0.exe');
+    const badExt = path.join(dlDir, 'payload.bat');
+    const escapedExe = path.join(outsideDir, 'evil.exe');
+    await fsp.writeFile(validExe, 'MZ');
+    await fsp.writeFile(badExt, 'echo hi');
+    await fsp.writeFile(escapedExe, 'MZ');
+
+    assert.equal(validateDownloadedInstaller(validExe, dlDir).ok, true);
+    assert.equal(validateDownloadedInstaller(badExt, dlDir).ok, false);
+    assert.equal(validateDownloadedInstaller(escapedExe, dlDir).ok, false);
+    assert.equal(validateDownloadedInstaller(path.join(dlDir, 'missing.exe'), dlDir).ok, false);
+
+    const f1 = parseInstallerFlags(['--installer-mode', '--auto-update', '--relaunch', '--wait-pid=4242']);
+    assert.deepEqual(f1, { autoUpdate: true, relaunch: true, waitPid: 4242 });
+
+    const f2 = parseInstallerFlags(['--installer-mode', '--wait-pid', '9001']);
+    assert.deepEqual(f2, { autoUpdate: false, relaunch: false, waitPid: 9001 });
+
+    // Non-existent PID returns true immediately
+    assert.equal(await waitForPidExit(99999999, 500), true);
+  } finally {
+    await fsp.rm(dlDir, { recursive: true, force: true });
+    await fsp.rm(outsideDir, { recursive: true, force: true });
+  }
+});

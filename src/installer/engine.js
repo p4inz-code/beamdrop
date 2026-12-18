@@ -404,10 +404,47 @@ async function installBeamDrop(opts, hooks = {}) {
   };
 }
 
+function parseInstallerFlags(argv = []) {
+  const list = Array.isArray(argv) ? argv.map(String) : [];
+  let waitPid = 0;
+  for (let i = 0; i < list.length; i++) {
+    const arg = list[i];
+    if (arg.startsWith('--wait-pid=')) {
+      const n = Number(arg.slice('--wait-pid='.length));
+      if (Number.isInteger(n) && n > 0) waitPid = n;
+    } else if (arg === '--wait-pid' && list[i + 1]) {
+      const n = Number(list[i + 1]);
+      if (Number.isInteger(n) && n > 0) waitPid = n;
+    }
+  }
+  return {
+    autoUpdate: list.includes('--auto-update'),
+    relaunch: list.includes('--relaunch'),
+    waitPid
+  };
+}
+
+async function waitForPidExit(pid, timeoutMs = 10000) {
+  const target = Number(pid);
+  if (!Number.isInteger(target) || target <= 0 || target === process.pid) return true;
+  const deadline = Date.now() + Math.max(100, Number(timeoutMs) || 10000);
+  while (Date.now() < deadline) {
+    try {
+      process.kill(target, 0);
+    } catch {
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  return false;
+}
+
 module.exports = {
   collectFiles,
   copyPayloadWithProgress,
   writeUninstallScript,
   detectExistingInstall,
-  installBeamDrop
+  installBeamDrop,
+  parseInstallerFlags,
+  waitForPidExit
 };
