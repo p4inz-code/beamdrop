@@ -112,6 +112,9 @@
       </div>
       <div id="dl-content"></div>
       <div class="dl-warn">
+        <strong>Upgrading from an older installer?</strong> Do <strong>not</strong> keep two copies or uninstall first. Run <code>BeamDrop.Setup.4.1.2.exe</code> and it will automatically <strong>merge &amp; upgrade</strong> your existing install in place while keeping your settings and trusted devices.
+      </div>
+      <div class="dl-warn">
         <strong>Unsigned binaries:</strong> The files are not code-signed. Windows SmartScreen may ask you to click <strong>More info</strong> &rarr; <strong>Run anyway</strong>; on macOS, right-click the app and choose <strong>Open</strong>.
       </div>
     </section>
@@ -161,25 +164,26 @@
       <div class="section-head">
         <div>
           <h2>Which Build Should I Pick?</h2>
-          <p class="section-sub">Quick comparison of Suite Setup, Portable, and Source / Docker options.</p>
+          <p class="section-sub">Simple guide — pick what matches how you use your PC.</p>
         </div>
       </div>
       <div class="table-wrap">
         <table class="table">
           <thead>
             <tr>
-              <th>Feature</th>
-              <th>Suite Setup (<code>.exe</code> / <code>.dmg</code> / <code>.deb</code>)</th>
-              <th>Portable (<code>.exe</code> / <code>.zip</code> / <code>.AppImage</code>)</th>
-              <th>Source / Docker NAS</th>
+              <th>Question</th>
+              <th>Setup Installer (Recommended)</th>
+              <th>Portable (USB / No Install)</th>
+              <th>Source / Home Server</th>
             </tr>
           </thead>
           <tbody>
-            <tr><td><strong>Includes BeamDrop (1 TB Transfer)</strong></td><td>Yes</td><td>Yes</td><td>Yes (<code>npm start</code> / <code>npm run server</code>)</td></tr>
-            <tr><td><strong>Includes BeamStream (Live + P1–P4)</strong></td><td>Yes (Windows Suite Wizard)</td><td>Use Suite or <code>npm run stream</code></td><td>Yes (<code>npm run stream</code>)</td></tr>
-            <tr><td><strong>Auto-Repair &amp; SHA-256 Auto-Updater</strong></td><td>Yes</td><td>Manual replace</td><td><code>git pull</code></td></tr>
-            <tr><td><strong>Explorer Context Menu &amp; Shortcuts</strong></td><td>Yes (Optional)</td><td>No</td><td>No</td></tr>
-            <tr><td><strong>USB-Stick / Zero-Install Ready</strong></td><td>No</td><td>Yes (<code>--portable</code> / <code>portable.flag</code>)</td><td>Docker container</td></tr>
+            <tr><td><strong>Best for</strong></td><td>Everyday PC users</td><td>USB sticks &amp; locked-down PCs</td><td>Developers &amp; 24/7 NAS servers</td></tr>
+            <tr><td><strong>Includes BeamDrop (file &amp; video transfer)?</strong></td><td><strong>Yes</strong></td><td><strong>Yes</strong></td><td><strong>Yes</strong></td></tr>
+            <tr><td><strong>Includes BeamStream (live game &amp; screen)?</strong></td><td><strong>Yes</strong> (pick in setup)</td><td>Use Setup or run from source</td><td><strong>Yes</strong></td></tr>
+            <tr><td><strong>Upgrades &amp; merges over older installs?</strong></td><td><strong>Yes</strong> (keeps settings)</td><td>Replace file manually</td><td>Update via Git</td></tr>
+            <tr><td><strong>Adds Start Menu &amp; right-click menu?</strong></td><td><strong>Yes</strong></td><td>No</td><td>No</td></tr>
+            <tr><td><strong>Runs straight from a USB drive?</strong></td><td>No</td><td><strong>Yes</strong></td><td>No</td></tr>
           </tbody>
         </table>
       </div>
