@@ -1,6 +1,6 @@
-# BeamDrop v3.0.0 — Market & Competitor Analysis
+# BeamDrop v4.1.2 — Market & Competitor Analysis
 
-This document benchmarks **BeamDrop v3.0.0** against the major local and peer-to-peer file transfer tools, highlighting honest pros, cons, and where BeamDrop stands out.
+This document benchmarks **BeamDrop v4.1.2** (and its companion **BeamStream**) against the major local and peer-to-peer file transfer tools, highlighting honest pros, cons, and where BeamDrop stands out.
 
 ---
 
@@ -8,7 +8,7 @@ This document benchmarks **BeamDrop v3.0.0** against the major local and peer-to
 
 | Tool | Phone App Required? | Max File Size | In-Browser Video + Subtitles + Transcode | Offline / Airgap? | License / Pricing |
 |---|---|---|---|---|---|
-| **BeamDrop v4.0.2** | **No** (QR -> Safari/Chrome) | **1 TB** (`~50 MB` RAM streaming) | **Yes** (HTTP 206 + `.srt`/`.vtt` + `NVENC`/`QSV`/`AMF`) | **Yes** (`airgapMode`, 0 cloud) | Free, Open Source (`GPL-3.0`) |
+| **BeamDrop v4.1.2** | **No** (QR -> Safari/Chrome) | **1 TB** (`~50 MB` RAM streaming) | **Yes** (HTTP 206 + `.srt`/`.vtt` + `NVENC`/`QSV`/`AMF`) | **Yes** (`airgapMode`, 0 cloud) | Free, Open Source (`GPL-3.0`) |
 | **LocalSend** | Yes (iOS/Android app, plus "Receive via Link") | No built-in cap | Download-first (no live FFmpeg transcode/`.srt`) | **Yes** (100% LAN) | Free, Open Source (`Apache-2.0`) |
 | **PairDrop** | No (Web/PWA; optional Android app) | No hard cap, but WebRTC RAM/browser limits on large mobile files | Browser download (WebRTC buffer) | Signaling server needed unless self-hosted | Free, Open Source (`GPL-3.0`) |
 | **KDE Connect** | Yes (iOS/Android app) | No built-in cap | No (PC remote + file push) | **Yes** (same LAN) | Free, Open Source (`GPL`) |
@@ -46,7 +46,7 @@ This document benchmarks **BeamDrop v3.0.0** against the major local and peer-to
 
 ---
 
-## 3. Where BeamDrop v3.0.0 Wins & Honest Gaps
+## 3. Where BeamDrop v4.1.2 Wins & Honest Gaps
 
 ### Key Differentiators
 1. **Windows <-> iPhone Deadlock Breaker**: Zero phone app install—scan one QR code and stream or download immediately in Safari or Chrome.

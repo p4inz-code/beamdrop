@@ -1,7 +1,7 @@
 {
   "name": "beamdrop",
   "version": "4.1.2",
-  "description": "Zero-cloud, FDM-minimal local Wi-Fi file & 2GB+ video transfer app for PC and mobile.",
+  "description": "Zero-cloud 1 TB local Wi-Fi & USB file transfer, live WebRTC streaming (BeamStream), and instant phone browser sharing for Windows, macOS & Linux.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",

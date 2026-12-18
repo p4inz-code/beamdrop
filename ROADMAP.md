@@ -20,7 +20,7 @@
 
 ## v1.2.0 (Shipped)
 - [x] **Trusted Device Memory**: 1-tap reconnect via cryptographic `trustKey` + `Forget` management
-- [x] **`powerSaveBlocker`**: Prevent PC sleep during active 2GB+ transfers
+- [x] **`powerSaveBlocker`**: Prevent PC sleep during active large transfers
 - [x] **Symlink & `EBUSY` Guards**: Skip symlinks (`lstat`) in `.zip` streams + 3x rename retry + 0-byte upload support
 - [x] **Monotonic Rate Limiter**: `process.hrtime.bigint()` clock immunity
 - [x] **UX Polish**: `tabular-nums`, full-window drag & drop, `Clear All`, `Show in Folder`, `Paste & Send`, clickable safe `https?://` clipboard links, In-App WebView detector, and 50-item pagination
@@ -119,32 +119,31 @@
 - [x] **1-Click Creator Presets**: Streamer & Editor, Photographer & Film, Speaker & Musician profiles
 - [x] **In-App Creator Guide, Settings Explanations & Fresh Promo Media**: Dedicated **Creator & Pro** guide tab, inline Settings descriptions, Visual Guide case studies, and re-recorded `beamdrop-promo.mp4`
 
-## v4.0.0 (Mega Master Plan: Truth Audit, Hard-Gate Security, Smooth UI & Ecosystem)
+## v4.0.0 – v4.1.2 (Shipped: Hard-Gate Security, BeamStream, Shared Mesh & Updater Reliability)
 
 ### Truth-Only Integrity, Error Logging & Debugging
-- [ ] **Truth-Only Audit (Zero Fakes / Decoys / Placeholders)**: Sync `README.md` (`BeamDrop.Setup.<ver>.exe`, exact 17.5s video runtime, comparison table), verify `/api/thumb/:id` and docs media have zero fake previews, and add automated version-sync checks across docs
-- [ ] **Error Logging & Secret Redaction (`src/logger.js`)**: Expand ring buffer to 250 lines, capture full stack traces (`logError`), redact PINs, `bd_token`, `qrSecret`, and Wi-Fi passwords, forward renderer `window.onerror` / `unhandledrejection` to main, and surface actionable error banners instead of silent catches
-- [ ] **In-App Debug Log Viewer & Export**: Live `All` / `Errors` log drawer in System Wellbeing / Settings with 1-click **Copy Report** and **Save Debug Log (.txt)**
+- [x] **Truth-Only Audit (Zero Fakes / Decoys / Placeholders)**: Sync `README.md`, `docs/`, and `audit:static` Rule 9 version-sync checks across all 9 HTML pages
+- [x] **Error Logging & Secret Redaction (`src/logger.js`)**: Ring buffer, stack traces, PIN/`bd_token`/`qrSecret`/Wi-Fi password redaction, and renderer error forwarding
+- [x] **In-App Debug Log Viewer & Export**: Live log viewer with **Copy Support Info** and export
 
 ### Smooth, Non-"Vibe-Coded" UI & In-App Services
-- [ ] **Anti-Vibe-Coded Craft & 60fps Composite Motion**: Strip leftover `01/02/03` decorative eyebrow clutter, enforce `transform`/`opacity` composite-only animations (`180ms cubic-bezier(0.22, 1, 0.36, 1)`), `scale(0.97)` press feedback, `tabular-nums` for zero layout jitter on speeds/PINs/counts, and consistent `28px` topbar control baseline
-- [ ] **Tabbed Settings & Actionable Empty State**: Split Settings into 4 clean tabs (`General`, `Creator & Room`, `Network & Security`, `Transfers & Debug`), highlight active Creator Presets, add `+ Add Files` & `Show QR` actions in empty Share view, and add a dedicated Panic Lock card in Connect
-- [ ] **Custom Installer & In-App Service Polish**: Step 1 mode/safety banner + Uninstall action, Step 2 free-space & write-permission pre-check, Step 4 `Open Install Folder` button, Software Update release highlights + `SHA-256 Verified` badge, System Wellbeing loopback self-check, live Tray status/actions, 3-button Host Approval (`Allow Once`, `Allow & Trust`, `Block`), and compact 360px mobile footer
+- [x] **Composite Motion & Custom Controls**: `transform`/`opacity` animations, `tabular-nums`, custom select menus, and z-index/tooltip layering fixes
+- [x] **Categorized Settings & Actionable Empty State**: Searchable Settings (`All`, `Appearance`, `Privacy & OBS`, `Creators`, `Transfers`, `System`), Creator Presets, and Panic Lock
+- [x] **Custom Installer & Auto-Updater (`v4.1.2`)**: Option B setup wizard with install path picker, Repair & Update without skipping, `--wait-pid` / `--relaunch`, `validateDownloadedInstaller`, and SHA-256 verification
 
 ### Mega Product & Multi-Category Power Features
-- [ ] **Collect Mode (Guest Submissions Inbox)**: Receive-only room saving guest uploads into `Submissions/<DeviceName>/` without exposing host files
-- [ ] **Projector / Poster QR Card Export**: 1-click PNG poster export (`Scan to join <Room Title> · Powered by BeamDrop by p4inz-code`)
-- [ ] **Smart Folder Delta Sync & Download Counter**: Skip unchanged files on repeated folder drops, track `Downloaded Nx` per item, and support `1x` / `5x` / `Unlimited` auto-expire
-- [ ] **Multi-Category Presets & Guest Room Theme**: Add **Gamers & Handhelds**, **Students & Classrooms**, and **Developers & Homelabbers** presets plus Light/Dark/Accent customization for guest rooms
-- [ ] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: `Dockerfile` + `docker-compose.yml` for Unraid, Synology, TrueNAS & Raspberry Pi
+- [x] **Collect Mode (Guest Submissions Inbox)**: Receive-only room saving guest uploads into `Submissions/<DeviceName>/` without exposing host files
+- [x] **Projector / Poster QR Card Export**: 1-click PNG poster export (`Scan to join <Room Title> · Powered by BeamDrop by p4inz-code`)
+- [x] **Smart Folder Delta Sync & Download Counter**: Skip unchanged files on repeated folder drops, track `Downloaded Nx` per item, and support `1x` / `5x` / `Unlimited` auto-expire
+- [x] **Multi-Category Presets & Guest Room Theme**: **Gamers & Handhelds**, **Students & Classrooms**, **Developers & Homelabbers**, and Light/Dark/Accent customization
+- [x] **Headless Docker / NAS Image (`ghcr.io/p4inz-code/beamdrop`)**: `Dockerfile` + `docker-compose.yml` for Unraid, Synology, TrueNAS & Raspberry Pi
 
-### Insane Security Hard-Gate & 3x Red/Purple/Blue Team Verification
-- [ ] **7 Hard-Gate Attack Suites (`tests/security_hardgate.test.js`)**: Symlink & Windows junction escape, command-injection/flag-smuggling fuzzing (`ffmpeg`, `adb`, `netsh`, Explorer), Electron Sandbox & CSP runtime audit, Slowloris/header-flood/memory-DoS, Airgap zero-egress proof, updater HTTPS-downgrade & 1-byte tamper rejection, and CRLF header-injection / Zip-Slip tests
-- [ ] **3x End-to-End UI, Button & Backend Audit**: Click and verify every Desktop, Mobile, and Installer button, every IPC handler, and every backend route 3 times across Red Team (exploit), Blue Team (defense/logging), and Purple Team (detection + recovery), generating `SECURITY_REPORT.md` strictly from live test runs
+### Insane Security Hard-Gate & Verification
+- [x] **7 Hard-Gate Attack Suites (`tests/security_hardgate.test.js`)**: Symlink & Windows junction escape, command-injection/flag-smuggling fuzzing, Electron Sandbox & CSP runtime audit, DoS/header-flood, Airgap zero-egress proof, updater tamper rejection, and CRLF/Zip-Slip tests
+- [x] **3-Round Deep Audit (`npm run audit:deep`)**: Automated 68 unit/integration tests + 7 hard-gate suites + 7 Playwright E2E checks
 
 ### Ecosystem, Package Managers & GitHub Growth
-- [ ] **Winget / Scoop / Homebrew Automation & Directory Launch**: Auto-update `packaging/` manifests on release tags, submit to `microsoft/winget-pkgs` and Homebrew, publish factual comparison matrix on `docs/index.html`, and launch category clips under `Powered by BeamDrop by p4inz-code`
-- [ ] **Optional Lite Mobile Receiver & Opt-In P2P Tunnel**: Pure offline phone-to-phone companion and opt-in WebRTC/TURN tunnel (disabled in `Airgap Mode`)
+- [ ] **Winget / Scoop / Homebrew Automation & Directory Launch**: Auto-update `packaging/` manifests on release tags and submit to `microsoft/winget-pkgs` and Homebrew
 - [ ] **Verified macOS & Linux Parity**: Real-hardware macOS Finder Quick Action & Linux `.desktop`/Wayland/firewall parity
 
 ### Website Milestone (`docs/` 100% SaaS 3D Experience)
@@ -167,12 +166,12 @@
 - [x] **Custom Kinetic Promo Video Showcase**: Replace raw video controls on `beamdrop-promo.mp4` with custom SaaS player chrome, clickable chapter pills (`Drop`, `QR Scan`, `Stream`, `Shield`), and ambient rim glow
 - [x] **Zero-CLS 60fps & `prefers-reduced-motion` Guarantee**: GPU-composited `transform`/`opacity` animations only, full `prefers-reduced-motion` static fallback, and automated Playwright multi-viewport (`1440x900`, `1280x800`, `375x812`) Dark/Light verification across all 5 pages
 
-### v4.0.1 Release, Self-Contained Website & Browser Lite Plan
-- [ ] **Ship `v4.0.1` Multi-Platform Release (`1 TB` + `ZIP64` + Installer Fix)**: Bump `package.json` to `4.0.1`, update all direct release links across `docs/` and `README.md`, and trigger CI release builds for Windows, macOS, and Linux so shipped binaries match the `1 TB` website spec
-- [ ] **Zero-GitHub-Bounce Download & Docs Experience**: Keep visitors inside `docs/` for everything except `GitHub Issues` (support/requests) and `GitHub Repo` (for developers):
-  - Embed `SHA256SUMS` hashes and full `v4.0.1` / `v4.0.0` / `v3.3.0` / `v3.2.0` release notes inline in `downloads.html` instead of bouncing to GitHub release HTML pages
-  - Direct `.exe` / `.dmg` / `.deb` / `.AppImage` asset download links (`releases/download/...`) so browsers start saving the installer immediately
-  - Inline Known Issues and Security Policy summaries inside `guide.html` and `security.html`
-- [ ] **Role-by-Role Interactive Playbook & First-Launch Onboarding (`index.html` & `guide.html`)**: Clear role switcher (`PC-to-PC`, `PC-to-Phone`, `Streamers & YouTubers`, `Photo & Video Studios`, `Classrooms`, `Airgapped Labs`) + `Free Forever vs Paid Custom Builds` comparison + 1-line SmartScreen / Gatekeeper first-launch tip right under download buttons
-- [ ] **BeamDrop Web Lite (`docs/web.html`, Browser / WASM Companion)**: Zero-install browser-to-browser P2P mode using WebRTC DataChannels, 100% offline QR/copy-paste signaling, WebCrypto SHA-256 verification, and File System Access / OPFS streaming with a clear upgrade path to Desktop BeamDrop (`1 TB`, `ZIP64`, `Capture Shield`)
-- [ ] **BeamCast (`v5.0` Future Milestone): LAN Game & Screen Streaming**: Low-latency `desktopCapturer` WebRTC streaming straight to any phone, Steam Deck, or second PC browser with optional controller input and 64-device spectate Room Mode
+### v4.0.1 – v4.1.2 Shipped Website, Browser Lite & BeamStream Milestones
+- [x] **Ship Multi-Platform Releases (`1 TB` + `ZIP64` + Installer & Updater Fixes)**: Shipped `v4.0.1` through `v4.1.2` across Windows, macOS, and Linux
+- [x] **Zero-GitHub-Bounce Download & Docs Experience**: Direct `.exe` / `.dmg` / `.deb` / `.AppImage` asset download links, `SHA256SUMS` verifier, and Mink-style 3-card `downloads.html`
+- [x] **Role-by-Role Interactive Playbook & First-Launch Onboarding (`index.html` & `guide.html`)**
+- [x] **BeamDrop Web Lite (`docs/web.html`, Browser / WASM Companion)**: Zero-install browser-to-browser P2P mode using WebRTC DataChannels
+- [x] **BeamStream (`apps/beamstream/`, v4.1.x)**: Low-latency local WebRTC game, screen & emulator streaming with P1–P4 phone controllers and `/ws/game-sdk`
+
+### Next Milestone: v4.2.0 (Kanvaz & Kinoz-Grade UI Redesign)
+- [ ] **Full Screen-by-Screen UI Redesign**: Rebuild both BeamDrop and BeamStream desktop & mobile screens with Kanvaz/Kinoz-level visual craft
