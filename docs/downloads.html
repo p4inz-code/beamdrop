@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Download BeamDrop v4.1.2 - Windows, macOS, Linux &amp; Docker</title>
-  <meta name="description" content="Download BeamDrop v4.1.2 Setup or Portable for Windows, macOS, Linux, verify SHA-256 checksums, or deploy headless Docker NAS." />
+  <title>Download Center — BeamDrop &amp; BeamStream v4.1.2 (Windows, macOS, Linux)</title>
+  <meta name="description" content="Download Center for BeamDrop &amp; BeamStream v4.1.2. Get the Windows Suite Installer (BeamDrop, BeamStream, or Both), macOS/Linux builds, SHA-256 checksums, or Docker NAS." />
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="assets/media/icon.svg" />
   <link rel="icon" type="image/png" href="assets/media/icon.png" />
@@ -22,34 +22,68 @@
         <span class="ver-tag">v4.1.2</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="index.html">Overview</a>
-        <a href="beamstream.html">BeamStream</a>
-        <a href="web.html">Web Lite</a>
-        <a href="guide.html">Guide &amp; Settings</a>
-        <a href="creators.html">Creators &amp; OBS</a>
-        <a href="security.html">Security</a>
-        <a href="downloads.html" class="active">Downloads</a>
+        <div class="nav-drop">
+          <button type="button" class="nav-drop-btn" aria-expanded="false">Apps <svg class="nav-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3 3 3-3"/></svg></button>
+          <div class="nav-drop-menu" role="menu">
+            <a class="nav-drop-item" href="index.html" role="menuitem">
+              <span class="nav-drop-title">BeamDrop <span class="nav-pill-mini">1 TB</span></span>
+              <span class="nav-drop-desc">Offline Wi-Fi &amp; USB file transfer to any browser</span>
+            </a>
+            <a class="nav-drop-item" href="beamstream.html" role="menuitem">
+              <span class="nav-drop-title">BeamStream <span class="nav-pill-mini">P1-P4</span></span>
+              <span class="nav-drop-desc">Live game, 24-emulator &amp; screen streaming</span>
+            </a>
+            <a class="nav-drop-item" href="web.html" role="menuitem">
+              <span class="nav-drop-title">Web Lite <span class="nav-pill-mini">Browser</span></span>
+              <span class="nav-drop-desc">Zero-install browser-to-browser P2P sharing</span>
+            </a>
+          </div>
+        </div>
+        <div class="nav-drop">
+          <button type="button" class="nav-drop-btn" aria-expanded="false">Guides <svg class="nav-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3 3 3-3"/></svg></button>
+          <div class="nav-drop-menu" role="menu">
+            <a class="nav-drop-item" href="guide.html" role="menuitem">
+              <span class="nav-drop-title">Guide &amp; Settings</span>
+              <span class="nav-drop-desc">Setup, keyboard shortcuts, firewall &amp; fixes</span>
+            </a>
+            <a class="nav-drop-item" href="creators.html" role="menuitem">
+              <span class="nav-drop-title">Creators &amp; OBS</span>
+              <span class="nav-drop-desc">OBS Browser Dock, /live slugs &amp; studio badges</span>
+            </a>
+            <a class="nav-drop-item" href="security.html" role="menuitem">
+              <span class="nav-drop-title">Security</span>
+              <span class="nav-drop-desc">Hard-gate tests, Airgap Mode &amp; threat model</span>
+            </a>
+          </div>
+        </div>
+        <a href="downloads.html" class="active">Download Center</a>
         <a href="donate.html">Donate</a>
       </nav>
       <div class="top-actions">
         <button type="button" class="btn-ghost" id="btn-theme">Light</button>
         <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn-solid" href="#download">Install</a>
+        <a class="btn-solid" href="#download">Download Center</a>
       </div>
     </header>
   </div>
 
   <main class="wrap">
     <section class="subpage-hero">
-      <h1>Download BeamDrop v4.1.2</h1>
-      <p class="lead">Choose Setup Installer or Portable distribution for your OS, verify SHA-256 checksums, or browse previous releases.</p>
+      <h1>Download Center — BeamDrop &amp; BeamStream v4.1.2</h1>
+      <p class="lead">Install <strong>BeamDrop</strong> (1 TB local file transfer), <strong>BeamStream</strong> (local WebRTC game &amp; screen streaming), or <strong>Both</strong> from one Windows Suite Installer — or grab macOS, Linux, and source builds below.</p>
+      <div class="hero-actions" style="justify-content:flex-start;margin-top:18px;">
+        <a class="btn-solid" href="#download">BeamDrop + Suite Installer</a>
+        <a class="btn-ghost" href="#beamstream-get">Get BeamStream App</a>
+        <a class="btn-ghost" href="#pkg">Terminal / CLI</a>
+        <a class="btn-ghost" href="#docker">Docker / NAS</a>
+      </div>
     </section>
 
     <section class="section" id="download">
       <div class="section-head">
         <div>
-          <h2>Direct Installers &amp; Portable Builds</h2>
-          <p class="section-sub">Your OS is detected automatically. Switch between Setup Installer and Portable just like Python or Node releases.</p>
+          <h2>1. Direct Installers &amp; Suite Setup</h2>
+          <p class="section-sub">Your OS is detected automatically. On Windows, <code>BeamDrop.Setup.4.1.2.exe</code> lets you install <strong>BeamDrop</strong>, <strong>BeamStream</strong>, or <strong>Both</strong>.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Operating system">
           <button type="button" class="tab-btn active" data-os="windows">Windows</button>
@@ -60,6 +94,47 @@
       <div id="dl-content"></div>
       <div class="dl-warn">
         <strong>Unsigned binaries:</strong> The files are not code-signed. Windows SmartScreen may ask you to click <strong>More info</strong> &rarr; <strong>Run anyway</strong>; on macOS, right-click the app and choose <strong>Open</strong>.
+      </div>
+    </section>
+
+    <section class="section" id="beamstream-get">
+      <div class="section-head">
+        <div>
+          <h2>2. Get BeamStream (Live Game, Emulator &amp; Screen Streaming)</h2>
+          <p class="section-sub">Stream any PC game, 24 auto-detected emulators, or full desktop to phones and PCs with wireless P1–P4 controllers.</p>
+        </div>
+      </div>
+      <div class="dl-grid-3">
+        <div class="dl-card">
+          <div>
+            <h3>Windows Suite Setup (Recommended)</h3>
+            <p>Included inside <code>BeamDrop.Setup.4.1.2.exe</code>. In the setup wizard, choose <strong>BeamStream Only</strong> or <strong>Both (BeamDrop + BeamStream)</strong>.</p>
+          </div>
+          <div class="dl-hash">Shortcuts created:<br><code>BeamStream</code> (Start Menu &amp; Desktop)</div>
+          <div>
+            <a class="btn-solid" style="width:100%;justify-content:center;" href="https://github.com/p4inz-code/beamdrop/releases/download/v4.1.2/BeamDrop.Setup.4.1.2.exe">Download Suite Installer (v4.1.2)</a>
+          </div>
+        </div>
+        <div class="dl-card">
+          <div>
+            <h3>Run Directly from Source (Win / Mac / Linux)</h3>
+            <p>Launch BeamStream immediately on any OS with Node.js 20+ installed.</p>
+          </div>
+          <div class="dl-hash">git clone https://github.com/p4inz-code/beamdrop.git<br><code>cd beamdrop &amp;&amp; npm install &amp;&amp; npm run stream</code></div>
+          <div>
+            <button type="button" class="btn-ghost" style="width:100%;justify-content:center;" data-copy="git clone https://github.com/p4inz-code/beamdrop.git && cd beamdrop && npm install && npm run stream">Copy Launch Command</button>
+          </div>
+        </div>
+        <div class="dl-card">
+          <div>
+            <h3>Build Standalone BeamStream Binary</h3>
+            <p>Package a standalone BeamStream executable using the built-in Electron Builder target.</p>
+          </div>
+          <div class="dl-hash">Build target:<br><code>npm run dist:beamstream</code></div>
+          <div>
+            <a class="btn-ghost" style="width:100%;justify-content:center;" href="beamstream.html">Explore BeamStream Features &rarr;</a>
+          </div>
+        </div>
       </div>
     </section>
 

@@ -70,19 +70,47 @@
         <span class="ver-tag">v4.1.2</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="index.html" class="active">Overview</a>
-        <a href="beamstream.html">BeamStream</a>
-        <a href="web.html">Web Lite</a>
-        <a href="guide.html">Guide &amp; Settings</a>
-        <a href="creators.html">Creators &amp; OBS</a>
-        <a href="security.html">Security</a>
-        <a href="downloads.html">Downloads</a>
+        <div class="nav-drop">
+          <button type="button" class="nav-drop-btn active" aria-expanded="false">Apps <svg class="nav-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3 3 3-3"/></svg></button>
+          <div class="nav-drop-menu" role="menu">
+            <a class="nav-drop-item active" href="index.html" role="menuitem">
+              <span class="nav-drop-title">BeamDrop <span class="nav-pill-mini">1 TB</span></span>
+              <span class="nav-drop-desc">Offline Wi-Fi &amp; USB file transfer to any browser</span>
+            </a>
+            <a class="nav-drop-item" href="beamstream.html" role="menuitem">
+              <span class="nav-drop-title">BeamStream <span class="nav-pill-mini">P1-P4</span></span>
+              <span class="nav-drop-desc">Live game, 24-emulator &amp; screen streaming</span>
+            </a>
+            <a class="nav-drop-item" href="web.html" role="menuitem">
+              <span class="nav-drop-title">Web Lite <span class="nav-pill-mini">Browser</span></span>
+              <span class="nav-drop-desc">Zero-install browser-to-browser P2P sharing</span>
+            </a>
+          </div>
+        </div>
+        <div class="nav-drop">
+          <button type="button" class="nav-drop-btn" aria-expanded="false">Guides <svg class="nav-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 4.5 3 3 3-3"/></svg></button>
+          <div class="nav-drop-menu" role="menu">
+            <a class="nav-drop-item" href="guide.html" role="menuitem">
+              <span class="nav-drop-title">Guide &amp; Settings</span>
+              <span class="nav-drop-desc">Setup, keyboard shortcuts, firewall &amp; fixes</span>
+            </a>
+            <a class="nav-drop-item" href="creators.html" role="menuitem">
+              <span class="nav-drop-title">Creators &amp; OBS</span>
+              <span class="nav-drop-desc">OBS Browser Dock, /live slugs &amp; studio badges</span>
+            </a>
+            <a class="nav-drop-item" href="security.html" role="menuitem">
+              <span class="nav-drop-title">Security</span>
+              <span class="nav-drop-desc">Hard-gate tests, Airgap Mode &amp; threat model</span>
+            </a>
+          </div>
+        </div>
+        <a href="downloads.html">Download Center</a>
         <a href="donate.html">Donate</a>
       </nav>
       <div class="top-actions">
         <button type="button" class="btn-ghost" id="btn-theme">Light</button>
         <a class="btn-ghost hide-xs" href="https://github.com/p4inz-code/beamdrop" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn-solid" href="downloads.html">Download</a>
+        <a class="btn-solid" href="downloads.html">Download Center</a>
       </div>
     </header>
   </div>

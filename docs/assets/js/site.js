@@ -157,6 +157,8 @@
     { label: 'Role Playbook (PC-to-PC, Streamers, Studios)', cat: 'Roles', href: 'index.html#roles' },
     { label: 'Direct Releases (Setup vs Portable)', cat: 'Download', href: 'downloads.html#download' },
     { label: 'All Releases Archive (v4.1.0 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
+    { label: 'Download Center (BeamDrop & BeamStream)', cat: 'Downloads', href: 'downloads.html' },
+    { label: 'Get BeamStream App (Suite & Source)', cat: 'Downloads', href: 'downloads.html#beamstream-get' },
     { label: 'Transfer Time-Saved Calculator & Phone Sandbox', cat: 'Interactive', href: 'index.html#simulator' },
     { label: 'Exploded 3D Architecture Stack', cat: 'Architecture', href: 'index.html#architecture' },
     { label: 'Guide: 4-Step Workflow & Settings Reference', cat: 'Docs', href: 'guide.html#walkthrough' },
@@ -290,5 +292,88 @@
     `;
     document.body.appendChild(island);
     document.getElementById('island-search')?.addEventListener('click', openCmdk);
+  }
+
+  // Structured Topbar Dropdowns & Mobile Navigation Drawer
+  const drops = Array.from(document.querySelectorAll('.nav-drop'));
+  function closeAllDrops(except) {
+    drops.forEach((d) => {
+      if (d !== except) {
+        d.classList.remove('open');
+        d.querySelector('.nav-drop-btn')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  drops.forEach((drop) => {
+    const btn = drop.querySelector('.nav-drop-btn');
+    if (!btn) return;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !drop.classList.contains('open');
+      closeAllDrops(drop);
+      drop.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+    drop.addEventListener('mouseenter', () => {
+      if (window.matchMedia('(pointer: fine)').matches) {
+        closeAllDrops(drop);
+        drop.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+    drop.addEventListener('mouseleave', () => {
+      if (window.matchMedia('(pointer: fine)').matches) {
+        drop.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+  document.addEventListener('click', () => closeAllDrops(null));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllDrops(null);
+  });
+
+  const topbarWrap = document.querySelector('.topbar-wrap');
+  if (topbarWrap && topActions && !document.getElementById('mobile-menu-btn')) {
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.id = 'mobile-menu-btn';
+    menuBtn.className = 'btn-ghost mobile-menu-btn';
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.setAttribute('aria-controls', 'mobile-nav-drawer');
+    menuBtn.textContent = 'Menu';
+    topActions.insertBefore(menuBtn, topActions.firstChild);
+
+    const curPage = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const drawer = document.createElement('nav');
+    drawer.id = 'mobile-nav-drawer';
+    drawer.className = 'mobile-nav-drawer';
+    drawer.setAttribute('aria-label', 'Mobile navigation');
+    drawer.innerHTML = `
+      <div class="mobile-nav-group">
+        <div class="mobile-nav-label">Apps</div>
+        <div class="mobile-nav-grid">
+          <a href="index.html" class="${curPage === 'index.html' ? 'active' : ''}">BeamDrop<span>1 TB Wi-Fi &amp; USB file transfer</span></a>
+          <a href="beamstream.html" class="${curPage === 'beamstream.html' ? 'active' : ''}">BeamStream<span>Live game, emulator &amp; screen cast</span></a>
+          <a href="web.html" class="${curPage === 'web.html' ? 'active' : ''}">Web Lite<span>Zero-install browser P2P</span></a>
+          <a href="downloads.html" class="${curPage === 'downloads.html' ? 'active' : ''}">Download Center<span>Installers for BeamDrop &amp; BeamStream</span></a>
+        </div>
+      </div>
+      <div class="mobile-nav-group">
+        <div class="mobile-nav-label">Guides &amp; Support</div>
+        <div class="mobile-nav-grid">
+          <a href="guide.html" class="${curPage === 'guide.html' ? 'active' : ''}">Guide &amp; Settings<span>Setup, shortcuts &amp; firewall</span></a>
+          <a href="creators.html" class="${curPage === 'creators.html' ? 'active' : ''}">Creators &amp; OBS<span>Streamer dock &amp; room links</span></a>
+          <a href="security.html" class="${curPage === 'security.html' ? 'active' : ''}">Security<span>Hard-gate &amp; Airgap audit</span></a>
+          <a href="donate.html" class="${curPage === 'donate.html' ? 'active' : ''}">Donate<span>Support free open-source work</span></a>
+        </div>
+      </div>
+    `;
+    topbarWrap.appendChild(drawer);
+    menuBtn.addEventListener('click', () => {
+      const open = drawer.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuBtn.textContent = open ? 'Close' : 'Menu';
+    });
   }
 })();
