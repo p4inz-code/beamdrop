@@ -1,5 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="166" height="36" viewBox="0 0 166 36" role="img" aria-label="Download BeamDrop v4.1.1">
-  <rect width="166" height="36" rx="8" fill="#2563eb" stroke="#3b82f6" stroke-width="1"/>
-  <path d="M22 12v9m0 0-3.5-3.5M22 21l3.5-3.5M16 24h12" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <text x="38" y="22.5" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">Download v4.1.1</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="46" viewBox="0 0 212 46" role="img" aria-label="Download BeamDrop v4.1.1">
+  <defs>
+    <linearGradient id="dlBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="dlEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1e40af" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <path d="M2 1 H201 A10 10 0 0 1 211 11 V35 A10 10 0 0 1 201 45 H11 A10 10 0 0 1 1 35 V2 A1 1 0 0 1 2 1 Z" fill="url(#dlBg)" stroke="url(#dlEdge)" stroke-width="1.2"/>
+  <rect x="9" y="8" width="30" height="30" rx="7" fill="#09090b" fill-opacity="0.28"/>
+  <path d="M24 16v11m0 0-4-4m4 4 4-4M18 30h12" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="48" y="18.5" fill="#bfdbfe" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.8">RELEASE v4.1.1</text>
+  <text x="48" y="34" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700">Download Installer</text>
 </svg>

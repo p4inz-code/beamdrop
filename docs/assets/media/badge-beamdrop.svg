@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="214" height="34" viewBox="0 0 214 34" role="img" aria-label="BeamDrop 1 TB Offline Transfer">
-  <rect width="214" height="34" rx="7" fill="#0e0e12" stroke="#2c2c38" stroke-width="1"/>
-  <rect x="6" y="6" width="22" height="22" rx="5" fill="#18181f" stroke="#2f2f3b" stroke-width="1"/>
-  <path d="M13.5 21V13M11 15.5l2.5-2.5 2.5 2.5" stroke="#fafafa" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M20.5 13v8m-2.5-2.5 2.5 2.5 2.5-2.5" stroke="#3b82f6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <text x="36" y="21.5" fill="#fafafa" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600">BeamDrop</text>
-  <text x="106" y="21.5" fill="#60a5fa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">1 TB · Offline</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="38" viewBox="0 0 224 38" role="img" aria-label="BeamDrop 1 TB Offline Transfer">
+  <defs>
+    <linearGradient id="bdEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+  <path d="M2 1 H215 A8 8 0 0 1 223 9 V29 A8 8 0 0 1 215 37 H9 A8 8 0 0 1 1 29 V2 A1 1 0 0 1 2 1 Z" fill="#0d0d11" stroke="url(#bdEdge)" stroke-width="1"/>
+  <rect x="7" y="7" width="24" height="24" rx="5" fill="#17171f" stroke="#2a2a36" stroke-width="1"/>
+  <path d="M15.5 23.5V15M13 17.5 15.5 15 18 17.5" stroke="#fafafa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M22.5 15v8.5M20 21l2.5 2.5L25 21" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="39" y="23" fill="#fafafa" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="600">BeamDrop</text>
+  <rect x="112" y="9" width="104" height="20" rx="5" fill="#162136" stroke="#2563eb" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="164" y="22.5" text-anchor="middle" fill="#93c5fd" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">1 TB · OFFLINE</text>
 </svg>
