@@ -72,10 +72,19 @@
       <h1>Download Center — BeamDrop &amp; BeamStream v4.1.2</h1>
       <p class="lead">Install <strong>BeamDrop</strong> (1 TB local file transfer), <strong>BeamStream</strong> (local WebRTC game &amp; screen streaming), or <strong>Both</strong> from one Windows Suite Installer — or grab macOS, Linux, and source builds below.</p>
       <div class="hero-actions" style="justify-content:flex-start;margin-top:18px;">
-        <a class="btn-solid" href="#download">BeamDrop + Suite Installer</a>
-        <a class="btn-ghost" href="#beamstream-get">Get BeamStream App</a>
+        <a class="btn-solid" href="#download">Direct Installers</a>
+        <a class="btn-ghost" href="#beamstream-get">Get BeamStream</a>
+        <a class="btn-ghost" href="#which-build">Which Build?</a>
         <a class="btn-ghost" href="#pkg">Terminal / CLI</a>
         <a class="btn-ghost" href="#docker">Docker / NAS</a>
+      </div>
+      <div class="spec-strip" style="margin-top:22px;" aria-label="Release highlights">
+        <div class="spec-stat"><span class="spec-stat-val">v4.1.2</span><span class="spec-stat-lbl">Latest Release</span></div>
+        <div class="spec-stat"><span class="spec-stat-val">Suite</span><span class="spec-stat-lbl">Drop + Stream</span></div>
+        <div class="spec-stat"><span class="spec-stat-val">3 OS</span><span class="spec-stat-lbl">Win · Mac · Linux</span></div>
+        <div class="spec-stat"><span class="spec-stat-val">SHA-256</span><span class="spec-stat-lbl">Verified Sums</span></div>
+        <div class="spec-stat"><span class="spec-stat-val">No Admin</span><span class="spec-stat-lbl">User-Space Setup</span></div>
+        <div class="spec-stat"><span class="spec-stat-val">$0</span><span class="spec-stat-lbl">Free Forever</span></div>
       </div>
     </section>
 
@@ -85,11 +94,21 @@
           <h2>1. Direct Installers &amp; Suite Setup</h2>
           <p class="section-sub">Your OS is detected automatically. On Windows, <code>BeamDrop.Setup.4.1.2.exe</code> lets you install <strong>BeamDrop</strong>, <strong>BeamStream</strong>, or <strong>Both</strong>.</p>
         </div>
-        <div class="tabs" role="tablist" aria-label="Operating system">
-          <button type="button" class="tab-btn active" data-os="windows">Windows</button>
-          <button type="button" class="tab-btn" data-os="macos">macOS</button>
-          <button type="button" class="tab-btn" data-os="linux">Linux</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <div class="tabs" role="tablist" aria-label="App selection">
+            <button type="button" class="tab-btn active" data-app="both">Both (Suite)</button>
+            <button type="button" class="tab-btn" data-app="drop">BeamDrop</button>
+            <button type="button" class="tab-btn" data-app="stream">BeamStream</button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Operating system">
+            <button type="button" class="tab-btn active" data-os="windows">Windows</button>
+            <button type="button" class="tab-btn" data-os="macos">macOS</button>
+            <button type="button" class="tab-btn" data-os="linux">Linux</button>
+          </div>
         </div>
+      </div>
+      <div id="dl-hint" class="dl-warn" style="margin-top:0;margin-bottom:14px;">
+        <strong>Suite Recommendation:</strong> Choose <strong>Setup Installer</strong> on Windows to install <strong>BeamDrop</strong>, <strong>BeamStream</strong>, or <strong>Both</strong> with auto-repair and SHA-256 auto-updates.
       </div>
       <div id="dl-content"></div>
       <div class="dl-warn">
@@ -135,6 +154,34 @@
             <a class="btn-ghost" style="width:100%;justify-content:center;" href="beamstream.html">Explore BeamStream Features &rarr;</a>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="which-build">
+      <div class="section-head">
+        <div>
+          <h2>Which Build Should I Pick?</h2>
+          <p class="section-sub">Quick comparison of Suite Setup, Portable, and Source / Docker options.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Suite Setup (<code>.exe</code> / <code>.dmg</code> / <code>.deb</code>)</th>
+              <th>Portable (<code>.exe</code> / <code>.zip</code> / <code>.AppImage</code>)</th>
+              <th>Source / Docker NAS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Includes BeamDrop (1 TB Transfer)</strong></td><td>Yes</td><td>Yes</td><td>Yes (<code>npm start</code> / <code>npm run server</code>)</td></tr>
+            <tr><td><strong>Includes BeamStream (Live + P1–P4)</strong></td><td>Yes (Windows Suite Wizard)</td><td>Use Suite or <code>npm run stream</code></td><td>Yes (<code>npm run stream</code>)</td></tr>
+            <tr><td><strong>Auto-Repair &amp; SHA-256 Auto-Updater</strong></td><td>Yes</td><td>Manual replace</td><td><code>git pull</code></td></tr>
+            <tr><td><strong>Explorer Context Menu &amp; Shortcuts</strong></td><td>Yes (Optional)</td><td>No</td><td>No</td></tr>
+            <tr><td><strong>USB-Stick / Zero-Install Ready</strong></td><td>No</td><td>Yes (<code>--portable</code> / <code>portable.flag</code>)</td><td>Docker container</td></tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -389,13 +436,27 @@ npm run server</pre>
 
     const ua = navigator.userAgent.toLowerCase();
     let curOs = ua.includes('mac') ? 'macos' : (ua.includes('linux') && !ua.includes('android') ? 'linux' : 'windows');
-    let curMode = 'setup';
+    let curApp = 'both';
+
+    const APP_HINTS = {
+      both: '<strong>Suite Recommendation:</strong> Choose <strong>Setup Installer</strong> on Windows to install <strong>BeamDrop</strong>, <strong>BeamStream</strong>, or <strong>Both</strong> with auto-repair and SHA-256 auto-updates.',
+      drop: '<strong>BeamDrop (1 TB File Transfer):</strong> Pick <strong>Setup Installer</strong> for daily PC use with Explorer right-click menu, or <strong>Portable / Unpacked ZIP</strong> for USB drives and locked-down PCs.',
+      stream: '<strong>BeamStream (Live Game &amp; Emulator Streaming):</strong> On Windows, run <code>BeamDrop.Setup.4.1.2.exe</code> and pick <strong>BeamStream Only</strong> or <strong>Both</strong>. On macOS &amp; Linux, run <code>npm run stream</code> from source.'
+    };
 
     function renderOs() {
       const pair = OS_DATA[curOs] || OS_DATA.windows;
       const setup = pair.setup;
       const portable = pair.portable;
       document.querySelectorAll('[data-os]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-os') === curOs));
+      document.querySelectorAll('[data-app]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-app') === curApp));
+      const hintEl = document.getElementById('dl-hint');
+      if (hintEl) hintEl.innerHTML = APP_HINTS[curApp] || APP_HINTS.both;
+
+      const winZipNote = curOs === 'windows'
+        ? '<a class="cell-link" style="margin-top:8px;display:inline-block;" href="https://github.com/p4inz-code/beamdrop/releases/download/v4.1.2/BeamDrop-4.1.2-win.zip">Or download unpacked .zip (antivirus-friendly) &rarr;</a>'
+        : '';
+
       document.getElementById('dl-content').innerHTML = `
         <div class="dl-grid-3">
           <div class="dl-card">
@@ -404,28 +465,32 @@ npm run server</pre>
               <p>${setup.notes[0]}</p>
             </div>
             <div class="dl-hash">${setup.cmdLabel}<br><code>${setup.cmd}</code></div>
-            <div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
               <a class="btn-solid" style="width:100%;justify-content:center;" href="${setup.url}">Download ${setup.file}</a>
+              <button type="button" class="btn-ghost" style="width:100%;justify-content:center;" data-copy="${setup.cmd.replace(/"/g, '&quot;')}">Copy Verify Command</button>
             </div>
           </div>
           <div class="dl-card">
             <div>
               <h3>Portable</h3>
               <p>${portable.notes[0]}</p>
+              ${winZipNote}
             </div>
             <div class="dl-hash">${portable.cmdLabel}<br><code>${portable.cmd}</code></div>
-            <div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
               <a class="btn-ghost" style="width:100%;justify-content:center;" href="${portable.url}">Download ${curOs === 'windows' ? 'BeamDrop.4.1.2.exe' : portable.file}</a>
+              <button type="button" class="btn-ghost" style="width:100%;justify-content:center;" data-copy="${portable.cmd.replace(/"/g, '&quot;')}">Copy Verify Command</button>
             </div>
           </div>
           <div class="dl-card">
             <div>
-              <h3>Docker / Checksums</h3>
-              <p>Run headless on a home NAS or verify downloaded binaries against official SHA-256 sums.</p>
+              <h3>Checksums &amp; Source</h3>
+              <p>Verify any binary against official release SHA-256 sums, or run headless with Docker / Node.js.</p>
             </div>
             <div class="dl-hash">docker compose up -d<br>node src/cli.js --port 5050</div>
-            <div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
               <a class="btn-ghost" style="width:100%;justify-content:center;" href="${setup.sumsUrl}" target="_blank" rel="noopener">View SHA256SUMS</a>
+              <button type="button" class="btn-ghost" style="width:100%;justify-content:center;" data-copy="git clone https://github.com/p4inz-code/beamdrop.git && cd beamdrop && npm install && npm run stream">Copy BeamStream CLI</button>
             </div>
           </div>
         </div>
@@ -433,6 +498,7 @@ npm run server</pre>
     }
     renderOs();
     document.querySelectorAll('[data-os]').forEach((btn) => btn.addEventListener('click', () => { curOs = btn.getAttribute('data-os'); renderOs(); }));
+    document.querySelectorAll('[data-app]').forEach((btn) => btn.addEventListener('click', () => { curApp = btn.getAttribute('data-app'); renderOs(); }));
 
     const PM_DATA = {
       win: {
