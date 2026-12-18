@@ -4,6 +4,9 @@ dist/
 build/*
 !build/icon.png
 !build/icon.svg
+!build/beamstream-icon.*
+!build/installer-suite-icon.*
+!build/portable-icon.*
 *.log
 .DS_Store
 Thumbs.db
