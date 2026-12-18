@@ -6,15 +6,14 @@
 <p align="center"><b>Send 1 TB videos, RAW photos, folders, audio, and links computer-to-computer or PC-to-phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on the receiving Windows, Mac, Linux, or phone browser.</p>
 
 <p align="center">
-  <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="https://img.shields.io/github/v/release/p4inz-code/beamdrop?style=flat-square&labelColor=24211f&color=be3a26&label=release" alt="Latest release"></a>
-  <a href="https://github.com/p4inz-code/beamdrop/releases"><img src="https://img.shields.io/github/downloads/p4inz-code/beamdrop/total?style=flat-square&labelColor=24211f&color=be3a26&label=downloads" alt="Total downloads"></a>
-  <a href="https://github.com/p4inz-code/beamdrop/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/p4inz-code/beamdrop/ci.yml?style=flat-square&labelColor=24211f&color=be3a26&label=ci" alt="CI status"></a>
-  <a href="https://github.com/p4inz-code/beamdrop/stargazers"><img src="https://img.shields.io/github/stars/p4inz-code/beamdrop?style=flat-square&labelColor=24211f&color=be3a26&label=stars" alt="Stars"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/p4inz-code/beamdrop?style=flat-square&labelColor=24211f&color=be3a26&label=license" alt="GPLv3 license"></a>
+  <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="docs/assets/media/btn-download.svg" alt="Download v4.1.1"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/btn-website.svg" alt="Visual Guide and Web Lite"></a>
 </p>
 
 <p align="center">
   <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/badge-beamdrop.svg" alt="BeamDrop 1 TB Offline Transfer"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/beamstream.html"><img src="docs/assets/media/badge-beamstream.svg" alt="BeamStream 24 Emulators P1-P4"></a>
+  <a href="LICENSE"><img src="docs/assets/media/badge-license.svg" alt="GPL-3.0 Zero Cloud"></a>
   <a href="https://p4inz-code.github.io/beamdrop/creators.html#badges"><img src="docs/assets/media/badge-powered.svg" alt="Powered by BeamDrop by p4inz-code"></a>
 </p>
 
