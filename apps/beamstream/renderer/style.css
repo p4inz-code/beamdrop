@@ -1,11 +1,11 @@
 :root, [data-theme="dark"] {
   --bg: #09090b;
-  --surface: #0e0e11;
-  --rail: #0b0b0d;
-  --surface-2: rgba(255, 255, 255, 0.045);
-  --surface-solid: #16161a;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --surface: #111115;
+  --rail: #0c0c0f;
+  --surface-2: rgba(255, 255, 255, 0.065);
+  --surface-solid: #18181d;
+  --border: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.24);
   --text: #f4f4f5;
   --muted: #a1a1aa;
   --accent: #3b82f6;
@@ -20,15 +20,15 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f5f7;
+  --bg: #eef0f4;
   --surface: #ffffff;
-  --rail: #fafafa;
-  --surface-2: rgba(15, 23, 42, 0.04);
-  --surface-solid: #f1f5f9;
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.18);
+  --rail: #f6f7f9;
+  --surface-2: #e3e6ee;
+  --surface-solid: #e8ebf2;
+  --border: rgba(15, 23, 42, 0.16);
+  --border-strong: rgba(15, 23, 42, 0.28);
   --text: #09090b;
-  --muted: #52525b;
+  --muted: #4b5563;
   --accent: #2563eb;
   --primary-bg: #111113;
   --primary-hover: #27272a;

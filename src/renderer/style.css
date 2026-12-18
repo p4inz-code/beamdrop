@@ -1,12 +1,14 @@
 :root,
 [data-theme="dark"] {
   --bg: #09090b;
-  --surface: #0e0e11;
-  --rail: #0b0b0d;
-  --surface-2: rgba(255, 255, 255, 0.045);
-  --surface-solid: #16161a;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --surface: #111115;
+  --rail: #0c0c0f;
+  --surface-2: rgba(255, 255, 255, 0.065);
+  --surface-solid: #18181d;
+  --border: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.42);
   --text: #f4f4f5;
   --muted: #a1a1aa;
   --accent: #3b82f6;
@@ -22,15 +24,17 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f5f7;
+  --bg: #eef0f4;
   --surface: #ffffff;
-  --rail: #fafafa;
-  --surface-2: rgba(15, 23, 42, 0.04);
-  --surface-solid: #f1f5f9;
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.18);
+  --rail: #f6f7f9;
+  --surface-2: #e3e6ee;
+  --surface-solid: #e8ebf2;
+  --border: rgba(15, 23, 42, 0.16);
+  --border-strong: rgba(15, 23, 42, 0.28);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12);
   --text: #09090b;
-  --muted: #52525b;
+  --muted: #4b5563;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --primary-bg: #111113;
@@ -824,19 +828,21 @@ body.window-drag .drop-bar {
 }
 
 .btn {
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
 }
 
 .btn:hover {
   border-color: var(--accent);
+  background: var(--surface-2);
 }
 
 .btn-primary {
@@ -844,6 +850,7 @@ body.window-drag .drop-bar {
   color: var(--primary-fg);
   border-color: var(--primary-bg);
   font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover {
@@ -1823,6 +1830,8 @@ body.streamer-mode .session-name:hover {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
 }
 .modal-card-settings .modal-header {
   padding: 14px 20px;
@@ -1855,7 +1864,7 @@ body.streamer-mode .session-name:hover {
   gap: 12px;
   padding: 16px 14px;
   border-right: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--rail);
   overflow-y: auto;
 }
 .settings-cat-tabs {
@@ -1869,17 +1878,23 @@ body.streamer-mode .session-name:hover {
   text-align: left;
   padding: 8px 11px;
   border-radius: 7px;
+  border: 1px solid transparent;
   font-size: 13px;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+}
+.settings-cat-tabs .seg-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--border);
 }
 .settings-cat-tabs .seg-btn.active {
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--text);
   border-color: var(--border-strong);
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: var(--shadow-sm), inset 3px 0 0 var(--accent);
 }
 .modal-card-settings .settings-grid.settings-scroll {
   padding: 18px 22px;
+  background: var(--bg);
   overflow-y: auto;
   max-height: none;
 }
@@ -1887,11 +1902,19 @@ body.streamer-mode .session-name:hover {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.modal-card-settings .text-input,
+.modal-card-settings .search-input,
+.modal-card-settings .custom-select-trigger {
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .modal-card-settings .setting-row {
   padding: 9px 10px;

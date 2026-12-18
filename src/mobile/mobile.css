@@ -16,10 +16,10 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f4f6;
+  --bg: #eef0f4;
   --surface: #ffffff;
-  --surface-2: #eaecef;
-  --border: #c4c4cc;
+  --surface-2: #e3e6ee;
+  --border: #b4b9c6;
   --text: #09090b;
   --muted: #27272a;
   --accent: #2563eb;
@@ -366,8 +366,9 @@ body {
 .card-row {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 8px;
   padding: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   gap: 10px;
