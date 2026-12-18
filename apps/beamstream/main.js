@@ -28,6 +28,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 620,
     backgroundColor: '#09090b',
+    icon: path.join(__dirname, '..', '..', 'build', 'beamstream-icon.png'),
     frame: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -40,6 +41,9 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.on('closed', () => { mainWindow = null; });
 }
+
+app.setName('BeamStream');
+if (process.platform === 'win32') app.setAppUserModelId('com.p4inzcode.beamstream');
 
 app.whenReady().then(async () => {
   await streamLogger.init();

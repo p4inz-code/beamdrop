@@ -156,7 +156,7 @@
     { label: 'BeamDrop Web Lite (Browser P2P)', cat: 'Page', href: 'web.html' },
     { label: 'Role Playbook (PC-to-PC, Streamers, Studios)', cat: 'Roles', href: 'index.html#roles' },
     { label: 'Direct Releases (Setup vs Portable)', cat: 'Download', href: 'downloads.html#download' },
-    { label: 'All Releases Archive (v4.1.2 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
+    { label: 'All Releases Archive (v4.1.3 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
     { label: 'Download Center (BeamDrop & BeamStream)', cat: 'Downloads', href: 'downloads.html' },
     { label: 'Get BeamStream App (Suite & Source)', cat: 'Downloads', href: 'downloads.html#beamstream-get' },
     { label: 'Transfer Time-Saved Calculator & Phone Sandbox', cat: 'Interactive', href: 'index.html#simulator' },
@@ -307,8 +307,16 @@
   drops.forEach((drop) => {
     const btn = drop.querySelector('.nav-drop-btn');
     if (!btn) return;
+    let closeTimer = null;
+    const cancelClose = () => {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+    };
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      cancelClose();
       const wasHoverOnly = drop.classList.contains('open') && drop.dataset.hoverOpen === '1';
       const willOpen = wasHoverOnly ? true : !drop.classList.contains('open');
       closeAllDrops(drop);
@@ -318,6 +326,7 @@
     });
     drop.addEventListener('mouseenter', () => {
       if (window.matchMedia('(pointer: fine)').matches) {
+        cancelClose();
         closeAllDrops(drop);
         if (!drop.classList.contains('open')) drop.dataset.hoverOpen = '1';
         drop.classList.add('open');
@@ -326,9 +335,12 @@
     });
     drop.addEventListener('mouseleave', () => {
       if (window.matchMedia('(pointer: fine)').matches) {
-        drop.dataset.hoverOpen = '0';
-        drop.classList.remove('open');
-        btn.setAttribute('aria-expanded', 'false');
+        cancelClose();
+        closeTimer = setTimeout(() => {
+          drop.dataset.hoverOpen = '0';
+          drop.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }, 150);
       }
     });
   });

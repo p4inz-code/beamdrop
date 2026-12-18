@@ -1,38 +1,42 @@
 :root {
-  --bg: #070709;
-  --surface: #101014;
-  --surface-2: #17171d;
-  --surface-3: #1e1e26;
-  --glass: rgba(16, 16, 20, 0.78);
+  --bg: #06070a;
+  --surface: #0d0f14;
+  --surface-2: #141720;
+  --surface-3: #1b1f2b;
+  --glass: rgba(10, 12, 18, 0.82);
   --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.2);
-  --text: #f5f5f7;
-  --muted: #a1a1aa;
-  --subtle: #71717a;
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text: #f4f6fb;
+  --muted: #9ca3b4;
+  --subtle: #6b7285;
   --accent: #3b82f6;
   --accent-2: #60a5fa;
-  --glow: rgba(59, 130, 246, 0.22);
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --emerald: #10b981;
+  --glow: rgba(37, 99, 235, 0.24);
   --ok: #22c55e;
   --warn: #f59e0b;
-  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Segoe UI Variable Display", "SF Pro Display", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="light"] {
-  --bg: #f5f5f7;
+  --bg: #f6f7fb;
   --surface: #ffffff;
-  --surface-2: #ececf0;
-  --surface-3: #e2e2e8;
-  --glass: rgba(255, 255, 255, 0.84);
-  --border: rgba(0, 0, 0, 0.09);
-  --border-strong: rgba(0, 0, 0, 0.2);
-  --text: #1d1d1f;
-  --muted: #515154;
-  --subtle: #6e6e73;
+  --surface-2: #eef0f6;
+  --surface-3: #e3e6ef;
+  --glass: rgba(255, 255, 255, 0.88);
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.2);
+  --text: #0f172a;
+  --muted: #475569;
+  --subtle: #64748b;
   --accent: #2563eb;
-  --accent-2: #3b82f6;
-  --glow: rgba(37, 99, 235, 0.14);
+  --accent-2: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --emerald: #059669;
+  --glow: rgba(37, 99, 235, 0.12);
   --ok: #16a34a;
   --warn: #d97706;
 }
@@ -225,16 +229,24 @@ code, kbd {
   position: absolute;
   top: calc(100% + 10px);
   left: 0;
-  min-width: 280px;
+  min-width: 296px;
   padding: 8px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+  border-radius: 2px 12px 12px 12px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
   display: none;
   flex-direction: column;
   gap: 4px;
   z-index: 120;
+}
+.nav-drop-menu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -14px;
+  height: 14px;
 }
 [data-theme="light"] .nav-drop-menu { box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14); }
 .nav-drop.open .nav-drop-menu { display: flex; }
@@ -242,9 +254,10 @@ code, kbd {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 9px 11px;
+  padding: 10px 12px;
   border-radius: 8px;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color 140ms var(--ease);
 }
 .nav-drop-item:hover,
@@ -314,8 +327,9 @@ code, kbd {
 .mobile-nav-grid a.active { border-color: var(--accent); }
 
 .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.btn-ghost, .btn-solid, .btn-lg, .tab-btn, .faq-q, .ctrl-pill, .chapter-pill, .distro-mode-btn {
+.btn-ghost, .btn-solid, .btn-lg, .tab-btn, .faq-q, .ctrl-pill, .chapter-pill, .distro-mode-btn, .distro-os-btn {
   position: relative;
+  cursor: pointer;
   transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), opacity 140ms var(--ease);
   -webkit-tap-highlight-color: transparent;
 }

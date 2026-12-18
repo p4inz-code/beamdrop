@@ -1,6 +1,12 @@
 // BeamDrop — Copyright (C) 2026 Atharva Patil (p4inz-code) | https://github.com/p4inz-code/beamdrop
 // Licensed under GNU GPL-3.0-or-later. See LICENSE and NOTICE for details.
 
+const path = require('path');
+if (process.argv.includes('--beamstream') && !process.argv.includes('--installer-mode')) {
+  require(path.join(__dirname, '..', 'apps', 'beamstream', 'main.js'));
+  return;
+}
+
 const {
   app,
   BrowserWindow,
@@ -15,7 +21,6 @@ const {
   Notification,
   globalShortcut
 } = require('electron');
-const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const { validateDownloadedInstaller } = require('./updater');
@@ -1138,13 +1143,27 @@ async function runInstallerWindow() {
   const skipRegistry = process.env.BEAMDROP_INSTALL_SANDBOX === '1';
   const cliFlags = parseInstallerFlags(process.argv);
 
-  const createShortcutsForDir = async (destDir) => {
+  const createShortcutsForDir = async (destDir, { installBeamDrop = true, installBeamStream = false } = {}) => {
     const target = path.join(destDir, 'BeamDrop.exe');
-    const lnkOpts = { target, workingDirectory: destDir, description: 'BeamDrop — Local Wi-Fi & USB Transfer' };
-    shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamDrop.lnk'), 'create', lnkOpts);
     const startDir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
     fs.mkdirSync(startDir, { recursive: true });
-    shell.writeShortcutLink(path.join(startDir, 'BeamDrop.lnk'), 'create', lnkOpts);
+    if (installBeamDrop) {
+      const lnkOpts = { target, workingDirectory: destDir, description: 'BeamDrop — Local Wi-Fi & USB Transfer' };
+      shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamDrop.lnk'), 'create', lnkOpts);
+      shell.writeShortcutLink(path.join(startDir, 'BeamDrop.lnk'), 'create', lnkOpts);
+    }
+    if (installBeamStream) {
+      const streamIco = path.join(destDir, 'resources', 'beamstream-icon.ico');
+      const streamOpts = {
+        target,
+        args: '--beamstream',
+        workingDirectory: destDir,
+        description: 'BeamStream — Live Local Game, Emulator & Screen Streaming',
+        ...(fs.existsSync(streamIco) ? { icon: streamIco, iconIndex: 0 } : {})
+      };
+      shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamStream.lnk'), 'create', streamOpts);
+      shell.writeShortcutLink(path.join(startDir, 'BeamStream.lnk'), 'create', streamOpts);
+    }
   };
 
   ipcMain.handle('installer:get-defaults', async () => ({
@@ -1185,11 +1204,18 @@ async function runInstallerWindow() {
       return { ok: false, error: err?.message || 'Installation failed' };
     }
   });
-  ipcMain.handle('installer:finish', (_e, { installDir, launchNow } = {}) => {
+  ipcMain.handle('installer:finish', (_e, { installDir, launchNow, launchBeamDrop, launchBeamStream } = {}) => {
     if ((launchNow || cliFlags.relaunch) && installDir && !skipRegistry) {
       const exe = path.join(installDir, 'BeamDrop.exe');
       if (fs.existsSync(exe)) {
-        spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
+        const wantDrop = launchBeamDrop !== undefined ? Boolean(launchBeamDrop) : true;
+        const wantStream = Boolean(launchBeamStream);
+        if (wantDrop) {
+          spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();
+        }
+        if (wantStream) {
+          spawn(exe, ['--beamstream'], { detached: true, stdio: 'ignore' }).unref();
+        }
       }
     }
     app.quit();

@@ -499,7 +499,11 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
   try {
     const win = await appInstance.firstWindow();
     await win.waitForSelector('#step-1.active');
-    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamDrop '));
+    assert.ok((await win.textContent('#h-step-1')).includes('Install Beam Suite '));
+    await win.click('.suite-card[data-suite="stream"]');
+    assert.ok((await win.textContent('#h-step-1')).includes('Install BeamStream '));
+    await win.click('.suite-card[data-suite="both"]');
+    assert.ok((await win.textContent('#h-step-1')).includes('Install Beam Suite '));
 
     await win.click('#btn-secondary'); // Customize
     await win.waitForSelector('#step-2.active');

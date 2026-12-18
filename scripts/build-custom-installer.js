@@ -59,7 +59,8 @@ function findMakensis() {
 }
 
 const makensis = findMakensis();
-const iconPath = path.join(distDir, '.icon-ico', 'icon.ico');
+const suiteIcon = path.join(root, 'build', 'installer-suite-icon.ico');
+const iconPath = fs.existsSync(suiteIcon) ? suiteIcon : path.join(distDir, '.icon-ico', 'icon.ico');
 const iconLine = fs.existsSync(iconPath) ? `Icon "${iconPath}"` : '';
 
 const nsiContent = `

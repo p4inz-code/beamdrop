@@ -1,4 +1,4 @@
-# BeamDrop v4.1.2 — Production Audit Report
+# BeamDrop v4.1.3 — Production Audit Report
 
 **Evaluated against**: [`aiqualitylab/vibe-coding-checklist`](https://github.com/aiqualitylab/vibe-coding-checklist) (v2.0.0)
 **Repository**: `https://github.com/p4inz-code/beamdrop`
@@ -29,7 +29,7 @@
 3. **Legal & Compliance Pillar**:
    - Verbatim GNU GPLv3 [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) (`Copyright (C) 2026 Atharva Patil (p4inz-code)`), [`PRIVACY.md`](PRIVACY.md), [`SECURITY.md`](SECURITY.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 4. **Automated Verification & Deep Audit (`npm run audit:deep` & `npm run audit:static`)**:
-   - **68** automated unit/integration tests + **7** hard-gate security suites (`tests/security_hardgate.test.js`) + **7** Playwright E2E checks verified across a 3-round soak (`v4.1.2`).
+   - **68** automated unit/integration tests + **7** hard-gate security suites (`tests/security_hardgate.test.js`) + **7** Playwright E2E checks verified across a 3-round soak (`v4.1.3`).
    - Rule 9 Docs Sync check passed across all **9** HTML pages in `docs/`.
 5. **Runtime, Visual & Packaging Verification**:
-   - `npm run dist:win` built `dist\BeamDrop Setup 4.1.2.exe`, portable `BeamDrop 4.1.2.exe`, and `BeamDrop-4.1.2-win.zip` with `SHA256SUMS-windows-latest.txt`.
+   - `npm run dist:win` built `dist\BeamDrop Setup 4.1.3.exe`, portable `BeamDrop 4.1.3.exe`, and `BeamDrop-4.1.3-win.zip` with `SHA256SUMS-windows-latest.txt`.

@@ -2,6 +2,12 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.1.3] - 2026-12-18
+
+### Added & Improved
+- **True Beam Suite Setup Wizard & Distinct Icons (`src/installer/index.html`, `src/main.js`, `build/`)**: Added a 3-way app selector right on Step 1 (**Both Apps (Suite)**, **BeamDrop**, **BeamStream**), created distinct icons for **BeamDrop**, **BeamStream** (`beamstream-icon.ico`), **Suite Installer** (`installer-suite-icon.ico`), and **Portable** (`portable-icon.ico`), wired `BeamDrop.exe --beamstream` runtime launch + `BeamStream.lnk` shortcuts, and removed leftover `3.0.0`/`3.2.0` strings.
+- **Unified Beam Ecosystem Website (`docs/`)**: Added structured **Apps** and **Guides** dropdowns with cursor hover-bridge, mobile navigation drawer, **Download Center** with Phone/Tablet detection + simplified **Which Build Should I Pick?** table + in-place upgrade note, and revamped **Donate** & **Free Forever** studio pages.
+
 ## [4.1.2] - 2026-12-18
 
 ### Fixed & Improved
