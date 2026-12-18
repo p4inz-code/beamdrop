@@ -98,6 +98,40 @@ for (const reqCmd of ['audit:static', 'test:hardgate', 'test:beamstream', 'packa
   if (!relYml.includes(reqCmd)) failures.push(`.github/workflows/release.yml missing required check: ${reqCmd}`);
 }
 
+// 14. CSS Anti-Vibe-Code & Registration-Corner Audit
+const cssTargets = [
+  'src/renderer/style.css',
+  'apps/beamstream/renderer/style.css',
+  'src/mobile/mobile.css',
+  'docs/assets/css/site.css'
+];
+for (const relCss of cssTargets) {
+  const css = fs.readFileSync(path.join(root, relCss), 'utf8');
+  if (!/2px\s+(?:9|10|12)px/.test(css)) {
+    failures.push(`Rule 14: ${relCss} missing Kanvaz registration-corner geometry (2px 10px/12px)`);
+  }
+}
+
+// 15. DOM-to-Preload IPC Contract Audit (prevents dead renderer buttons)
+function verifyPreloadContracts(rendererPath, preloadPath, apiName) {
+  const rendererJs = fs.readFileSync(path.join(root, rendererPath), 'utf8');
+  const preloadJs = fs.readFileSync(path.join(root, preloadPath), 'utf8');
+  const callRe = new RegExp(`window\\.${apiName}\\.([A-Za-z0-9_]+)\\s*\\(`, 'g');
+  const seen = new Set();
+  let m;
+  while ((m = callRe.exec(rendererJs)) !== null) {
+    const fn = m[1];
+    if (seen.has(fn)) continue;
+    seen.add(fn);
+    const defRe = new RegExp(`\\b${fn}\\s*:`);
+    if (!defRe.test(preloadJs)) {
+      failures.push(`Rule 15: ${rendererPath} calls ${apiName}.${fn}() which is missing from ${preloadPath}`);
+    }
+  }
+}
+verifyPreloadContracts('src/renderer/app.js', 'src/preload.js', 'beamdrop');
+verifyPreloadContracts('apps/beamstream/renderer/app.js', 'apps/beamstream/preload.js', 'beamstream');
+
 if (failures.length) {
   console.error('STATIC AUDIT FAILURES:\n - ' + failures.join('\n - '));
   process.exit(1);

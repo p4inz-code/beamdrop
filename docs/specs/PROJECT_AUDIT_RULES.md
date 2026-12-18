@@ -16,7 +16,7 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
    - Require accessible `.skip-link` navigation, keyboard-visible `Ctrl+K` scrolling, zero overlapping fixed docks, and `prefers-reduced-motion` parity on all animations.
 10. **Zero Duplicate Controls & Accurate Capacity Claims**:
    - No button/preset group across `docs/`, `src/`, or `apps/` may contain adjacent duplicate `<button>` options.
-   - All capacity numbers (`1 TB` max file, `128` Room Mode guests, `63` automated tests, `24` emulators) must stay synchronized with server limits.
+   - All capacity numbers (`1 TB` max file, `128` Room Mode guests, `63` automated tests, `30` emulators) must stay synchronized with server limits.
 11. **Pre-Implementation Plan & Workflow Audit Gate**:
    - Every plan or spec (`docs/specs/*PLAN*.md`) must be audited before implementation for Security/Zero-Trust, `P4INZ_RULES` compliance, Option Isolation, Error/Log Redaction, Multi-Tier Fallbacks, and Test/Docs Sync.
    - CI and Release workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`) must run `audit:static`, `test:hardgate`, `test:beamstream`, `test:mesh`, and verify release tag parity with `package.json`.
@@ -24,3 +24,7 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
    - After every `git push` to `main` or tag push, verify the resulting GitHub Actions CI / Release workflow run (`gh run list` or GitHub Actions API) completes with zero failures; if any job fails, diagnose and fix before moving on.
 13. **Zero-Fake-Report / Every-Word Verification Rule**:
    - Never report any file, profile, doc, link, or release as updated or verified without directly reading/fetching and verifying every word of the live target (`p4inz-code/p4inz-code` profile README, GitHub repo description, `README.md`, `package.json`, `packaging/`, `docs/*.html`, `docs/llms.txt`, `AUDIT_REPORT.md`, `ROADMAP.md`). If something was not checked, state explicitly that it was not checked.
+14. **CSS Anti-Vibe-Code & Registration-Corner Audit**:
+   - Primary cards and shells in `src/renderer/style.css`, `apps/beamstream/renderer/style.css`, `src/mobile/mobile.css`, and `docs/assets/css/site.css` must preserve Kanvaz `2px 10px/12px` registration-corner geometry and avoid generic pill/glow bloat.
+15. **DOM-to-Preload IPC Contract Audit**:
+   - Every `window.beamdrop.*` and `window.beamstream.*` call in renderer code must match a defined method in `src/preload.js` / `apps/beamstream/preload.js` (verified automatically by `audit:static`).

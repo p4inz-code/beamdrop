@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BeamDrop &amp; BeamStream — Kanvaz Precision Studio Redesign Preview</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --rail: #0b0d13;
+    --surface: #11141d;
+    --surface-2: #171b27;
+    --surface-3: #1e2433;
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #f3f5fa;
+    --muted: #98a1b3;
+    --subtle: #667085;
+    --drop: #3b82f6;
+    --drop-soft: rgba(59, 130, 246, 0.14);
+    --stream: #10b981;
+    --stream-soft: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: "Segoe UI Variable Display", "SF Pro Display", "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+    min-height: 100vh;
+    padding: 16px 24px 28px;
+    scrollbar-gutter: stable;
+  }
+  .preview-bar {
+    max-width: 1320px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px 10px 10px 10px;
+  }
+  .preview-title { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+  .preview-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--drop-soft);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+  }
+  .preview-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .p-tab {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms var(--ease), color 140ms var(--ease), background-color 140ms var(--ease);
+  }
+  .p-tab:hover { color: var(--text); border-color: var(--border-strong); }
+  .p-tab.active { background: var(--text); color: #07080c; border-color: var(--text); }
+
+  .stage-wrap { max-width: 1320px; margin: 0 auto; }
+  .app-shell {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px 12px 12px 12px;
+    overflow: hidden;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.55);
+  }
+  .app-shell.active { display: flex; flex-direction: column; height: 670px; }
+
+  /* Topbar */
+  .win-top {
+    height: 44px;
+    background: var(--rail);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+  .win-brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+  .brand-sq {
+    width: 20px; height: 20px; border-radius: 2px 6px 6px 6px;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800;
+  }
+  .brand-sq.drop { background: var(--drop); color: #fff; }
+  .brand-sq.stream { background: var(--stream); color: #04130d; }
+  .win-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    padding: 3px 9px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--stream); }
+  .dot.drop { background: var(--drop); }
+  .win-ctrls { display: flex; align-items: center; gap: 6px; }
+  .c-btn {
+    height: 26px; padding: 0 10px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .c-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+  /* Body: 60px Kanvaz Left Rail + Main Canvas + Right Inspector */
+  .win-body { flex: 1; display: grid; grid-template-columns: 60px 1fr 290px; min-height: 0; }
+  .win-body.two-col { grid-template-columns: 60px 1fr; }
+  .rail {
+    background: var(--rail);
+    border-right: 1px solid var(--border);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rail-stack { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; }
+  .rail-btn {
+    width: 44px; height: 44px; border-radius: 2px 9px 9px 9px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-size: 9.5px; font-weight: 600; cursor: pointer;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  .rail-btn:hover { background: var(--surface-2); color: var(--text); }
+  .rail-btn.active { background: var(--drop-soft); color: #93c5fd; border-color: rgba(59, 130, 246, 0.35); }
+  .rail-btn.stream-active { background: var(--stream-soft); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+
+  .canvas { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .canvas-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .canvas-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .f-pill {
+    height: 28px; padding: 0 11px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .f-pill.active { background: var(--drop); border-color: var(--drop); color: #fff; }
+  .f-pill.stream.active { background: var(--stream); border-color: var(--stream); color: #04130d; }
+
+  /* Kanvaz Registration Drop Zone */
+  .drop-zone {
+    border: 1.5px dashed rgba(59, 130, 246, 0.42);
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.06), transparent);
+    border-radius: 2px 10px 10px 10px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .drop-zone-left strong { display: block; font-size: 14px; }
+  .drop-zone-left span { font-size: 12px; color: var(--muted); }
+  .btn-primary {
+    height: 34px; padding: 0 14px; border-radius: 2px 8px 8px 8px;
+    border: none; background: var(--drop); color: #fff;
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary.stream { background: var(--stream); color: #04130d; }
+
+  /* Media Grid */
+  .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .m-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 2px 10px 10px 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .m-thumb {
+    height: 86px;
+    border-radius: 2px 7px 7px 7px;
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .m-badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px; background: var(--drop-soft); color: #93c5fd;
+  }
+  .m-badge.stream { background: var(--stream-soft); color: #6ee7b7; }
+  .m-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* Tick-Marked Precision Studio Strip */
+  .tick-strip {
+    margin-top: auto;
+    border: 1px solid var(--border);
+    border-radius: 2px 10px 10px 10px;
+    background: var(--rail);
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tick-cell { display: flex; flex-direction: column; gap: 4px; }
+  .tick-top { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .tick-val { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text); }
+  .tick-bar {
+    height: 6px; border-radius: 2px;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0 2px, transparent 2px 8px);
+    position: relative; overflow: hidden;
+  }
+  .tick-fill { position: absolute; inset: 0 auto 0 0; background: var(--drop); }
+  .tick-fill.stream { background: var(--stream); }
+
+  /* Floating Right Inspector */
+  .inspector {
+    background: var(--rail);
+    border-left: 1px solid var(--border);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .insp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px 10px 10px 10px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .insp-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .qr-box {
+    height: 112px; border-radius: 2px 8px 8px 8px;
+    background: #fff; color: #07080c;
+    display: grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 700;
+  }
+  .pin-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 18px; font-weight: 700; letter-spacing: 0.14em;
+    padding: 8px 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border);
+  }
+
+  /* BeamStream Monitor & P1-P4 */
+  .stream-stage {
+    background: #050608;
+    border: 1px solid var(--border-strong);
+    border-radius: 2px 10px 10px 10px;
+    height: 210px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .pad-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .pad-slot {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 2px 8px 8px 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pad-slot.live { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+  .pad-title { font-family: var(--mono); font-size: 11.5px; font-weight: 700; display: flex; justify-content: space-between; }
+  .pad-sub { font-size: 11px; color: var(--muted); }
+
+  /* Claude Plugins-style Settings & More by P4inz */
+  .plugins-shell { display: grid; grid-template-columns: 230px 1fr; flex: 1; min-height: 0; }
+  .plugins-nav { background: var(--rail); border-right: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .p-nav-btn {
+    padding: 9px 11px; border-radius: 2px 7px 7px 7px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); text-align: left; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .p-nav-btn.active { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+  .plugins-main { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .plugin-row {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 2px 10px 10px 10px;
+    padding: 13px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .plugin-row h4 { font-size: 13.5px; font-weight: 600; }
+  .plugin-row p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .toggle-pill {
+    width: 40px; height: 22px; border-radius: 999px; background: var(--drop);
+    position: relative; border: none; cursor: pointer; flex-shrink: 0;
+  }
+  .toggle-pill::after {
+    content: ""; position: absolute; top: 3px; right: 3px;
+    width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  }
+
+  /* Mobile Phone Frame */
+  .mobile-stage { display: flex; justify-content: center; padding: 16px; }
+  .phone-bezel {
+    width: 360px;
+    height: 600px;
+    background: #090b10;
+    border: 2px solid var(--border-strong);
+    border-radius: 28px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
+  }
+  .mob-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+  .mob-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px 10px 10px 10px;
+    overflow: hidden;
+  }
+  .mob-16x9 {
+    height: 156px;
+    background: linear-gradient(135deg, #161d2e, #0d111a);
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mob-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .mob-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mob-dock {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 999px; padding: 5px;
+  }
+  .mob-dock button {
+    height: 32px; border-radius: 999px; border: none; background: transparent;
+    color: var(--muted); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .mob-dock button.active { background: var(--drop); color: #fff; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="preview-bar">
+    <div class="preview-title">
+      <span>BeamDrop &amp; BeamStream — Kanvaz Precision Studio Preview</span>
+      <span class="preview-tag">Rule 3 Design Gate</span>
+    </div>
+    <div class="preview-tabs" role="tablist" aria-label="Preview screens">
+      <button type="button" class="p-tab active" data-screen="beamdrop">1. BeamDrop Desktop</button>
+      <button type="button" class="p-tab" data-screen="beamstream">2. BeamStream Desktop</button>
+      <button type="button" class="p-tab" data-screen="settings">3. Settings &amp; More by P4inz</button>
+      <button type="button" class="p-tab" data-screen="mobile">4. Mobile Receiver</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <!-- 1. BeamDrop Desktop -->
+    <section class="app-shell active" id="scr-beamdrop">
+      <div class="win-top">
+        <div class="win-brand">
+          <div class="brand-sq drop">B</div>
+          <span>BeamDrop</span>
+          <span class="win-status"><span class="dot drop"></span> 192.168.1.42:5050 · Capture Shield ON</span>
+        </div>
+        <div class="win-ctrls">
+          <button type="button" class="c-btn">EN</button>
+          <button type="button" class="c-btn">Hide IP</button>
+          <button type="button" class="c-btn">Settings</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <aside class="rail">
+          <div class="rail-stack">
+            <button type="button" class="rail-btn active">Share</button>
+            <button type="button" class="rail-btn">Room</button>
+            <button type="button" class="rail-btn">Queue</button>
+            <button type="button" class="rail-btn">Notes</button>
+          </div>
+          <div class="rail-stack">
+            <button type="button" class="rail-btn">Mesh</button>
+            <button type="button" class="rail-btn">More</button>
+          </div>
+        </aside>
+        <div class="canvas">
+          <div class="canvas-head">
+            <h2>Shared Stage</h2>
+            <div class="pill-row">
+              <button type="button" class="f-pill active">All (3)</button>
+              <button type="button" class="f-pill">Video</button>
+              <button type="button" class="f-pill">RAW / Photo</button>
+              <button type="button" class="f-pill">Folders</button>
+            </div>
+          </div>
+          <div class="drop-zone">
+            <div class="drop-zone-left">
+              <strong>Drop files or folders up to 1 TB</strong>
+              <span>Zero-copy disk streaming · Watch Folder active · Ctrl+V pastes screenshots</span>
+            </div>
+            <button type="button" class="btn-primary">+ Add Files</button>
+          </div>
+          <div class="card-grid">
+            <div class="m-card">
+              <div class="m-thumb"><span>16:9 · 4K HDR</span><span class="m-badge">MP4 + SRT</span></div>
+              <div class="m-name">Studio_Dailies_Reel_04.mp4</div>
+              <div class="m-meta"><span>14.2 GB</span><span>HTTP 206</span></div>
+            </div>
+            <div class="m-card">
+              <div class="m-thumb"><span>ZIP64 STORE</span><span class="m-badge">FOLDER</span></div>
+              <div class="m-name">Unreal_Build_Win64/</div>
+              <div class="m-meta"><span>38.6 GB</span><span>124 files</span></div>
+            </div>
+            <div class="m-card">
+              <div class="m-thumb"><span>EXR / RAW</span><span class="m-badge">IMAGE</span></div>
+              <div class="m-name">Shot_012_Plate_001.exr</div>
+              <div class="m-meta"><span>420 MB</span><span>SHA-256 OK</span></div>
+            </div>
+          </div>
+          <div class="tick-strip">
+            <div class="tick-cell">
+              <div class="tick-top"><span>Throughput</span><span class="tick-val">94.2 MB/s</span></div>
+              <div class="tick-bar"><div class="tick-fill" style="width:78%"></div></div>
+            </div>
+            <div class="tick-cell">
+              <div class="tick-top"><span>RAM Usage</span><span class="tick-val">48 MB</span></div>
+              <div class="tick-bar"><div class="tick-fill" style="width:24%"></div></div>
+            </div>
+            <div class="tick-cell">
+              <div class="tick-top"><span>Room Guests</span><span class="tick-val">12 / 128</span></div>
+              <div class="tick-bar"><div class="tick-fill" style="width:32%"></div></div>
+            </div>
+            <div class="tick-cell">
+              <div class="tick-top"><span>Cloud Egress</span><span class="tick-val">0 B</span></div>
+              <div class="tick-bar"><div class="tick-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+        <aside class="inspector">
+          <div class="insp-card">
+            <div class="insp-label">Instant QR &amp; PIN Pair</div>
+            <div class="qr-box">[ LIVE QR · beamdrop.local:5050 ]</div>
+            <div class="pin-row"><span>4829</span><button type="button" class="c-btn">Rotate</button></div>
+          </div>
+          <div class="insp-card">
+            <div class="insp-label">Quick Room Guards</div>
+            <button type="button" class="c-btn" style="text-align:left;">Read-Only Room (/dailies)</button>
+            <button type="button" class="c-btn" style="text-align:left;">Collect Mode (Submissions)</button>
+            <button type="button" class="c-btn" style="text-align:left;border-color:rgba(245,158,11,0.4);color:#fbbf24;">Panic Lock (Revoke All)</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. BeamStream Desktop -->
+    <section class="app-shell" id="scr-beamstream">
+      <div class="win-top">
+        <div class="win-brand">
+          <div class="brand-sq stream">S</div>
+          <span>BeamStream</span>
+          <span class="win-status"><span class="dot"></span> Port 5070 · WebRTC 1-to-16 · 0.8 ms RTT</span>
+        </div>
+        <div class="win-ctrls">
+          <button type="button" class="c-btn">Game Mode</button>
+          <button type="button" class="c-btn">TV ?hud=0</button>
+          <button type="button" class="c-btn" style="border-color:rgba(245,158,11,0.4);color:#fbbf24;">Panic Lock</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <aside class="rail">
+          <div class="rail-stack">
+            <button type="button" class="rail-btn stream-active">Stream</button>
+            <button type="button" class="rail-btn">Pads</button>
+            <button type="button" class="rail-btn">Mesh</button>
+            <button type="button" class="rail-btn">SDK</button>
+          </div>
+          <div class="rail-stack">
+            <button type="button" class="rail-btn">More</button>
+          </div>
+        </aside>
+        <div class="canvas">
+          <div class="canvas-head">
+            <h2>Live Source &amp; Emulators</h2>
+            <div class="pill-row">
+              <button type="button" class="f-pill stream active">All Sources</button>
+              <button type="button" class="f-pill stream">Emulators (28+)</button>
+              <button type="button" class="f-pill stream">Displays</button>
+            </div>
+          </div>
+          <div class="stream-stage">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="m-badge stream">LIVE · 1080p60 · Tier-1 WebRTC</span>
+              <button type="button" class="btn-primary stream">Snapshot</button>
+            </div>
+            <div style="text-align:center;color:var(--muted);font-family:var(--mono);font-size:12.5px;">
+              [ Captured Window: BlueStacks / PCSX2 / Full Monitor ]
+            </div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);">
+              <span>Audio: System Loopback ON</span>
+              <span>Auto-Bitrate Guard: Stable</span>
+            </div>
+          </div>
+          <div class="card-grid">
+            <div class="m-card">
+              <div class="m-name">BlueStacks App Player</div>
+              <div class="m-meta"><span>Android Emulator</span><span class="m-badge stream">DETECTED</span></div>
+            </div>
+            <div class="m-card">
+              <div class="m-name">MuMu Player / MSI</div>
+              <div class="m-meta"><span>Android Emulator</span><span class="m-badge stream">DETECTED</span></div>
+            </div>
+            <div class="m-card">
+              <div class="m-name">PCSX2 / Dolphin / RetroArch</div>
+              <div class="m-meta"><span>Console Emulator</span><span class="m-badge stream">AUTO PAD</span></div>
+            </div>
+          </div>
+          <div class="pad-strip">
+            <div class="pad-slot live"><div class="pad-title"><span>P1</span><span>ACTIVE</span></div><div class="pad-sub">Pixel 8 · Gamepad</div></div>
+            <div class="pad-slot live"><div class="pad-title"><span>P2</span><span>ACTIVE</span></div><div class="pad-sub">iPhone 15 · Arcade</div></div>
+            <div class="pad-slot"><div class="pad-title"><span>P3</span><span>OPEN</span></div><div class="pad-sub">Scan QR to join</div></div>
+            <div class="pad-slot"><div class="pad-title"><span>P4</span><span>OPEN</span></div><div class="pad-sub">Scan QR to join</div></div>
+          </div>
+        </div>
+        <aside class="inspector">
+          <div class="insp-card">
+            <div class="insp-label">Viewer Join QR &amp; PIN</div>
+            <div class="qr-box">[ LIVE QR · :5070/stream ]</div>
+            <div class="pin-row"><span>7194</span><button type="button" class="c-btn">Copy</button></div>
+          </div>
+          <div class="insp-card">
+            <div class="insp-label">Developer Game Bridge</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--muted);">ws://127.0.0.1:5070/ws/game-sdk</div>
+            <button type="button" class="c-btn">Launch Co-Op Arena</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. Claude Plugins-Style Settings & More by P4inz -->
+    <section class="app-shell" id="scr-settings">
+      <div class="win-top">
+        <div class="win-brand">
+          <div class="brand-sq drop">S</div>
+          <span>Settings &amp; Studio Ecosystem</span>
+        </div>
+        <div class="win-ctrls">
+          <button type="button" class="c-btn">Copy Support Info</button>
+          <button type="button" class="c-btn">Done</button>
+        </div>
+      </div>
+      <div class="win-body two-col">
+        <aside class="rail">
+          <div class="rail-stack">
+            <button type="button" class="rail-btn">Share</button>
+            <button type="button" class="rail-btn active">Prefs</button>
+          </div>
+        </aside>
+        <div class="plugins-shell">
+          <nav class="plugins-nav">
+            <button type="button" class="p-nav-btn active">Privacy &amp; Hard-Gate</button>
+            <button type="button" class="p-nav-btn">Appearance &amp; Density</button>
+            <button type="button" class="p-nav-btn">Creators &amp; OBS</button>
+            <button type="button" class="p-nav-btn">Shared Network Mesh</button>
+            <button type="button" class="p-nav-btn">More by P4inz</button>
+          </nav>
+          <div class="plugins-main">
+            <div class="plugin-row">
+              <div>
+                <h4>OS Capture Shield (OBS &amp; Screenshot Blank)</h4>
+                <p>Renders pure black to screen-capture tools when Hide IP or Streamer Mode is active.</p>
+              </div>
+              <button type="button" class="toggle-pill" aria-label="Toggle Capture Shield"></button>
+            </div>
+            <div class="plugin-row">
+              <div>
+                <h4>Offline Airgap Mode (Zero Outbound Requests)</h4>
+                <p>Blocks all internet checks, STUN, and auto-updater traffic for TPN/studio networks.</p>
+              </div>
+              <button type="button" class="toggle-pill" aria-label="Toggle Airgap Mode"></button>
+            </div>
+            <div class="plugin-row">
+              <div>
+                <h4>More by P4inz — BeamStream, Kanvaz, Kinoz, OutlineDesk</h4>
+                <p>Curated offline-first creative tools from P4inz Interactive Labs (atharvapatil.tech).</p>
+              </div>
+              <button type="button" class="btn-primary">Open Suite</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Mobile Browser Receiver -->
+    <section class="app-shell" id="scr-mobile">
+      <div class="mobile-stage">
+        <div class="phone-bezel">
+          <div class="mob-top">
+            <span>BeamDrop · Room</span>
+            <span class="m-badge">192.168.1.42</span>
+          </div>
+          <div class="mob-card">
+            <div class="mob-16x9">[ 16:9 4K Preview · HTTP 206 + .SRT ]</div>
+            <div class="mob-body">
+              <div class="m-name">Studio_Dailies_Reel_04.mp4</div>
+              <div class="m-meta"><span>14.2 GB · 4K</span><span>SHA-256 Verified</span></div>
+              <div class="mob-actions">
+                <button type="button" class="btn-primary">Play</button>
+                <button type="button" class="c-btn" style="height:34px;">Save File</button>
+              </div>
+            </div>
+          </div>
+          <div class="mob-dock">
+            <button type="button" class="active">Files</button>
+            <button type="button">Upload</button>
+            <button type="button">Notes</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+  document.querySelectorAll('.p-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.getAttribute('data-screen');
+      document.querySelectorAll('.p-tab').forEach((t) => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.app-shell').forEach((s) => s.classList.toggle('active', s.id === `scr-${target}`));
+    });
+  });
+</script>
+</body>
+</html>

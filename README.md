@@ -6,15 +6,15 @@
 <p align="center"><b>Send 1 TB videos, RAW photos, folders, audio, and links computer-to-computer or PC-to-phone over local Wi-Fi.</b><br>Free, open source, offline first. No cloud, no cables, and nothing to install on the receiving Windows, Mac, Linux, or phone browser.</p>
 
 <p align="center">
-  <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="docs/assets/media/btn-download.svg?v=413" alt="Download v4.1.3"></a>
-  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/btn-website.svg?v=413" alt="Visual Guide and Web Lite"></a>
+  <a href="https://github.com/p4inz-code/beamdrop/releases/latest"><img src="docs/assets/media/btn-download.svg?v=420" alt="Download v4.2.0"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/btn-website.svg?v=420" alt="Visual Guide and Web Lite"></a>
 </p>
 
 <p align="center">
-  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/badge-beamdrop.svg?v=413" alt="BeamDrop 1 TB Offline Transfer"></a>
-  <a href="https://p4inz-code.github.io/beamdrop/beamstream.html"><img src="docs/assets/media/badge-beamstream.svg?v=413" alt="BeamStream 24 Emulators P1-P4"></a>
-  <a href="LICENSE"><img src="docs/assets/media/badge-license.svg?v=413" alt="GPL-3.0 Zero Cloud"></a>
-  <a href="https://p4inz-code.github.io/beamdrop/creators.html#badges"><img src="docs/assets/media/badge-powered.svg?v=413" alt="Powered by BeamDrop by p4inz-code"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/"><img src="docs/assets/media/badge-beamdrop.svg?v=420" alt="BeamDrop 1 TB Offline Transfer"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/beamstream.html"><img src="docs/assets/media/badge-beamstream.svg?v=420" alt="BeamStream 24 Emulators P1-P4"></a>
+  <a href="LICENSE"><img src="docs/assets/media/badge-license.svg?v=420" alt="GPL-3.0 Zero Cloud"></a>
+  <a href="https://p4inz-code.github.io/beamdrop/creators.html#badges"><img src="docs/assets/media/badge-powered.svg?v=420" alt="Powered by BeamDrop by p4inz-code"></a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 | Your system | Download | Notes |
 |---|---|---|
-| **Windows 10 / 11 (Recommended)** | `BeamDrop.Setup.4.1.3.exe` | Custom dark 4-step setup wizard with install folder picker, auto-repair & update receipt, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
+| **Windows 10 / 11 (Recommended)** | `BeamDrop.Setup.4.2.0.exe` | Custom dark 4-step setup wizard with install folder picker, auto-repair & update receipt, Explorer context menu, shortcuts, and built-in SHA-256 auto-updater. |
 | **Windows (Unpacked Zip)** | `BeamDrop-<version>-win.zip` | Unzip anywhere and run `BeamDrop.exe`. Never unpacks itself into `%TEMP%`, so strict antivirus tools and locked-down PCs leave it alone. |
 | **Windows (Portable)** | `BeamDrop.<version>.exe` | Single executable, no install needed. |
 | **macOS** | `BeamDrop-<version>.dmg` | Open and drag to Applications (unsigned CI build; right-click → Open the first time). |

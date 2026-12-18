@@ -2,6 +2,14 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.2.0] - 2026-12-18
+
+### Added & Improved
+- **Kanvaz Precision Studio Redesign (`src/renderer/style.css`, `apps/beamstream/renderer/style.css`, `src/mobile/mobile.css`)**: Applied asymmetrical `2px 10px 10px 10px` registration corners, deep Obsidian surfaces (`#07080c`), Cobalt Blue (`#3b82f6`) for **BeamDrop**, Emerald Mint (`#10b981`) for **BeamStream**, tick-scale progress tracks, and Kinoz dark matte mobile cards.
+- **30 Auto-Detected Emulators (`apps/beamstream/sources.js`)**: Added **MuMu Player**, **MSI App Player**, **MEmu**, **GameLoop**, **Waydroid**, and **Genymotion** alongside BlueStacks, LDPlayer, Nox, PCSX2, Dolphin, RPCS3, Ryujinx, and RetroArch.
+- **Non-Vibe-Coded Website Cards (`docs/assets/css/site.css`, `docs/index.html`, `docs/beamstream.html`)**: Upgraded Bento grids to detached Kanvaz architectural index cards with registration corner accents and non-pill sharp-corner buttons.
+- **Unique Audit Gates (`scripts/deep-audit.js`, `docs/specs/PROJECT_AUDIT_RULES.md`)**: Added **Rule 14 (CSS Anti-Vibe-Code & Registration-Corner Audit)** and **Rule 15 (DOM-to-Preload IPC Contract Audit)**.
+
 ## [4.1.3] - 2026-12-18
 
 ### Added & Improved

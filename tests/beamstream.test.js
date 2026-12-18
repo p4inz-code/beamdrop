@@ -293,15 +293,16 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
   }
 });
 
-test('BeamStream All 24 Emulators Proof: detects every supported emulator across platforms', () => {
-  const all24 = [
+test('BeamStream All 30 Emulators Proof: detects every supported emulator across platforms', () => {
+  const all30 = [
     'RetroArch 1.19', 'Dolphin 2409', 'PCSX2 v2.0', 'RPCS3', 'PPSSPP',
-    'BlueStacks', 'LDPlayer', 'Nox', 'Ryujinx', 'Cemu', 'MAME', 'Citra',
+    'BlueStacks', 'MuMu Player', 'MSI App Player', 'MEmu', 'GameLoop', 'Waydroid', 'Genymotion',
+    'LDPlayer', 'Nox', 'Ryujinx', 'Cemu', 'MAME', 'Citra',
     'Yuzu', 'Xemu', 'DuckStation', 'mGBA', 'Vita3K', 'Flycast', 'Mesen',
     'Snes9x', 'MelonDS', 'DeSmuME', 'Project64', 'Xenia'
   ];
-  assert.equal(all24.length, 24);
-  for (const name of all24) {
+  assert.equal(all30.length, 30);
+  for (const name of all30) {
     const out = classifySource({ id: 'window:101:0', name: `${name} - Game` });
     assert.equal(out.isEmulator, true, `Expected ${name} to be detected as emulator`);
   }
@@ -838,15 +839,16 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
   }
 });
 
-test('BeamStream All 24 Emulators Proof: detects every supported emulator across platforms', () => {
-  const all24 = [
+test('BeamStream All 30 Emulators Proof: detects every supported emulator across platforms', () => {
+  const all30 = [
     'RetroArch 1.19', 'Dolphin 2409', 'PCSX2 v2.0', 'RPCS3', 'PPSSPP',
-    'BlueStacks', 'LDPlayer', 'Nox', 'Ryujinx', 'Cemu', 'MAME', 'Citra',
+    'BlueStacks', 'MuMu Player', 'MSI App Player', 'MEmu', 'GameLoop', 'Waydroid', 'Genymotion',
+    'LDPlayer', 'Nox', 'Ryujinx', 'Cemu', 'MAME', 'Citra',
     'Yuzu', 'Xemu', 'DuckStation', 'mGBA', 'Vita3K', 'Flycast', 'Mesen',
     'Snes9x', 'MelonDS', 'DeSmuME', 'Project64', 'Xenia'
   ];
-  assert.equal(all24.length, 24);
-  for (const name of all24) {
+  assert.equal(all30.length, 30);
+  for (const name of all30) {
     const out = classifySource({ id: 'window:101:0', name: `${name} - Game` });
     assert.equal(out.isEmulator, true, `Expected ${name} to be detected as emulator`);
   }
