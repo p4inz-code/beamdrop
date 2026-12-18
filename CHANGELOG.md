@@ -2,6 +2,13 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.1.2] - 2026-12-18
+
+### Fixed & Improved
+- **Dropdown Layering & Tooltip Overlap (`src/renderer/style.css`, `apps/beamstream/renderer/style.css`)**: Fixed `.titlebar`, `.custom-select.open`, `.custom-select-menu`, and `.modal` `z-index` hierarchy so topbar dropdowns render cleanly above main-canvas selectors while full-screen modals stay on top, and suppressed hover tooltips while a dropdown is open.
+- **Installer Repair & Relaunch Flow (`src/main.js`)**: In-app **Install Now** / **Install on Quit** now pass `--relaunch --wait-pid=<pid>` so the Setup installer waits for the old process to exit, lets you press **Repair & Update** cleanly without skipping, and relaunches `BeamDrop.exe` afterward.
+- **Mink-Style Downloads Page & More by P4inz (`docs/downloads.html`, `src/renderer/index.html`, `apps/beamstream/renderer/index.html`)**: Added a 3-card download grid (`Setup file`, `Portable`, `Docker / Checksums`), unsigned binary notice, verification guide, and curated links to **BeamStream**, **Kanvaz**, **OutlineDesk**, and **Kinoz**.
+
 ## [4.1.1] - 2026-12-18
 
 ### Added & Improved
