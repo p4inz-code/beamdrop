@@ -22,3 +22,5 @@ These rules apply specifically to `p4inz-code/beamdrop` on top of `P4INZ_RULES.m
    - CI and Release workflows (`.github/workflows/ci.yml`, `.github/workflows/release.yml`) must run `audit:static`, `test:hardgate`, `test:beamstream`, `test:mesh`, and verify release tag parity with `package.json`.
 12. **Post-Push CI Verification**:
    - After every `git push` to `main` or tag push, verify the resulting GitHub Actions CI / Release workflow run (`gh run list` or GitHub Actions API) completes with zero failures; if any job fails, diagnose and fix before moving on.
+13. **Zero-Fake-Report / Every-Word Verification Rule**:
+   - Never report any file, profile, doc, link, or release as updated or verified without directly reading/fetching and verifying every word of the live target (`p4inz-code/p4inz-code` profile README, GitHub repo description, `README.md`, `package.json`, `packaging/`, `docs/*.html`, `docs/llms.txt`, `AUDIT_REPORT.md`, `ROADMAP.md`). If something was not checked, state explicitly that it was not checked.

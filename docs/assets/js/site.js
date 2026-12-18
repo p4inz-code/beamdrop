@@ -156,7 +156,7 @@
     { label: 'BeamDrop Web Lite (Browser P2P)', cat: 'Page', href: 'web.html' },
     { label: 'Role Playbook (PC-to-PC, Streamers, Studios)', cat: 'Roles', href: 'index.html#roles' },
     { label: 'Direct Releases (Setup vs Portable)', cat: 'Download', href: 'downloads.html#download' },
-    { label: 'All Releases Archive (v4.1.0 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
+    { label: 'All Releases Archive (v4.1.2 to v2.0.0)', cat: 'Download', href: 'downloads.html#releases' },
     { label: 'Download Center (BeamDrop & BeamStream)', cat: 'Downloads', href: 'downloads.html' },
     { label: 'Get BeamStream App (Suite & Source)', cat: 'Downloads', href: 'downloads.html#beamstream-get' },
     { label: 'Transfer Time-Saved Calculator & Phone Sandbox', cat: 'Interactive', href: 'index.html#simulator' },
