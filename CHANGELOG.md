@@ -2,6 +2,17 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [4.1.1] - 2026-12-18
+
+### Added & Improved
+- **BeamStream 3 Modes, Smart Layout & Phone Controllers (`apps/beamstream/`)**: Added **Game & Emulators**, **Movies / Watch**, and **Screen Cast** modes, Smart Layout Sync (`MAME`/`Flycast` -> `arcade`, racing -> `racing`), **Phone Haptic Rumble** (`navigator.vibrate`, clamped `10..400 ms`), **Pass-the-Controller (`Request Turn`)** with input zeroing on handoff, **Instant Snapshots** (`/api/stream/snapshot`), and **Auto-Bitrate Guard** on RTT spikes.
+- **Kanvaz-Grade Borders, Drop Shadows & Contrast (`src/renderer/style.css`, `apps/beamstream/renderer/style.css`, `src/mobile/mobile.css`)**: Strengthened light and dark theme border contrast, added layered `--shadow-sm`/`--shadow-md` button and card elevation, and polished the two-column Settings workspace.
+- **More from P4inz Interactive Labs (`docs/downloads.html`, `src/renderer/index.html`)**: Added a curated directory featuring **BeamStream**, **Kanvaz**, **Kinoz**, and **atharvapatil.tech**.
+
+### Fixed
+- **Auto-Updater & Relaunch (`src/main.js`, `src/updater.js`, `src/installer/engine.js`, `scripts/build-custom-installer.js`)**: Validated downloaded installer paths, launched installers detached with `--auto-update --relaunch --wait-pid=<pid>` before quitting so `resources\app.asar` is unlocked, and relaunched `BeamDrop.exe` automatically after upgrading.
+- **Fast-Close Download Auto-Expire (`src/server.js`)**: Ensured `maxDownloads` / `oneTimeShare` cleanup triggers when all `totalSize` bytes are sent even if `Connection: close` closes the socket before `stream.on('end')`.
+
 ## [4.1.0] - 2026-12-18
 
 ### Added & Hardened
