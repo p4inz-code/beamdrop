@@ -1014,7 +1014,7 @@ function registerIpc() {
       if (process.platform === 'win32' && check.ext === '.exe') {
         const child = spawn(
           check.filePath,
-          ['--auto-update', '--relaunch', `--wait-pid=${process.pid}`],
+          ['--relaunch', `--wait-pid=${process.pid}`],
           { detached: true, stdio: 'ignore', shell: false }
         );
         child.unref();
@@ -1314,7 +1314,7 @@ app.on('before-quit', async () => {
     if (check.ok) {
       if (process.platform === 'win32' && check.ext === '.exe') {
         try {
-          spawn(check.filePath, ['--auto-update', '--relaunch', `--wait-pid=${process.pid}`], {
+          spawn(check.filePath, ['--relaunch', `--wait-pid=${process.pid}`], {
             detached: true,
             stdio: 'ignore',
             shell: false
