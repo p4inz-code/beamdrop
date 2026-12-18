@@ -51,19 +51,39 @@
           <h2>Direct Installers &amp; Portable Builds</h2>
           <p class="section-sub">Your OS is detected automatically. Switch between Setup Installer and Portable just like Python or Node releases.</p>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <div class="distro-mode-switch" role="group" aria-label="Distribution format">
-            <button type="button" class="distro-mode-btn active" data-dl-mode="setup">Setup Installer</button>
-            <button type="button" class="distro-mode-btn" data-dl-mode="portable">Portable</button>
-          </div>
-          <div class="tabs" role="tablist" aria-label="Operating system">
-            <button type="button" class="tab-btn active" data-os="windows">Windows</button>
-            <button type="button" class="tab-btn" data-os="macos">macOS</button>
-            <button type="button" class="tab-btn" data-os="linux">Linux</button>
-          </div>
+        <div class="tabs" role="tablist" aria-label="Operating system">
+          <button type="button" class="tab-btn active" data-os="windows">Windows</button>
+          <button type="button" class="tab-btn" data-os="macos">macOS</button>
+          <button type="button" class="tab-btn" data-os="linux">Linux</button>
         </div>
       </div>
       <div id="dl-content"></div>
+      <div class="dl-warn">
+        <strong>Unsigned binaries:</strong> The files are not code-signed. Windows SmartScreen may ask you to click <strong>More info</strong> &rarr; <strong>Run anyway</strong>; on macOS, right-click the app and choose <strong>Open</strong>.
+      </div>
+    </section>
+
+    <section class="section" id="verify-guide">
+      <div class="section-head">
+        <div>
+          <h2>Check, Install &amp; Update</h2>
+          <p class="section-sub">Verify checksums, check requirements, or upgrade without touching your settings.</p>
+        </div>
+      </div>
+      <div class="matrix-3">
+        <div class="cell">
+          <h3>Check Your Download</h3>
+          <p>Run <code>Get-FileHash .\BeamDrop.Setup.4.1.1.exe -Algorithm SHA256</code> (or <code>shasum -a 256</code> / <code>sha256sum</code>) and compare with the release <code>SHA256SUMS</code> file.</p>
+        </div>
+        <div class="cell">
+          <h3>What You Need</h3>
+          <p>Windows 10/11 (64-bit), macOS Apple Silicon, or Linux (x64). Zero administrator rights required and no phone app to install.</p>
+        </div>
+        <div class="cell">
+          <h3>Update or Remove</h3>
+          <p>Run the newer Setup file over the old one (or click <strong>Install Now</strong> in-app) to auto-repair and keep settings, or uninstall cleanly from OS Settings.</p>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="pkg">
@@ -172,8 +192,8 @@ npm run server</pre>
     <section class="section" id="studio-apps">
       <div class="section-head">
         <div>
-          <h2>More from P4inz Interactive Labs</h2>
-          <p class="section-sub">Curated desktop tools built with the same offline-first architecture.</p>
+          <h2>More by P4inz</h2>
+          <p class="section-sub">Companion and creative desktop apps by Atharva Patil (<a href="https://atharvapatil.tech" target="_blank" rel="noopener">atharvapatil.tech</a>).</p>
         </div>
       </div>
       <div class="matrix-2">
@@ -184,18 +204,18 @@ npm run server</pre>
         </div>
         <div class="cell">
           <h3>Kanvaz</h3>
-          <p>Visual canvas, vector design, and fast creative workspace built by Atharva Patil (p4inz-code).</p>
-          <a class="cell-link" href="https://github.com/p4inz-code/kanvaz" target="_blank" rel="noopener">View Kanvaz on GitHub &rarr;</a>
+          <p>Visual canvas, vector design, and fast creative workspace built by P4inz Interactive Labs.</p>
+          <a class="cell-link" href="https://p4inz-code.github.io/kanvaz/" target="_blank" rel="noopener">Open Kanvaz &rarr;</a>
+        </div>
+        <div class="cell">
+          <h3>OutlineDesk</h3>
+          <p>Focused workspace and structured notes app built for clarity and offline speed.</p>
+          <a class="cell-link" href="https://p4inz-code.github.io/outlinedesk/" target="_blank" rel="noopener">Open OutlineDesk &rarr;</a>
         </div>
         <div class="cell">
           <h3>Kinoz</h3>
           <p>Clean local cinema and media player designed for zero-clutter 4K playback and subtitle control.</p>
           <a class="cell-link" href="https://github.com/p4inz-code/kinoz" target="_blank" rel="noopener">View Kinoz on GitHub &rarr;</a>
-        </div>
-        <div class="cell">
-          <h3>All Studio Releases</h3>
-          <p>Browse OutlineDesk, Ropework, and full portfolio builds directly at atharvapatil.tech.</p>
-          <a class="cell-link" href="https://atharvapatil.tech" target="_blank" rel="noopener">Visit atharvapatil.tech &rarr;</a>
         </div>
       </div>
     </section>
@@ -295,33 +315,47 @@ npm run server</pre>
     let curMode = 'setup';
 
     function renderOs() {
-      const d = OS_DATA[curOs][curMode];
+      const pair = OS_DATA[curOs] || OS_DATA.windows;
+      const setup = pair.setup;
+      const portable = pair.portable;
       document.querySelectorAll('[data-os]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-os') === curOs));
-      document.querySelectorAll('[data-dl-mode]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-dl-mode') === curMode));
       document.getElementById('dl-content').innerHTML = `
-        <div class="dl-panel">
-          <div>
-            <div class="dl-file">${d.file}</div>
-            <ul class="dl-list">${d.notes.map((n) => `<li>${n}</li>`).join('')}</ul>
-            <div class="dl-btn-row">
-              <a class="btn-lg" href="${d.url}">Download ${curMode === 'setup' ? 'Setup' : 'Portable'}</a>
-              <a class="btn-lg btn-lg-outline" href="${d.sumsUrl}" target="_blank" rel="noopener">SHA256SUMS</a>
+        <div class="dl-grid-3">
+          <div class="dl-card">
+            <div>
+              <h3>Setup file</h3>
+              <p>${setup.notes[0]}</p>
+            </div>
+            <div class="dl-hash">${setup.cmdLabel}<br><code>${setup.cmd}</code></div>
+            <div>
+              <a class="btn-solid" style="width:100%;justify-content:center;" href="${setup.url}">Download ${setup.file}</a>
             </div>
           </div>
-          <div class="cmd-box">
-            <div class="cmd-head">
-              <span class="cmd-label">${d.cmdLabel}</span>
-              <button type="button" class="btn-ghost" data-copy="${d.cmd.replace(/"/g, '&quot;')}">Copy</button>
+          <div class="dl-card">
+            <div>
+              <h3>Portable</h3>
+              <p>${portable.notes[0]}</p>
             </div>
-            <div class="cmd-code">${d.cmd}</div>
-            <div class="cmd-foot">Compare output against the release <code>SHA256SUMS</code> file.</div>
+            <div class="dl-hash">${portable.cmdLabel}<br><code>${portable.cmd}</code></div>
+            <div>
+              <a class="btn-ghost" style="width:100%;justify-content:center;" href="${portable.url}">Download ${portable.file}</a>
+            </div>
+          </div>
+          <div class="dl-card">
+            <div>
+              <h3>Docker / Checksums</h3>
+              <p>Run headless on a home NAS or verify downloaded binaries against official SHA-256 sums.</p>
+            </div>
+            <div class="dl-hash">docker compose up -d<br>node src/cli.js --port 5050</div>
+            <div>
+              <a class="btn-ghost" style="width:100%;justify-content:center;" href="${setup.sumsUrl}" target="_blank" rel="noopener">View SHA256SUMS</a>
+            </div>
           </div>
         </div>
       `;
     }
     renderOs();
     document.querySelectorAll('[data-os]').forEach((btn) => btn.addEventListener('click', () => { curOs = btn.getAttribute('data-os'); renderOs(); }));
-    document.querySelectorAll('[data-dl-mode]').forEach((btn) => btn.addEventListener('click', () => { curMode = btn.getAttribute('data-dl-mode'); renderOs(); }));
 
     const PM_DATA = {
       win: {
