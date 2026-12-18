@@ -309,20 +309,24 @@
     if (!btn) return;
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const willOpen = !drop.classList.contains('open');
+      const wasHoverOnly = drop.classList.contains('open') && drop.dataset.hoverOpen === '1';
+      const willOpen = wasHoverOnly ? true : !drop.classList.contains('open');
       closeAllDrops(drop);
+      drop.dataset.hoverOpen = '0';
       drop.classList.toggle('open', willOpen);
       btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     });
     drop.addEventListener('mouseenter', () => {
       if (window.matchMedia('(pointer: fine)').matches) {
         closeAllDrops(drop);
+        if (!drop.classList.contains('open')) drop.dataset.hoverOpen = '1';
         drop.classList.add('open');
         btn.setAttribute('aria-expanded', 'true');
       }
     });
     drop.addEventListener('mouseleave', () => {
       if (window.matchMedia('(pointer: fine)').matches) {
+        drop.dataset.hoverOpen = '0';
         drop.classList.remove('open');
         btn.setAttribute('aria-expanded', 'false');
       }

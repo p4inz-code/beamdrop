@@ -270,7 +270,7 @@ code, kbd {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.mobile-menu-btn { display: none; }
+.btn-ghost.mobile-menu-btn { display: none; }
 .mobile-nav-drawer {
   display: none;
   border-top: 1px solid var(--border);
@@ -1496,12 +1496,12 @@ input[type="checkbox"]:checked::after {
   .matrix-3 .cell:nth-last-child(-n+3), .matrix-2 .cell:nth-last-child(-n+2) { border-bottom: 1px solid var(--border); }
   .cell:last-child { border-bottom: none !important; }
   .nav-links, .beam-arc-svg { display: none; }
-  .mobile-menu-btn { display: inline-flex; }
+  .btn-ghost.mobile-menu-btn { display: inline-flex; }
   .device-phone { width: 140px; right: 6px; bottom: -16px; }
   .beam-chip { left: 10px; bottom: -14px; font-size: 10.5px; padding: 7px 10px; }
 }
 @media (max-width: 520px) {
-  .ver-tag, .hide-xs { display: none; }
+  .ver-tag, .hide-xs, .cmdk-trigger, .top-actions .btn-solid { display: none; }
   .mobile-nav-grid { grid-template-columns: 1fr; }
   .topbar { padding: 12px 16px; }
   .wrap { padding: 0 16px 72px; }
