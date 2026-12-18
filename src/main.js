@@ -1186,7 +1186,7 @@ async function runInstallerWindow() {
     }
   });
   ipcMain.handle('installer:finish', (_e, { installDir, launchNow } = {}) => {
-    if (launchNow && installDir && !skipRegistry) {
+    if ((launchNow || cliFlags.relaunch) && installDir && !skipRegistry) {
       const exe = path.join(installDir, 'BeamDrop.exe');
       if (fs.existsSync(exe)) {
         spawn(exe, [], { detached: true, stdio: 'ignore' }).unref();

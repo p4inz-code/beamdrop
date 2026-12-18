@@ -58,6 +58,8 @@ body {
 .window-frame { display: flex; flex-direction: column; height: 100vh; border: 1px solid var(--border); }
 
 .titlebar {
+  position: relative;
+  z-index: 40;
   height: 40px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -222,15 +224,16 @@ h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
 .switch:checked { background: var(--accent); }
 .switch:checked::after { transform: translateX(14px); background: #fff; }
 
-.custom-select { position: relative; }
+.custom-select { position: relative; z-index: 1; }
+.custom-select.open { z-index: 150; }
 .custom-select-trigger {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
   border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   color: var(--text);
   font-size: 12px;
   cursor: pointer;
@@ -246,7 +249,7 @@ h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
   border-radius: 8px;
   padding: 4px;
   display: none;
-  z-index: 20;
+  z-index: 500;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
 }
 .custom-select.open .custom-select-menu { display: block; }
@@ -257,7 +260,7 @@ h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
 .viewer-row:first-child { border-top: none; }
 .sdk-card { display: flex; flex-direction: column; gap: 14px; }
 .sdk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
-.input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-family: var(--mono); font-size: 12px; width: 220px; }
+.input { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); padding: 6px 10px; border-radius: 6px; font-family: var(--mono); font-size: 12px; width: 220px; }
 [data-tip] { position: relative; }
 [data-tip]:hover::after {
   content: attr(data-tip);
@@ -273,6 +276,11 @@ h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
   font-size: 11px;
   pointer-events: none;
   z-index: 50;
+}
+.custom-select.open[data-tip]:hover::after,
+.custom-select.open [data-tip]:hover::after {
+  display: none;
+}
 }
 .qr-blurred { filter: blur(10px); }
 .win-btn.active-privacy { color: var(--accent); background: var(--surface-2); }
