@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';" />
+  <title>BeamKVM — Multi-PC Clipboard &amp; Edge Topology</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="titlebar">
+      <div class="tb-left">
+        <span class="tb-title">BeamKVM</span>
+        <span class="badge" id="ver-badge">v5.0.0</span>
+        <span class="mono muted" id="srv-meta">Sync :5075 · PIN ----</span>
+      </div>
+      <div class="tb-actions">
+        <button type="button" class="win-btn" id="btn-min">_</button>
+        <button type="button" class="win-btn" id="btn-max">[]</button>
+        <button type="button" class="win-btn" id="btn-close">x</button>
+      </div>
+    </header>
+
+    <div class="topbar">
+      <div class="tb-group">
+        <input type="text" id="peer-name" class="input" placeholder="Peer Name (Mac Studio)" />
+        <input type="text" id="peer-host" class="input" placeholder="LAN / Tailscale IP" />
+        <button type="button" class="btn primary" id="btn-add-peer">Add Peer PC</button>
+      </div>
+      <div class="tb-group">
+        <button type="button" class="btn" id="btn-sync-clip">Push OS Clipboard</button>
+        <button type="button" class="btn" id="btn-queue-file">Queue Drag-to-Beam</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <section class="panel left-panel">
+        <div class="panel-head">Paired Peer Topology</div>
+        <div id="peers-list" class="list"></div>
+      </section>
+      <section class="panel right-panel">
+        <div class="panel-head">Shared Clipboard &amp; Drag Queue</div>
+        <div id="clip-list" class="list"></div>
+      </section>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

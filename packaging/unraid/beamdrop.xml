@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>BeamDrop</Name>
+  <Repository>ghcr.io/p4inz-code/beamdrop:latest</Repository>
+  <Registry>https://github.com/p4inz-code/beamdrop</Registry>
+  <Network>host</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/p4inz-code/beamdrop/issues</Support>
+  <Project>https://p4inz-code.github.io/beamdrop/</Project>
+  <Overview>Zero-cloud 1 TB local Wi-Fi, USB, and Tailscale file transfer server with HTTP 206 4K streaming, ZIP64 folders, and 128-phone Room Mode.</Overview>
+  <Category>Network:Web Cloud:</Category>
+  <WebUI>http://[IP]:5050</WebUI>
+  <Icon>https://raw.githubusercontent.com/p4inz-code/beamdrop/main/build/icon.png</Icon>
+  <Config Name="Shares Directory" Target="/data/shares" Default="/mnt/user/beamdrop" Mode="rw" Description="Host folder for shared and received files" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/beamdrop</Config>
+</Container>

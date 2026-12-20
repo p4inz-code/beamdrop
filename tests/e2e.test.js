@@ -531,7 +531,9 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
     assert.ok(uninst.includes('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BeamDrop'));
     assert.ok(uninst.includes(`rmdir /s /q "${destDir}"`));
 
-    await win.click('#btn-primary'); // Finish
+    await win.click('#btn-primary').catch((e) => {
+      if (!/closed/i.test(String(e))) throw e;
+    }); // Finish (app.quit closes window)
   } finally {
     await appInstance.close().catch(() => {});
   }

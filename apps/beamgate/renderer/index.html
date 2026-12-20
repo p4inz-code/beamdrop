@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';" />
+  <title>BeamGate — Private Network &amp; NAS Control Plane</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="titlebar">
+      <div class="tb-left">
+        <span class="tb-title">BeamGate</span>
+        <span class="badge" id="ver-badge">v5.0.0</span>
+        <span class="mono muted" id="cgnat-badge">Scanning interfaces...</span>
+      </div>
+      <div class="tb-actions">
+        <button type="button" class="win-btn" id="btn-min">_</button>
+        <button type="button" class="win-btn" id="btn-max">[]</button>
+        <button type="button" class="win-btn" id="btn-close">x</button>
+      </div>
+    </header>
+
+    <div class="topbar">
+      <div class="tb-group">
+        <input type="text" id="nas-host" class="input" placeholder="TrueNAS / Unraid IP (e.g. 192.168.1.50)" />
+        <input type="text" id="nas-share" class="input" placeholder="Share (dailies)" />
+        <button type="button" class="btn primary" id="btn-probe-nas">Probe SMB / NAS</button>
+      </div>
+      <div class="tb-group">
+        <button type="button" class="btn" id="btn-pol-airgap">Airgap Policy: OFF</button>
+        <button type="button" class="btn" id="btn-pol-ro">Read-Only Room: OFF</button>
+        <button type="button" class="btn" id="btn-refresh">Refresh</button>
+      </div>
+    </div>
+
+    <div class="split">
+      <section class="panel left-panel">
+        <div class="panel-head">Network Interfaces &amp; Suite Ports</div>
+        <div id="net-list" class="list"></div>
+      </section>
+      <section class="panel right-panel">
+        <div class="panel-head">NAS Mount Targets</div>
+        <div id="nas-list" class="list"></div>
+      </section>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

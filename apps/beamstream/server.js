@@ -55,6 +55,9 @@ const STREAM_MODES = new Set(['game', 'movie', 'cast']);
 function isAllowedWsOrigin(req) {
   const origin = req.headers?.origin;
   if (!origin) return true;
+  if (origin === 'file://' || origin === 'null') {
+    return isLoopbackIp(req.socket?.remoteAddress);
+  }
   try {
     const u = new URL(origin);
     const host = String(req.headers?.host || '').split(':')[0];
@@ -117,9 +120,15 @@ class BeamStreamServer {
       quality: '1080p60',
       bitrateMbps: 12,
       audioEnabled: true,
-      controllerLayout: 'gamepad'
+      controllerLayout: 'gamepad',
+      lowLatency: true,
+      lobbyMessage: 'Waiting for host to start stream. Check your audio and controller slot.',
+      postMessage: 'Stream ended. Thanks for joining.',
+      startedAt: 0,
+      peakViewers: 0
     };
 
+    this.chatHistory = [];
     this.tokens = new Map();
     this.viewers = new Map();
     this.hostSockets = new Set();
@@ -228,6 +237,11 @@ class BeamStreamServer {
         bitrateMbps: this.streamState.bitrateMbps,
         audioEnabled: this.streamState.audioEnabled,
         controllerLayout: this.streamState.controllerLayout,
+        lowLatency: this.streamState.lowLatency,
+        lobbyMessage: this.streamState.lobbyMessage,
+        postMessage: this.streamState.postMessage,
+        startedAt: this.streamState.startedAt,
+        peakViewers: this.streamState.peakViewers,
         maxSpectators: this.maxSpectators,
         allowRemoteInput: this.inputBridge.allowRemoteInput && !this.inputBridge.panicLocked,
         airgapMode: this.airgapMode,
@@ -593,6 +607,31 @@ class BeamStreamServer {
         ws.on('message', (buf) => {
           try {
             const msg = JSON.parse(String(buf));
+            if (msg.type === 'chat') {
+              const text = String(msg.text || '').trim().slice(0, 400);
+              if (!text) return;
+              const entry = { id: crypto.randomBytes(4).toString('hex'), sender: 'Host', role: 'host', text, at: new Date().toISOString() };
+              this.chatHistory.push(entry);
+              if (this.chatHistory.length > 100) this.chatHistory.shift();
+              this._broadcastToViewers({ type: 'chat', entry });
+              for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
+              return;
+            }
+            if (msg.type === 'host_lobby_update') {
+              if (typeof msg.lobbyMessage === 'string') this.streamState.lobbyMessage = msg.lobbyMessage.slice(0, 200);
+              if (typeof msg.postMessage === 'string') this.streamState.postMessage = msg.postMessage.slice(0, 200);
+              if (typeof msg.lowLatency === 'boolean') this.streamState.lowLatency = msg.lowLatency;
+              this._broadcastToViewers({
+                type: 'lobby_update',
+                active: this.streamState.active,
+                lobbyMessage: this.streamState.lobbyMessage,
+                postMessage: this.streamState.postMessage,
+                lowLatency: this.streamState.lowLatency,
+                durationSec: msg.durationSec || 0,
+                peakViewers: this.streamState.peakViewers
+              });
+              return;
+            }
             if (msg.viewerId && this.viewers.has(msg.viewerId)) {
               this._sendJson(this.viewers.get(msg.viewerId).ws, msg);
             }
@@ -618,6 +657,9 @@ class BeamStreamServer {
         ws
       };
       this.viewers.set(viewerId, viewer);
+      if (this.viewers.size > this.streamState.peakViewers) {
+        this.streamState.peakViewers = this.viewers.size;
+      }
 
       this._sendJson(ws, {
         type: 'welcome',
@@ -625,6 +667,11 @@ class BeamStreamServer {
         slot: viewer.slot,
         canControl: viewer.canControl,
         layout: this.streamState.controllerLayout,
+        active: this.streamState.active,
+        lowLatency: this.streamState.lowLatency,
+        lobbyMessage: this.streamState.lobbyMessage,
+        postMessage: this.streamState.postMessage,
+        chatHistory: this.chatHistory.slice(-30),
         iceServers: this.getIceServers()
       });
 
@@ -668,6 +715,16 @@ class BeamStreamServer {
                 this._sendJson(h, { type: 'bitrate_hint', viewerId, rttMs: rtt, targetMbps });
               }
             }
+            return;
+          }
+          if (msg.type === 'chat') {
+            const text = String(msg.text || '').trim().slice(0, 400);
+            if (!text) return;
+            const entry = { id: crypto.randomBytes(4).toString('hex'), sender: viewer.label, role: viewer.slot, text, at: new Date().toISOString() };
+            this.chatHistory.push(entry);
+            if (this.chatHistory.length > 100) this.chatHistory.shift();
+            this._broadcastToViewers({ type: 'chat', entry });
+            for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
             return;
           }
           if (msg.type === 'answer' || msg.type === 'ice') {

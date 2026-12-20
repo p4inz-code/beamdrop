@@ -2,6 +2,14 @@
 
 All notable changes to **BeamDrop** are documented in this file.
 
+## [5.0.0] - 2026-12-19
+
+### Added & Improved
+- **Unified Beam Launcher, Beam Doctor, `beam` CLI & Localhost MCP (`apps/launcher/`, `src/shared/doctor.js`, `bin/beam.js`, `src/mcp/server.js`)**: ArtCraft-style Studio Hub launching **BeamDrop** (`--beamdrop`), **BeamStream** (`--beamstream`), and **Beam Launcher** (`--launcher`), running 5-point **Beam Doctor** pre-flight checks, exporting zero-secret `beam-studio-profile.json`, and running a Bearer-protected, DNS-rebinding/CSRF-hardened dual-mode MCP server (`stdio` + `127.0.0.1:5080..5089`).
+- **Hybrid Rust Sidecar Core, `.mhl` & `.csv` Manifests (`native/beam-core/`, `src/shared/native-core.js`)**: Streaming `xxHash64` + `SHA-256` verification with app-owned sidecar SHA-256 integrity checks, seamless Node fallback, XML-escaped `.mhl` Media Hash Lists, and formula-neutralized `.csv` proof-of-delivery exports.
+- **Custom P4inz File & Folder Picker (`src/shared/file-picker/`)**: Embedded Kanvaz modal replacing native OS open dialogs with `Ctrl+L` path bar (`Z:\` / `\\NAS\Share`), Quick Places, async paginated `readdir` (`2,000`/page), symlink/junction skipping, and `+ Folder`.
+- **TrueNAS SCALE, Unraid & Scoop Templates (`packaging/`)**: Added CGNAT-safe Tailscale/host-network NAS templates and updated `docs/guide.html` + `docs/llms-full.txt`.
+
 ## [4.2.0] - 2026-12-18
 
 ### Added & Improved

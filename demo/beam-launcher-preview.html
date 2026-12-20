@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Beam Launcher, Doctor &amp; Custom File Picker — Preview</title>
+<style>
+  :root {
+    --bg: #07080c;
+    --rail: #0b0d13;
+    --surface: #11141d;
+    --surface-2: #171b27;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --text: #f3f5fa;
+    --muted: #98a1b3;
+    --drop: #3b82f6;
+    --stream: #10b981;
+    --warn: #f59e0b;
+    --sans: "Segoe UI Variable Display", "SF Pro Display", "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-variant-numeric: tabular-nums; padding: 18px 24px; }
+  .bar { max-width: 1240px; margin: 0 auto 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 2px 10px 10px 10px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { height: 32px; padding: 0 14px; border-radius: 2px 7px 7px 7px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--text); color: #07080c; border-color: var(--text); }
+  .shell { max-width: 1240px; margin: 0 auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 2px 12px 12px 12px; overflow: hidden; display: none; min-height: 620px; flex-direction: column; }
+  .shell.active { display: flex; }
+  .top { height: 42px; background: var(--rail); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; font-weight: 700; }
+  .body { padding: 20px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .badge { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 4px; background: rgba(59,130,246,0.16); color: #93c5fd; width: fit-content; }
+  .badge.ok { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+  .btn { height: 32px; padding: 0 13px; border-radius: 2px 7px 7px 7px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn.pri { background: var(--drop); border-color: var(--drop); color: #fff; }
+  .btn.stream { background: var(--stream); border-color: var(--stream); color: #04130d; }
+  .doc-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; }
+  .picker-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 14px; flex: 1; }
+  .picker-side { background: var(--rail); border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .picker-main { background: var(--rail); border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .path-bar { width: 100%; height: 32px; padding: 0 10px; border-radius: 2px 7px 7px 7px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 12px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <strong>Beam Suite v4.3.0 – v5.0.0 Preview (Rule 3 Gate)</strong>
+    <div class="tabs">
+      <button type="button" class="tab active" data-t="launcher">1. Beam Launcher</button>
+      <button type="button" class="tab" data-t="doctor">2. Beam Doctor</button>
+      <button type="button" class="tab" data-t="picker">3. Custom File Picker</button>
+    </div>
+  </div>
+
+  <section class="shell active" id="p-launcher">
+    <div class="top"><span>Beam Launcher · Studio Hub</span><span class="badge ok">MCP 127.0.0.1:5080 · Airgap Ready</span></div>
+    <div class="body">
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge">APP 01 // FILE TRANSFER</span>
+          <h3>BeamDrop v4.3.0</h3>
+          <p style="font-size:13px;color:var(--muted);">1 TB local Wi-Fi &amp; USB file transfer, 4K HTTP 206 + subtitles, 128-phone Room Mode, Capture Shield.</p>
+          <div style="display:flex;gap:8px;"><button type="button" class="btn pri">Launch BeamDrop</button><button type="button" class="btn">CLI: beam drop</button></div>
+        </div>
+        <div class="card">
+          <span class="badge ok">APP 02 // LIVE STREAMING</span>
+          <h3>BeamStream v4.3.0</h3>
+          <p style="font-size:13px;color:var(--muted);">1-to-16 WebRTC game, 30-emulator &amp; screen streaming with P1–P4 haptic phone controllers &amp; /ws/game-sdk.</p>
+          <div style="display:flex;gap:8px;"><button type="button" class="btn stream">Launch BeamStream</button><button type="button" class="btn">CLI: beam stream</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <span class="badge">STUDIO FLEET &amp; AGENT TOOLS</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <span style="font-size:13px;color:var(--muted);">Export zero-secret <code>beam-studio-profile.json</code> or toggle localhost MCP for Blender/Unreal/AI agents.</span>
+          <div style="display:flex;gap:8px;"><button type="button" class="btn">Export Studio Profile</button><button type="button" class="btn pri">Run Beam Doctor</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="shell" id="p-doctor">
+    <div class="top"><span>Beam Doctor · Pre-Flight Diagnostics</span><span class="badge ok">6 / 6 Checks Healthy</span></div>
+    <div class="body">
+      <div class="doc-row"><div><strong>Loopback &amp; Ports (5050 / 5070 / 5080)</strong><div style="font-size:12px;color:var(--muted);">127.0.0.1 reachable · all default ports clear</div></div><span class="badge ok">PASS</span></div>
+      <div class="doc-row"><div><strong>FFmpeg &amp; Hardware Transcode</strong><div style="font-size:12px;color:var(--muted);">NVENC / QuickSync / AMF / VideoToolbox probe ready</div></div><span class="badge ok">PASS</span></div>
+      <div class="doc-row"><div><strong>Windows LongPathsEnabled (MAX_PATH)</strong><div style="font-size:12px;color:var(--muted);">Extended-length \\?\ path support active for ARRI/RED folders</div></div><span class="badge ok">PASS</span></div>
+      <div class="doc-row"><div><strong>Private Network &amp; Tailscale Mesh</strong><div style="font-size:12px;color:var(--muted);">Wi-Fi + Tailscale interface detected · CGNAT-safe</div></div><span class="badge ok">PASS</span></div>
+    </div>
+  </section>
+
+  <section class="shell" id="p-picker">
+    <div class="top"><span>Custom P4inz File &amp; Folder Picker (Zero OS Dialogs)</span><span class="badge">Ctrl+L Path · Symlink-Safe</span></div>
+    <div class="body">
+      <div class="picker-wrap">
+        <div class="picker-side">
+          <strong style="font-size:11px;color:var(--muted);">QUICK PLACES</strong>
+          <button type="button" class="btn" style="text-align:left;">Desktop</button>
+          <button type="button" class="btn" style="text-align:left;">Downloads</button>
+          <button type="button" class="btn" style="text-align:left;">Z:\Studio_NAS</button>
+          <button type="button" class="btn" style="text-align:left;">\\TRUENAS\Dailies</button>
+        </div>
+        <div class="picker-main">
+          <input type="text" class="path-bar" value="Z:\Studio_NAS\Reel_04_EXR\" aria-label="Directory path" />
+          <div class="doc-row"><span>Studio_Dailies_Reel_04.mp4</span><span class="badge">14.2 GB</span></div>
+          <div class="doc-row"><span>Shot_012_Plates/</span><span class="badge ok">FOLDER · 124 items</span></div>
+          <div style="margin-top:auto;display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn">Cancel</button><button type="button" class="btn pri">Beam Selected (2)</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+    const t = b.getAttribute('data-t');
+    document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.shell').forEach((s) => s.classList.toggle('active', s.id === `p-${t}`));
+  }));
+</script>
+</body>
+</html>

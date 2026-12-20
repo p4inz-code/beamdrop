@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';" />
+  <title>BeamDailies — Proxy Queue &amp; Offline Review</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="titlebar">
+      <div class="tb-left">
+        <span class="tb-title">BeamDailies</span>
+        <span class="badge" id="ver-badge">v5.0.0</span>
+        <span class="mono muted" id="srv-meta">Review Room :5065 · PIN ----</span>
+      </div>
+      <div class="tb-actions">
+        <button type="button" class="win-btn" id="btn-min">_</button>
+        <button type="button" class="win-btn" id="btn-max">[]</button>
+        <button type="button" class="win-btn" id="btn-close">x</button>
+      </div>
+    </header>
+
+    <div class="topbar">
+      <div class="tb-group">
+        <button type="button" class="btn primary" id="btn-queue">Queue Proxy Render</button>
+        <button type="button" class="btn" id="btn-review">Add Review Clip</button>
+        <button type="button" class="btn" id="btn-pause">Pause Queue</button>
+      </div>
+      <div class="tb-group">
+        <button type="button" class="btn" id="btn-idle">Idle-Aware GPU: ON</button>
+        <span class="mono muted" id="ffmpeg-badge">FFmpeg: checking...</span>
+      </div>
+    </div>
+
+    <div class="split">
+      <section class="panel left-panel">
+        <div class="panel-head">Render &amp; Proxy Queue</div>
+        <div id="jobs-list" class="list"></div>
+      </section>
+      <section class="panel right-panel">
+        <div class="panel-head">Offline Frame Review &amp; Timecoded Notes</div>
+        <div id="clips-list" class="list"></div>
+      </section>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

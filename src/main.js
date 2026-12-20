@@ -6,6 +6,26 @@ if (process.argv.includes('--beamstream') && !process.argv.includes('--installer
   require(path.join(__dirname, '..', 'apps', 'beamstream', 'main.js'));
   return;
 }
+if (process.argv.includes('--beamlock') && !process.argv.includes('--installer-mode')) {
+  require(path.join(__dirname, '..', 'apps', 'beamlock', 'main.js'));
+  return;
+}
+if (process.argv.includes('--beamdailies') && !process.argv.includes('--installer-mode')) {
+  require(path.join(__dirname, '..', 'apps', 'beamdailies', 'main.js'));
+  return;
+}
+if (process.argv.includes('--beamkvm') && !process.argv.includes('--installer-mode')) {
+  require(path.join(__dirname, '..', 'apps', 'beamkvm', 'main.js'));
+  return;
+}
+if (process.argv.includes('--beamgate') && !process.argv.includes('--installer-mode')) {
+  require(path.join(__dirname, '..', 'apps', 'beamgate', 'main.js'));
+  return;
+}
+if (process.argv.includes('--launcher') && !process.argv.includes('--installer-mode')) {
+  require(path.join(__dirname, '..', 'apps', 'launcher', 'main.js'));
+  return;
+}
 
 const {
   app,
@@ -24,6 +44,8 @@ const {
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const { validateDownloadedInstaller } = require('./updater');
+const { getQuickPlaces, listDirectoryPaginated, createSubfolderSafe } = require('./shared/file-picker/picker-backend');
+const { hashFileFast, generateMhlXml, generateProofCsv } = require('./shared/native-core');
 const { installBeamDrop, detectExistingInstall, parseInstallerFlags, waitForPidExit } = require('./installer/engine');
 const { BeamDropServer } = require('./server');
 const { resolveSafePath } = require('./security');
@@ -916,6 +938,40 @@ function registerIpc() {
     });
   });
 
+  ipcMain.handle('picker:places', () => getQuickPlaces());
+  ipcMain.handle('picker:list', async (_e, opts = {}) => {
+    return await listDirectoryPaginated(opts.dir, opts);
+  });
+  ipcMain.handle('picker:mkdir', async (_e, { parentDir, name } = {}) => {
+    return await createSubfolderSafe(parentDir, name);
+  });
+  ipcMain.handle('picker:set-save-dir', async (_e, dirPath) => {
+    if (!dirPath || typeof dirPath !== 'string') return server.saveDir;
+    const resolved = path.resolve(dirPath);
+    await settingsStore.update({ saveDir: resolved });
+    await server.setSaveDir(resolved);
+    sendToRenderer('event:state', await buildAppState());
+    return server.saveDir;
+  });
+  ipcMain.handle('picker:set-watch-dir', async (_e, dirPath) => {
+    if (!dirPath || typeof dirPath !== 'string') return settingsStore.get().watchDir;
+    const resolved = path.resolve(dirPath);
+    await settingsStore.update({ watchDir: resolved });
+    startWatchFolder(resolved);
+    sendToRenderer('event:state', await buildAppState());
+    return resolved;
+  });
+  ipcMain.handle('native:export-mhl', async (_e, filePath) => {
+    const res = await hashFileFast(filePath);
+    const entry = { file: path.basename(filePath), size: res.size, sha256: res.sha256, xxhash64: res.xxhash64 };
+    return {
+      ok: true,
+      engine: res.engine,
+      mhl: generateMhlXml([entry]),
+      csv: generateProofCsv([entry])
+    };
+  });
+
   ipcMain.handle('app:pick-files', async () => {
     const res = await dialog.showOpenDialog(mainWindow, { properties: ['openFile', 'multiSelections'] });
     if (!res.canceled && res.filePaths.length > 0) await server.addSharedPaths(res.filePaths, 'pc');
@@ -1163,6 +1219,16 @@ async function runInstallerWindow() {
       };
       shell.writeShortcutLink(path.join(app.getPath('desktop'), 'BeamStream.lnk'), 'create', streamOpts);
       shell.writeShortcutLink(path.join(startDir, 'BeamStream.lnk'), 'create', streamOpts);
+    }
+    if (installBeamDrop && installBeamStream) {
+      const launcherOpts = {
+        target,
+        args: '--launcher',
+        workingDirectory: destDir,
+        description: 'Beam Launcher — Unified P4inz Studio Hub'
+      };
+      shell.writeShortcutLink(path.join(app.getPath('desktop'), 'Beam Launcher.lnk'), 'create', launcherOpts);
+      shell.writeShortcutLink(path.join(startDir, 'Beam Launcher.lnk'), 'create', launcherOpts);
     }
   };
 
