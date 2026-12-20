@@ -62,6 +62,13 @@ document.getElementById('btn-probe-nas').addEventListener('click', async () => {
   const res = await window.beamgate.probeNas({ host, share });
   if (res.ok) { snap = { ...snap, ...res }; render(); }
 });
+document.getElementById('btn-gen-wg').addEventListener('click', async () => {
+  const res = await window.beamgate.genWireGuard({});
+  if (res?.ok) {
+    await navigator.clipboard?.writeText(res.config).catch(() => {});
+    document.getElementById('cgnat-badge').textContent = `WireGuard Copied (${res.publicKey.slice(0, 12)}...)`;
+  }
+});
 document.getElementById('btn-pol-airgap').addEventListener('click', async () => {
   const res = await window.beamgate.updatePolicy({ airgapMode: !snap.policy.airgapMode });
   if (res.ok) { snap = { ...snap, ...res }; render(); }

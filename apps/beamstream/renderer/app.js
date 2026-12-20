@@ -544,6 +544,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   let studioVisible = true;
   let mediaRecorder = null;
   let isRecording = false;
+  let lastReplayPath = '';
   const captureVideoEl = document.createElement('video');
   captureVideoEl.muted = true;
   captureVideoEl.playsInline = true;
@@ -677,14 +678,25 @@ window.addEventListener('DOMContentLoaded', async () => {
       mediaRecorder?.stop();
       const stopRes = await window.beamstream.recStop();
       if ($('btn-record')) $('btn-record').textContent = 'Record';
-      if (stopRes?.ok) showToast('Recording saved to Videos/BeamStream');
+      if (stopRes?.ok) {
+        lastReplayPath = stopRes.filePath;
+        showToast('Recording saved to Videos/BeamStream');
+      }
     }
   });
   $('btn-save-replay')?.addEventListener('click', async () => {
     const segs = replayBuf?.getSegments() || [];
     if (!segs.length) { showToast('Start Recording or Replay Buffer first'); return; }
     const res = await window.beamstream.saveReplay(segs);
-    if (res?.ok) showToast('Instant Replay saved to Videos/BeamStream');
+    if (res?.ok) {
+      lastReplayPath = res.filePath;
+      showToast('Instant Replay saved to Videos/BeamStream');
+    }
+  });
+  $('btn-beam-replay')?.addEventListener('click', async () => {
+    if (!lastReplayPath) { showToast('Save a Replay or Recording first'); return; }
+    const res = await window.beamstream.beamFile(lastReplayPath);
+    if (res?.ok) showToast('Opened replay in BeamDrop');
   });
   if ($('btn-host-chat-send')) {
     const sendChat = () => {

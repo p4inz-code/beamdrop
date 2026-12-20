@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('beamlock', {
   unlock: (payload) => ipcRenderer.invoke('beamlock:unlock', payload),
   checkin: (payload) => ipcRenderer.invoke('beamlock:checkin', payload),
   exportManifest: (format) => ipcRenderer.invoke('beamlock:export', format),
+  toggleWatch: (enable) => ipcRenderer.invoke('beamlock:toggle-watch', enable),
+  createChangelist: (name) => ipcRenderer.invoke('beamlock:create-changelist', name),
   minimize: () => ipcRenderer.send('win:minimize'),
   maximize: () => ipcRenderer.send('win:maximize'),
   close: () => ipcRenderer.send('win:close')

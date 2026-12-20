@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('beamstream', {
   recStop: () => ipcRenderer.invoke('stream:rec-stop'),
   saveReplay: (segments) => ipcRenderer.invoke('stream:save-replay', segments),
   revealFile: (filePath) => ipcRenderer.invoke('stream:reveal-file', filePath),
+  beamFile: (filePath) => ipcRenderer.invoke('stream:beam-file', filePath),
   minimize: () => ipcRenderer.send('win:minimize'),
   maximize: () => ipcRenderer.send('win:maximize'),
   close: () => ipcRenderer.send('win:close')

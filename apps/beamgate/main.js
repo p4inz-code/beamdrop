@@ -56,6 +56,10 @@ app.whenReady().then(async () => {
     return { ok: true, profile, ...(await engine.getSnapshot()) };
   });
 
+  ipcMain.handle('beamgate:gen-wg', async (_e, opts) => {
+    return { ok: true, ...engine.generateWireGuardPair(opts) };
+  });
+
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.on('win:maximize', () => {
     if (!mainWindow) return;

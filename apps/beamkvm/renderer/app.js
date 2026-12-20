@@ -11,6 +11,12 @@ function render() {
   if (!state) return;
   document.getElementById('ver-badge').textContent = `v${state.version}`;
   document.getElementById('srv-meta').textContent = `Sync :${state.port} · PIN ${state.pin}`;
+  if (document.getElementById('btn-hid')) {
+    document.getElementById('btn-hid').textContent = `Remote HID: ${state.hidPolicy?.allowRemoteHid ? 'ON' : 'OFF'}`;
+  }
+  if (document.getElementById('btn-vban')) {
+    document.getElementById('btn-vban').textContent = `LAN PCM Audio: ${state.audioMonitorEnabled ? 'ON' : 'OFF'}`;
+  }
 
   const peersEl = document.getElementById('peers-list');
   peersEl.innerHTML = '';
@@ -71,6 +77,14 @@ document.getElementById('btn-add-peer').addEventListener('click', async () => {
 });
 document.getElementById('btn-sync-clip').addEventListener('click', async () => {
   const res = await window.beamkvm.pushClipboard();
+  if (res.ok) { state = { ...state, ...res }; render(); }
+});
+document.getElementById('btn-hid').addEventListener('click', async () => {
+  const res = await window.beamkvm.setHid(!state?.hidPolicy?.allowRemoteHid);
+  if (res.ok) { state = { ...state, ...res }; render(); }
+});
+document.getElementById('btn-vban').addEventListener('click', async () => {
+  const res = await window.beamkvm.setAudio(!state?.audioMonitorEnabled);
   if (res.ok) { state = { ...state, ...res }; render(); }
 });
 document.getElementById('btn-queue-file').addEventListener('click', async () => {

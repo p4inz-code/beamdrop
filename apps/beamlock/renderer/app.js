@@ -114,6 +114,23 @@ document.getElementById('btn-scan').addEventListener('click', async () => {
   const res = await window.beamlock.scan();
   if (res.ok) { state = { ...state, ...res }; render(); }
 });
+let watching = false;
+document.getElementById('btn-watch').addEventListener('click', async () => {
+  const res = await window.beamlock.toggleWatch(!watching);
+  if (res?.ok) {
+    watching = res.watching;
+    document.getElementById('btn-watch').textContent = `Auto-Lock: ${watching ? 'ON' : 'OFF'}`;
+  } else if (res?.error) {
+    document.getElementById('counts-label').textContent = res.error;
+  }
+});
+document.getElementById('btn-changelist').addEventListener('click', async () => {
+  const res = await window.beamlock.createChangelist(`CL ${new Date().toLocaleTimeString()}`);
+  if (res?.ok) {
+    state = { ...state, ...res };
+    document.getElementById('counts-label').textContent = `Created ${res.changelist.name}`;
+  }
+});
 document.getElementById('btn-mhl').addEventListener('click', () => window.beamlock.exportManifest('mhl'));
 document.getElementById('btn-csv').addEventListener('click', () => window.beamlock.exportManifest('csv'));
 document.getElementById('filter-input').addEventListener('input', (e) => {

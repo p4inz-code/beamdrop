@@ -599,7 +599,7 @@
     if (logLine) appendLog(`[${pct}%] ${logLine}`);
   }
 
-  let currentAppVersion = '5.3.0';
+  let currentAppVersion = '5.4.0';
 
   function getSuiteSelection() {
     const wantDrop = $('opt-app-beamdrop') ? $('opt-app-beamdrop').checked : true;
@@ -776,7 +776,7 @@
       } else if (defaults?.defaultInstallDir) {
         $('install-dir').value = defaults.defaultInstallDir;
       }
-      const ver = defaults?.appVersion || '5.3.0';
+      const ver = defaults?.appVersion || '5.4.0';
       currentAppVersion = ver;
       if ($('titlebar-title')) $('titlebar-title').textContent = `Beam Suite v${ver} Setup`;
       $('rail-meta').textContent = '';

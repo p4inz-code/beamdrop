@@ -2,6 +2,12 @@
 
 All notable changes to **Beam Suite** (`BeamDrop`, `BeamStream`, `BeamLock`, `BeamDailies`, `BeamKVM`, `BeamGate`) are documented in this file.
 
+## [5.4.0] - 2026-12-21
+
+### Added & Improved
+- **Desktop UI Controls for All Pro Features**: Wired Auto-Lock Watch & Changelist creation into **BeamLock**, Remote HID & LAN PCM Audio toggles into **BeamKVM**, and 1-click `x25519` WireGuard Mesh Config generation into **BeamGate**.
+- **Suite Flywheel (`BeamStream -> BeamDrop`)**: Added 1-click **Beam Replay** in BeamStream Studio Mode to hand off saved Instant Replays/Recordings straight into BeamDrop.
+
 ## [5.3.0] - 2026-12-21
 
 ### Added & Improved

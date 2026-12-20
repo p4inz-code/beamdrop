@@ -88,6 +88,16 @@ app.whenReady().then(async () => {
     return { ok: true, ...engine.getState() };
   });
 
+  ipcMain.handle('beamkvm:set-hid', (_e, allowRemoteHid) => {
+    engine.setHidPolicy({ allowRemoteHid: Boolean(allowRemoteHid) });
+    return { ok: true, ...engine.getState() };
+  });
+
+  ipcMain.handle('beamkvm:set-audio', (_e, enabled) => {
+    engine.setAudioStream({ enabled: Boolean(enabled), jitterMs: 12 });
+    return { ok: true, ...engine.getState() };
+  });
+
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.on('win:maximize', () => {
     if (!mainWindow) return;

@@ -111,6 +111,25 @@ app.whenReady().then(async () => {
     }
   });
 
+  ipcMain.handle('beamlock:toggle-watch', (_e, enable) => {
+    try {
+      if (enable) engine.startAutoLockWatcher({ owner: os.userInfo().username });
+      else engine.stopAutoLockWatcher();
+      return { ok: true, watching: Boolean(enable), ...engine.getState() };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+
+  ipcMain.handle('beamlock:create-changelist', (_e, name) => {
+    try {
+      const changelist = engine.createChangelist(name);
+      return { ok: true, changelist, ...engine.getState() };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.on('win:maximize', () => {
     if (!mainWindow) return;

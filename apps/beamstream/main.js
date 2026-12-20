@@ -197,6 +197,17 @@ app.whenReady().then(async () => {
     return { ok: false };
   });
 
+  ipcMain.handle('stream:beam-file', (_e, filePath) => {
+    const fs = require('fs');
+    const { spawn } = require('child_process');
+    if (!filePath || typeof filePath !== 'string') return { ok: false, error: 'No replay saved yet' };
+    const resolved = security.resolveSafePath(recDir, path.basename(filePath));
+    if (!fs.existsSync(resolved) || fs.lstatSync(resolved).isSymbolicLink()) return { ok: false, error: 'Invalid file' };
+    const args = app.isPackaged ? ['--beamdrop', resolved] : [path.join(__dirname, '..', '..', 'src', 'main.js'), '--beamdrop', resolved];
+    spawn(process.execPath, args, { detached: true, stdio: 'ignore' }).unref();
+    return { ok: true, filePath: resolved };
+  });
+
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.on('win:maximize', () => {
     if (!mainWindow) return;

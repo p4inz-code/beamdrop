@@ -1,11 +1,11 @@
 ﻿{
-  "version": "5.3.0",
+  "version": "5.4.0",
   "description": "Zero-cloud 1 TB local Wi-Fi & USB file transfer, live WebRTC streaming (BeamStream), and Studio Hub (Beam Launcher).",
   "homepage": "https://p4inz-code.github.io/beamdrop/",
   "license": "GPL-3.0-or-later",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/p4inz-code/beamdrop/releases/download/v5.3.0/BeamDrop-5.3.0-win.zip",
+      "url": "https://github.com/p4inz-code/beamdrop/releases/download/v5.4.0/BeamDrop-5.4.0-win.zip",
       "hash": "REPLACE_WITH_RELEASE_SHA256"
     }
   },
