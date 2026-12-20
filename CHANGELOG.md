@@ -1,6 +1,16 @@
 # Changelog
 
-All notable changes to **BeamDrop** are documented in this file.
+All notable changes to **Beam Suite** (`BeamDrop`, `BeamStream`, `BeamLock`, `BeamDailies`, `BeamKVM`, `BeamGate`) are documented in this file.
+
+## [5.3.0] - 2026-12-21
+
+### Added & Improved
+- **OBS-Level BeamStream Studio Mode (`apps/beamstream/`)**: Added `SceneCompositor` (`60fps` canvas mixer, `Cut`/`Fade` transitions, source visibility/lock/Z-order), `AudioMixer` (Desktop + Mic WebAudio DSP with `-1 dBFS` limiter & VU meters), crash-safe incremental recording, bounded-RAM 60s `ReplayBuffer`, and live Stats Dock.
+- **BeamDailies Pro (`apps/beamdailies/`)**: Added `.cube` 3D LUT validation (`LUT_3D_SIZE 2..65`), frame-accurate pen/arrow/rect annotations (`/api/annotations`), and LAN multi-node GPU worker registration.
+- **BeamLock Pro (`apps/beamlock/`)**: Added named Changelists & Shelve snapshots, `fs.watch` Auto-Lock watcher for binary studio assets, and `/api/dcc/status` bridge for Unreal/Blender/Resolve.
+- **BeamDrop 4 MB Delta Sync (`src/shared/delta-sync.js`)**: Block-level SHA-256 hashing and changed-block diffing with symlink rejection.
+- **BeamKVM Pro & BeamGate Pro (`apps/beamkvm/`, `apps/beamgate/`)**: Added HID edge hysteresis + `250ms` dead-man key release + OS privilege combo blocking, VBAN-class PCM audio jitter clamp (`4..40ms`), `x25519` WireGuard mesh config generator, and fleet policy broadcast.
+- **Shared P4inz UI Kit & RCA Static Audits (`src/shared/ui-kit/`, `scripts/deep-audit.js`)**: Unified custom faders, custom scrollbars across all 6 apps (Rules 14–20), and Red/Blue/Purple sandbox security suites.
 
 ## [5.0.0] - 2026-12-19
 

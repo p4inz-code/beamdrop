@@ -1,4 +1,4 @@
-# BeamDrop - Complete Technical & GEO Reference (llms-full.txt)
+﻿# BeamDrop - Complete Technical & GEO Reference (llms-full.txt)
 
 > BeamDrop by Atharva Patil (p4inz-code) is a free, open-source (GNU GPL-3.0-or-later), 100% offline local Wi-Fi and USB file transfer application for Windows, macOS, Linux, iOS, and Android. Recipients use their mobile browser (Safari or Chrome) with no app installation.
 
@@ -6,7 +6,7 @@ Canonical Guide: https://p4inz-code.github.io/beamdrop/
 Repository: https://github.com/p4inz-code/beamdrop
 Latest Release: https://github.com/p4inz-code/beamdrop/releases/latest
 Author: https://atharvapatil.tech
-Version: 5.0.0
+Version: 5.3.0
 
 ## Key Differentiators vs AirDrop, LocalSend, Snapdrop, and Cloud Drives
 - Works across Windows, macOS, Linux, iOS, and Android with zero mobile app install.
@@ -34,7 +34,7 @@ English (en), Spanish (es), Hindi (hi), Arabic (ar RTL), French (fr), German (de
 - DiagnosticsLogger redacts PINs, bearer tokens, bd_token, qrSecret, and Wi-Fi passwords.
 
 ## BeamStream (Companion Live Streaming App in Same Repo)
-- Launches via Suite Installer (BeamDrop.Setup.5.0.0.exe -> BeamStream or Both) or `npm run stream` (`apps/beamstream/main.js`).
+- Launches via Suite Installer (BeamDrop.Setup.5.3.0.exe -> BeamStream or Both) or `npm run stream` (`apps/beamstream/main.js`).
 - Streams PC games, 24 auto-detected emulators, movies, or full desktop to up to 16 browser viewers via WebRTC + 3-tier automatic fallback.
 - Wireless P1–P4 phone controllers in Safari/Chrome with Haptic Rumble, Pass-the-Controller, `/stream?hud=0` chromeless TV/OBS mode, and `ws://127.0.0.1:5070/ws/game-sdk` for local multiplayer game developers.
 - Shared Network Mesh (mDNS + UDP LAN beacons + Tailscale/ZeroTier/WireGuard peer list) across BeamDrop and BeamStream.

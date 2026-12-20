@@ -1,6 +1,7 @@
 // BeamGate Engine — Private Network, CGNAT Mesh, NAS Probe & Studio Policy Control Plane
 const net = require('net');
 const os = require('os');
+const crypto = require('crypto');
 const { getNetworkInterfaces } = require('../../src/network');
 const { isValidPeerHost } = require('../../src/shared/mesh');
 const { exportFleetProfile } = require('../../src/shared/fleet-profile');
@@ -104,7 +105,37 @@ class BeamGateEngine {
     if (typeof patch.readOnlyRoom === 'boolean') this.policy.readOnlyRoom = patch.readOnlyRoom;
     if (typeof patch.disablePin === 'boolean') this.policy.disablePin = patch.disablePin;
     if (typeof patch.roomMode === 'boolean') this.policy.roomMode = patch.roomMode;
-    return exportFleetProfile(this.policy, { version: '5.0.0' });
+    return exportFleetProfile(this.policy, { version: '5.3.0' });
+  }
+
+  generateWireGuardPair({ address = '10.66.0.2/24', endpoint = '', peerPublicKey = '<PEER_PUBLIC_KEY>' } = {}) {
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('x25519', {
+      publicKeyEncoding: { type: 'spki', format: 'der' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'der' }
+    });
+    // Raw 32-byte keys sit at the tail of SPKI/PKCS8 DER structures
+    const pubB64 = publicKey.subarray(-32).toString('base64');
+    const privB64 = privateKey.subarray(-32).toString('base64');
+    const cleanAddr = String(address || '10.66.0.2/24').replace(/[^0-9./]/g, '').slice(0, 32) || '10.66.0.2/24';
+    const cleanEp = endpoint && isValidPeerHost(endpoint.split(':')[0]) ? endpoint.trim() : '';
+    const conf = [
+      '[Interface]',
+      `PrivateKey = ${privB64}`,
+      `Address = ${cleanAddr}`,
+      '',
+      '[Peer]',
+      `PublicKey = ${String(peerPublicKey).slice(0, 64)}`,
+      'AllowedIPs = 10.66.0.0/24',
+      cleanEp ? `Endpoint = ${cleanEp}` : '# Endpoint = <LAN-OR-DDNS:51820>',
+      'PersistentKeepalive = 25'
+    ].join('\n');
+    return { publicKey: pubB64, config: conf };
+  }
+
+  broadcastPolicyPayload(peers = []) {
+    const profile = this.updatePolicy({});
+    const validPeers = (Array.isArray(peers) ? peers : []).filter((p) => isValidPeerHost(p?.host || p));
+    return { profile, targetCount: validPeers.length, targets: validPeers };
   }
 }
 

@@ -4,6 +4,38 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 const { sanitizeFilename } = require('../../src/security');
+const { isValidPeerHost } = require('../../src/shared/mesh');
+
+function parseCubeLut(cubeText) {
+  const lines = String(cubeText || '').split(/\r?\n/);
+  let size = 0;
+  let title = 'Untitled LUT';
+  const table = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('TITLE')) {
+      title = line.replace(/^TITLE\s+/, '').replace(/^"|"$/g, '').slice(0, 80);
+      continue;
+    }
+    if (line.startsWith('LUT_3D_SIZE')) {
+      size = Number(line.split(/\s+/)[1]);
+      if (!Number.isInteger(size) || size < 2 || size > 65) {
+        throw new Error('Invalid LUT_3D_SIZE (must be 2..65)');
+      }
+      continue;
+    }
+    if (/^[A-Z_]+/.test(line)) continue;
+    const parts = line.split(/\s+/).map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+      table.push(parts);
+    }
+  }
+  if (!size || table.length < size * size * size) {
+    throw new Error('Incomplete .cube LUT data');
+  }
+  return { title, size, entries: table.slice(0, size * size * size) };
+}
 
 function csvSafeCell(val) {
   const s = String(val ?? '');
@@ -19,6 +51,8 @@ class BeamDailiesEngine {
     this.jobs = [];
     this.clips = [];
     this.notesByClip = new Map();
+    this.annotationsByClip = new Map();
+    this.workers = [];
     this.idleAware = true;
     this.idleThresholdSec = 30;
     this.pausedByUser = false;
@@ -81,7 +115,48 @@ class BeamDailiesEngine {
     };
     this.clips.push(clip);
     this.notesByClip.set(clip.id, []);
+    this.annotationsByClip.set(clip.id, []);
     return clip;
+  }
+
+  addAnnotation({ clipId, frame = 0, tool = 'pen', color = '#3b82f6', points = [] } = {}) {
+    if (!this.annotationsByClip.has(clipId)) throw new Error('Unknown clip');
+    const cleanFrame = Math.max(0, Math.round(Number(frame) || 0));
+    const cleanTool = ['pen', 'arrow', 'rect'].includes(tool) ? tool : 'pen';
+    const cleanColor = /^#[0-9a-fA-F]{6}$/.test(String(color || '')) ? color : '#3b82f6';
+    if (!Array.isArray(points) || points.length === 0 || points.length > 500) {
+      throw new Error('Annotation points must be 1..500 coordinates');
+    }
+    const cleanPoints = points.map((p) => ({
+      x: Math.max(0, Math.min(1, Number(p?.x) || 0)),
+      y: Math.max(0, Math.min(1, Number(p?.y) || 0))
+    }));
+    const list = this.annotationsByClip.get(clipId);
+    const frameCount = list.filter((a) => a.frame === cleanFrame).length;
+    if (frameCount >= 500) throw new Error('Frame annotation limit (500) reached');
+    const stroke = { id: crypto.randomUUID().slice(0, 10), frame: cleanFrame, tool: cleanTool, color: cleanColor, points: cleanPoints };
+    list.push(stroke);
+    return stroke;
+  }
+
+  getAnnotations(clipId, frame = null) {
+    const list = this.annotationsByClip.get(clipId) || [];
+    if (frame === null || frame === undefined) return list;
+    const f = Math.max(0, Math.round(Number(frame) || 0));
+    return list.filter((a) => a.frame === f);
+  }
+
+  registerWorker({ host, port = 5065, gpuName = 'LAN GPU Worker' } = {}) {
+    if (!isValidPeerHost(host)) throw new Error('Invalid worker host');
+    const worker = {
+      id: crypto.randomUUID().slice(0, 8),
+      host: String(host).trim(),
+      port: Math.min(65535, Math.max(1024, Number(port) || 5065)),
+      gpuName: String(gpuName || 'LAN GPU Worker').slice(0, 64),
+      registeredAt: new Date().toISOString()
+    };
+    this.workers.push(worker);
+    return worker;
   }
 
   addNote({ clipId, timecodeSec = 0, author = 'Director', text = '' } = {}) {
@@ -171,9 +246,10 @@ class BeamDailiesEngine {
       pausedByUser: this.pausedByUser,
       jobs: this.jobs,
       clips: this.clips,
+      workers: this.workers,
       notesByClip: notesObj
     };
   }
 }
 
-module.exports = { BeamDailiesEngine };
+module.exports = { BeamDailiesEngine, parseCubeLut };

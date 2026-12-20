@@ -7,14 +7,18 @@ const { hashFileFast, generateMhlXml, generateProofCsv } = require('../../src/sh
 
 const MANIFEST_NAME = '.beamlock.json';
 const MAX_SCAN_FILES = 2000;
+const AUTO_LOCK_EXTS = new Set(['.uasset', '.umap', '.blend', '.psd', '.aep', '.prproj', '.drp']);
 
 class BeamLockEngine {
   constructor({ workspaceDir = null, logger = null } = {}) {
     this.workspaceDir = workspaceDir ? path.resolve(workspaceDir) : null;
     this.logger = logger;
     this.locks = {};
+    this.changelists = {};
+    this.shelves = [];
     this.history = [];
     this.files = [];
+    this._watcher = null;
     if (this.workspaceDir && fs.existsSync(this.workspaceDir)) {
       this.loadManifest();
     }
@@ -67,6 +71,8 @@ class BeamLockEngine {
       schema: 'beamlock.v1',
       updatedAt: new Date().toISOString(),
       locks: this.locks,
+      changelists: this.changelists,
+      shelves: this.shelves.slice(0, 50),
       history: this.history.slice(0, 200)
     }, null, 2);
     const tmp = `${mp}.tmp.${process.pid}`;
@@ -238,9 +244,64 @@ class BeamLockEngine {
       workspaceDir: this.workspaceDir,
       files: this.files,
       locks: this.locks,
+      changelists: this.changelists,
+      shelves: this.shelves,
       history: this.history.slice(0, 50)
     };
   }
+
+  createChangelist(name) {
+    const clean = sanitizeFilename(String(name || '')).slice(0, 48) || 'Default Changelist';
+    const id = `cl_${Date.now().toString(36)}`;
+    this.changelists[id] = { id, name: clean, files: [], createdAt: new Date().toISOString() };
+    this.saveManifest();
+    return this.changelists[id];
+  }
+
+  assignToChangelist(relPath, changelistId) {
+    const { cleanRel } = this._assertSafeRelFile(relPath);
+    const cl = this.changelists[changelistId];
+    if (!cl) throw new Error('Unknown changelist');
+    if (!cl.files.includes(cleanRel)) cl.files.push(cleanRel);
+    this.saveManifest();
+    return cl;
+  }
+
+  async shelveChangelist(changelistId, owner = os.userInfo().username) {
+    const cl = this.changelists[changelistId];
+    if (!cl) throw new Error('Unknown changelist');
+    const items = [];
+    for (const rel of cl.files) {
+      try {
+        const { cleanRel, full, stat } = this._assertSafeRelFile(rel);
+        const h = await hashFileFast(full);
+        items.push({ relPath: cleanRel, size: stat.size, sha256: h.sha256 });
+      } catch {}
+    }
+    const shelf = { id: `sh_${Date.now().toString(36)}`, changelistId, name: cl.name, owner, items, shelvedAt: new Date().toISOString() };
+    this.shelves.unshift(shelf);
+    this.saveManifest();
+    return shelf;
+  }
+
+  startAutoLockWatcher({ owner = os.userInfo().username } = {}) {
+    if (!this.workspaceDir) throw new Error('No workspace selected');
+    this.stopAutoLockWatcher();
+    this._watcher = fs.watch(this.workspaceDir, { recursive: false }, (_ev, filename) => {
+      if (!filename) return;
+      const ext = path.extname(filename).toLowerCase();
+      if (!AUTO_LOCK_EXTS.has(ext)) return;
+      this.acquireLock({ relPath: filename, owner, note: 'Auto-locked on modify' }).catch(() => {});
+    });
+    return { watching: true };
+  }
+
+  stopAutoLockWatcher() {
+    if (this._watcher) {
+      this._watcher.close();
+      this._watcher = null;
+    }
+  }
 }
 
-module.exports = { BeamLockEngine };
+module.exports = { BeamLockEngine, AUTO_LOCK_EXTS };

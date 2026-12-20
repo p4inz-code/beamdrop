@@ -1,6 +1,6 @@
 {
   "name": "beamdrop",
-  "version": "5.0.0",
+  "version": "5.3.0",
   "description": "Zero-cloud 1 TB local Wi-Fi & USB file transfer, live WebRTC streaming (BeamStream), and instant phone browser sharing for Windows, macOS & Linux.",
   "main": "src/main.js",
   "bin": {
@@ -23,6 +23,7 @@
     "test:v500": "node --test tests/v500_rust_and_picker.test.js",
     "test:suite": "node --test tests/v500_suite_apps.test.js",
     "test:obs": "node --test tests/v510_beamstream_obs.test.js",
+    "test:pro": "node --test tests/v520_v530_pro.test.js",
     "audit:static": "node scripts/deep-audit.js --static-only",
     "audit:deep": "node scripts/deep-audit.js",
     "dist:dir": "electron-builder --dir",

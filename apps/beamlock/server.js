@@ -99,6 +99,18 @@ class BeamLockServer {
         this._setHeaders(res, 'text/csv; charset=utf-8');
         return res.end(csv);
       }
+      if (url.pathname === '/api/dcc/status' && req.method === 'GET') {
+        const rel = String(url.searchParams.get('file') || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        const lock = this.engine.locks[rel] || null;
+        this._setHeaders(res);
+        return res.end(JSON.stringify({ ok: true, file: rel, locked: Boolean(lock), lock }));
+      }
+      if (url.pathname === '/api/changelists' && req.method === 'POST') {
+        const body = await this._readJson(req);
+        const cl = this.engine.createChangelist(body.name);
+        this._setHeaders(res);
+        return res.end(JSON.stringify({ ok: true, changelist: cl }));
+      }
       this._setHeaders(res);
       res.statusCode = 404;
       res.end(JSON.stringify({ ok: false, error: 'Not found' }));

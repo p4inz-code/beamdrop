@@ -127,6 +127,40 @@ ${first ? `<video id="v" controls src="/api/media/${first.id}?pin=${this.pin}"><
       return res.end(this.engine.exportNotesCsv(id));
     }
 
+    if (url.pathname === '/api/annotations' && req.method === 'POST') {
+      try {
+        const body = await this._readJson(req);
+        const stroke = this.engine.addAnnotation(body);
+        this._setHeaders(res);
+        return res.end(JSON.stringify({ ok: true, stroke }));
+      } catch (e) {
+        this._setHeaders(res);
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    }
+
+    if (url.pathname.startsWith('/api/annotations/') && req.method === 'GET') {
+      const id = url.pathname.slice('/api/annotations/'.length);
+      const frameParam = url.searchParams.get('frame');
+      const items = this.engine.getAnnotations(id, frameParam !== null ? Number(frameParam) : null);
+      this._setHeaders(res);
+      return res.end(JSON.stringify({ ok: true, annotations: items }));
+    }
+
+    if (url.pathname === '/api/workers' && req.method === 'POST') {
+      try {
+        const body = await this._readJson(req);
+        const worker = this.engine.registerWorker(body);
+        this._setHeaders(res);
+        return res.end(JSON.stringify({ ok: true, worker }));
+      } catch (e) {
+        this._setHeaders(res);
+        res.statusCode = 400;
+        return res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    }
+
     this._setHeaders(res);
     res.statusCode = 404;
     res.end(JSON.stringify({ ok: false, error: 'Not found' }));
