@@ -129,6 +129,74 @@ app.whenReady().then(async () => {
     return { ok: true };
   });
 
+  const recDir = path.join(app.getPath('videos'), 'BeamStream');
+  let recStream = null;
+  let recPath = '';
+
+  ipcMain.handle('stream:rec-start', () => {
+    const fs = require('fs');
+    fs.mkdirSync(recDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const name = `BeamStream_${stamp}.webm`;
+    recPath = security.resolveSafePath(recDir, security.sanitizeFilename(name));
+    recStream = fs.createWriteStream(recPath);
+    recStream.on('error', (err) => {
+      streamLogger.log('ERROR', 'beamstream-rec', err?.message || 'Recording write error');
+      recStream = null;
+    });
+    return { ok: true, filePath: recPath };
+  });
+
+  ipcMain.handle('stream:rec-chunk', (_e, arrayBuf) => {
+    if (!recStream || !arrayBuf) return { ok: false };
+    const buf = Buffer.from(arrayBuf);
+    if (buf.length > 32 * 1024 * 1024) return { ok: false, error: 'Chunk exceeds 32 MB cap' };
+    recStream.write(buf);
+    return { ok: true };
+  });
+
+  ipcMain.handle('stream:rec-stop', async () => {
+    if (!recStream) return { ok: false };
+    const donePath = recPath;
+    await new Promise((resolve) => recStream.end(resolve));
+    recStream = null;
+    recPath = '';
+    return { ok: true, filePath: donePath };
+  });
+
+  ipcMain.handle('stream:save-replay', (_e, segments) => {
+    const fs = require('fs');
+    if (!Array.isArray(segments) || !segments.length || segments.length > 200) return { ok: false, error: 'Invalid replay buffer' };
+    let totalBytes = 0;
+    const bufs = segments.map((s) => {
+      const b = Buffer.from(s);
+      totalBytes += b.length;
+      return b;
+    });
+    if (totalBytes > 128 * 1024 * 1024) return { ok: false, error: 'Replay exceeds 128 MB cap' };
+    fs.mkdirSync(recDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const outPath = security.resolveSafePath(recDir, security.sanitizeFilename(`Replay_${stamp}.webm`));
+    const fd = fs.openSync(outPath, 'w');
+    try {
+      for (const b of bufs) fs.writeSync(fd, b);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return { ok: true, filePath: outPath };
+  });
+
+  ipcMain.handle('stream:reveal-file', (_e, filePath) => {
+    if (!filePath || typeof filePath !== 'string') return { ok: false };
+    const resolved = security.resolveSafePath(recDir, path.basename(filePath));
+    const fs = require('fs');
+    if (fs.existsSync(resolved) && !fs.lstatSync(resolved).isSymbolicLink()) {
+      shell.showItemInFolder(resolved);
+      return { ok: true };
+    }
+    return { ok: false };
+  });
+
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
   ipcMain.on('win:maximize', () => {
     if (!mainWindow) return;

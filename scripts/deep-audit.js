@@ -145,6 +145,42 @@ verifyPreloadContracts('apps/beamdailies/renderer/app.js', 'apps/beamdailies/pre
 verifyPreloadContracts('apps/beamkvm/renderer/app.js', 'apps/beamkvm/preload.js', 'beamkvm');
 verifyPreloadContracts('apps/beamgate/renderer/app.js', 'apps/beamgate/preload.js', 'beamgate');
 
+// 17. Unique RCA Static Audits (CSP inline handlers, Resource/Timer Hygiene, Duplicate DOM IDs, eval/Function)
+for (const base of ['src', 'apps']) {
+  for (const file of walk(path.join(root, base))) {
+    const rel = path.relative(root, file).replace(/\\/g, '/');
+    const txt = fs.readFileSync(file, 'utf8');
+    if (file.endsWith('.html')) {
+      if (/\bon(?:click|change|input|load|submit)=/i.test(txt)) {
+        failures.push(`Rule 17: Inline HTML event handler in ${rel}`);
+      }
+      if (base === 'apps' && !/<style\b|unsafe-inline/.test(txt) && /\sstyle=["']/.test(txt)) {
+        failures.push(`Rule 17: Inline style= attribute under strict CSP in ${rel}`);
+      }
+      const idCounts = new Map();
+      let idMatch;
+      const idRe = /\bid=["']([A-Za-z0-9_-]+)["']/g;
+      while ((idMatch = idRe.exec(txt)) !== null) {
+        idCounts.set(idMatch[1], (idCounts.get(idMatch[1]) || 0) + 1);
+      }
+      for (const [id, count] of idCounts) {
+        if (count > 1) failures.push(`Rule 19: Duplicate DOM id="${id}" (${count}x) in ${rel}`);
+      }
+    }
+    if (file.endsWith('.js')) {
+      if (/\bfs\.openSync\s*\(/.test(txt) && !/\bfs\.closeSync\s*\(/.test(txt)) {
+        failures.push(`Rule 18: fs.openSync without fs.closeSync in ${rel}`);
+      }
+      if (rel.endsWith('/main.js') && /\bsetInterval\s*\(/.test(txt) && !/\bclearInterval\s*\(/.test(txt)) {
+        failures.push(`Rule 18: setInterval without clearInterval in ${rel}`);
+      }
+      if (/(?<![.\w])eval\s*\(|new\s+Function\s*\(/.test(txt)) {
+        failures.push(`Rule 20: Dynamic code execution (eval/Function) in ${rel}`);
+      }
+    }
+  }
+}
+
 if (failures.length) {
   console.error('STATIC AUDIT FAILURES:\n - ' + failures.join('\n - '));
   process.exit(1);
@@ -222,7 +258,8 @@ async function runPerfAudit() {
     'tests/v330_creator.test.js',
     'tests/v430_launcher_cli_mcp.test.js',
     'tests/v500_rust_and_picker.test.js',
-    'tests/v500_suite_apps.test.js'
+    'tests/v500_suite_apps.test.js',
+    'tests/v510_beamstream_obs.test.js'
   ];
 
   for (let round = 1; round <= 3; round++) {

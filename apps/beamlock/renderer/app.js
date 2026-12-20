@@ -50,29 +50,33 @@ function render() {
       if (!f.lock) {
         const bLock = el('button', 'btn sm primary', 'Lock');
         bLock.addEventListener('click', async () => {
-          state = await window.beamlock.lock({ relPath: f.relPath, owner: state.artist, machine: state.machine });
-          render();
+          const res = await window.beamlock.lock({ relPath: f.relPath, owner: state.artist, machine: state.machine });
+          if (res?.ok) { state = { ...state, ...res }; render(); }
+          else if (res?.error) document.getElementById('counts-label').textContent = res.error;
         });
         tdAct.appendChild(bLock);
       } else if (f.lock.owner === state.artist) {
         const bUn = el('button', 'btn sm', 'Release');
         bUn.addEventListener('click', async () => {
-          state = await window.beamlock.unlock({ relPath: f.relPath, owner: state.artist });
-          render();
+          const res = await window.beamlock.unlock({ relPath: f.relPath, owner: state.artist });
+          if (res?.ok) { state = { ...state, ...res }; render(); }
+          else if (res?.error) document.getElementById('counts-label').textContent = res.error;
         });
         tdAct.appendChild(bUn);
       } else {
         const bForce = el('button', 'btn sm danger', 'Break');
         bForce.addEventListener('click', async () => {
-          state = await window.beamlock.unlock({ relPath: f.relPath, owner: state.artist, force: true });
-          render();
+          const res = await window.beamlock.unlock({ relPath: f.relPath, owner: state.artist, force: true });
+          if (res?.ok) { state = { ...state, ...res }; render(); }
+          else if (res?.error) document.getElementById('counts-label').textContent = res.error;
         });
         tdAct.appendChild(bForce);
       }
       const bCheck = el('button', 'btn sm', 'Check-In');
       bCheck.addEventListener('click', async () => {
-        state = await window.beamlock.checkin({ relPath: f.relPath, owner: state.artist });
-        render();
+        const res = await window.beamlock.checkin({ relPath: f.relPath, owner: state.artist });
+        if (res?.ok) { state = { ...state, ...res }; render(); }
+        else if (res?.error) document.getElementById('counts-label').textContent = res.error;
       });
       tdAct.appendChild(bCheck);
 

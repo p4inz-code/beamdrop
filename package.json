@@ -22,6 +22,7 @@
     "test:v430": "node --test tests/v430_launcher_cli_mcp.test.js",
     "test:v500": "node --test tests/v500_rust_and_picker.test.js",
     "test:suite": "node --test tests/v500_suite_apps.test.js",
+    "test:obs": "node --test tests/v510_beamstream_obs.test.js",
     "audit:static": "node scripts/deep-audit.js --static-only",
     "audit:deep": "node scripts/deep-audit.js",
     "dist:dir": "electron-builder --dir",

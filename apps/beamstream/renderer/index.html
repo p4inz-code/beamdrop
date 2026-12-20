@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*;" />
   <title>BeamStream</title>
+  <link rel="stylesheet" href="../../../src/shared/ui-kit/ui-kit.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -85,8 +86,55 @@
             </div>
             <div class="btn-row">
               <span id="stream-telemetry" class="status-badge mono" style="font-size:11px;">Standby · 0ms RTT</span>
+              <button id="btn-studio-toggle" type="button" class="btn btn-sm">Studio Mode</button>
+              <button id="btn-save-replay" type="button" class="btn btn-sm">Save Replay</button>
+              <button id="btn-record" type="button" class="btn btn-sm">Record</button>
               <button id="btn-copy-url" type="button" class="btn">Copy Viewer URL</button>
               <button id="btn-toggle-stream" type="button" class="btn btn-primary">Start Stream</button>
+            </div>
+          </div>
+
+          <div id="obs-studio-dock" class="obs-studio-dock">
+            <div class="obs-top-row">
+              <div class="obs-program-wrap p4-card">
+                <span class="obs-badge mono">PROGRAM · 60fps</span>
+                <canvas id="program-canvas" width="1280" height="720"></canvas>
+              </div>
+              <aside class="p4-card obs-stats-card">
+                <div class="obs-head">Stats Dock</div>
+                <div class="obs-stats-body mono">
+                  <div class="obs-stat-row"><span>FPS</span><span id="stat-fps">60.0</span></div>
+                  <div class="obs-stat-row"><span>Encode</span><span id="stat-enc">0.0 ms</span></div>
+                  <div class="obs-stat-row"><span>LAN RTT</span><span id="stat-rtt">0 ms</span></div>
+                  <div class="obs-stat-row"><span>Bitrate</span><span id="stat-bps">12 Mbps</span></div>
+                  <div class="obs-stat-row"><span>Replay</span><span id="stat-rep">0s</span></div>
+                </div>
+              </aside>
+            </div>
+            <div class="obs-bottom-grid">
+              <section class="p4-card obs-col">
+                <div class="obs-head"><span>Scenes</span><button id="btn-add-scene" type="button" class="p4-btn sm">+ Scene</button></div>
+                <div id="obs-scenes-list" class="obs-col-body"></div>
+              </section>
+              <section class="p4-card obs-col">
+                <div class="obs-head"><span>Sources</span><button id="btn-add-text-src" type="button" class="p4-btn sm">+ Text</button></div>
+                <div id="obs-sources-list" class="obs-col-body"></div>
+              </section>
+              <section class="p4-card obs-col">
+                <div class="obs-head"><span>Audio Mixer</span><span class="mono muted" style="font-size:11px;">-1 dBFS</span></div>
+                <div class="obs-col-body">
+                  <div>
+                    <div class="obs-mixer-lbl"><span>Desktop / Game</span><button id="btn-mute-desktop" type="button" class="p4-btn sm">Mute</button></div>
+                    <div class="p4-fader" id="fader-desktop"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">100%</span></div>
+                    <div class="p4-meter" style="margin-top:4px;"><div id="meter-desktop" class="p4-meter-fill"></div></div>
+                  </div>
+                  <div style="margin-top:8px;">
+                    <div class="obs-mixer-lbl"><span>Microphone</span><button id="btn-mute-mic" type="button" class="p4-btn sm">Muted</button></div>
+                    <div class="p4-fader" id="fader-mic"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">85%</span></div>
+                    <div class="p4-meter" style="margin-top:4px;"><div id="meter-mic" class="p4-meter-fill"></div></div>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
 
@@ -262,6 +310,10 @@
     </div>
   </div>
   <div id="toast-host" class="toast-host" aria-live="polite"></div>
+  <script src="../../../src/shared/ui-kit/ui-kit.js"></script>
+  <script src="../compositor.js"></script>
+  <script src="../audio-mixer.js"></script>
+  <script src="../recorder.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

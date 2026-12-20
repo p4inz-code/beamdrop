@@ -537,6 +537,155 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   });
   $('btn-launch-game').onclick = () => window.beamstream.openLocalGame($('local-game-url').value);
+  // OBS Studio Mode: SceneCompositor, AudioMixer, ReplayBuffer & Recorder
+  const compositor = window.BeamSceneCompositor ? new window.BeamSceneCompositor({ width: 1280, height: 720 }) : null;
+  const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
+  const replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
+  let studioVisible = true;
+  let mediaRecorder = null;
+  let isRecording = false;
+  const captureVideoEl = document.createElement('video');
+  captureVideoEl.muted = true;
+  captureVideoEl.playsInline = true;
+
+  function renderObsLists() {
+    if (!compositor) return;
+    const scList = $('obs-scenes-list');
+    const srcList = $('obs-sources-list');
+    if (scList) {
+      scList.innerHTML = '';
+      compositor.scenes.forEach((sc) => {
+        const row = document.createElement('div');
+        row.className = `obs-item${sc.id === compositor.activeSceneId ? ' active' : ''}`;
+        const name = document.createElement('span');
+        name.textContent = sc.name;
+        row.appendChild(name);
+        row.onclick = () => {
+          compositor.switchScene(sc.id, { transition: 'fade', durationMs: 250 });
+          renderObsLists();
+        };
+        scList.appendChild(row);
+      });
+    }
+    if (srcList) {
+      srcList.innerHTML = '';
+      const active = compositor.getActiveScene();
+      (active?.sources || []).forEach((src) => {
+        const row = document.createElement('div');
+        row.className = 'obs-item';
+        const name = document.createElement('span');
+        name.textContent = src.label;
+        const vis = document.createElement('button');
+        vis.type = 'button';
+        vis.className = 'p4-btn sm';
+        vis.textContent = src.visible ? 'ON' : 'OFF';
+        vis.onclick = (e) => {
+          e.stopPropagation();
+          compositor.toggleSourceVisible(active.id, src.id);
+          renderObsLists();
+        };
+        row.append(name, vis);
+        srcList.appendChild(row);
+      });
+    }
+  }
+
+  if (compositor && $('program-canvas')) {
+    renderObsLists();
+    const ctx = $('program-canvas').getContext('2d');
+    let frameCount = 0;
+    let lastFpsAt = performance.now();
+    const tickCanvas = () => {
+      const t0 = performance.now();
+      if (localStream && captureVideoEl.srcObject !== localStream) {
+        captureVideoEl.srcObject = localStream;
+        captureVideoEl.play().catch(() => {});
+        audioMixer?.attachStream('desktop', localStream);
+      }
+      compositor.renderFrame(ctx, { capture: captureVideoEl }, Date.now());
+      const encMs = performance.now() - t0;
+      frameCount++;
+      const now = performance.now();
+      if (now - lastFpsAt >= 1000) {
+        if ($('stat-fps')) $('stat-fps').textContent = (frameCount * 1000 / (now - lastFpsAt)).toFixed(1);
+        if ($('stat-enc')) $('stat-enc').textContent = `${encMs.toFixed(1)} ms`;
+        if ($('stat-bps')) $('stat-bps').textContent = `${targetBitrateMbps} Mbps`;
+        if ($('stat-rep') && replayBuf) $('stat-rep').textContent = `${replayBuf.getStats().seconds}s`;
+        frameCount = 0;
+        lastFpsAt = now;
+      }
+      if (audioMixer) {
+        const lv = audioMixer.sampleLevels();
+        if ($('meter-desktop')) $('meter-desktop').style.width = `${lv.desktop}%`;
+        if ($('meter-mic')) $('meter-mic').style.width = `${lv.mic}%`;
+      }
+      requestAnimationFrame(tickCanvas);
+    };
+    requestAnimationFrame(tickCanvas);
+  }
+
+  if (window.P4UiKit) {
+    window.P4UiKit.initFader($('fader-desktop'), { value: 100, onChange: (v) => audioMixer?.setGain('desktop', v) });
+    window.P4UiKit.initFader($('fader-mic'), { value: 85, onChange: (v) => audioMixer?.setGain('mic', v) });
+  }
+  $('btn-mute-desktop')?.addEventListener('click', () => {
+    const m = audioMixer?.setMuted('desktop', !audioMixer.tracks.desktop.muted);
+    if ($('btn-mute-desktop')) $('btn-mute-desktop').textContent = m ? 'Muted' : 'Mute';
+  });
+  $('btn-mute-mic')?.addEventListener('click', () => {
+    const m = audioMixer?.setMuted('mic', !audioMixer.tracks.mic.muted);
+    if ($('btn-mute-mic')) $('btn-mute-mic').textContent = m ? 'Muted' : 'Mute';
+  });
+  $('btn-studio-toggle')?.addEventListener('click', () => {
+    studioVisible = !studioVisible;
+    $('obs-studio-dock')?.classList.toggle('hidden', !studioVisible);
+    if ($('btn-studio-toggle')) $('btn-studio-toggle').textContent = studioVisible ? 'Simple Mode' : 'Studio Mode';
+  });
+  $('btn-add-scene')?.addEventListener('click', () => {
+    const sc = compositor?.addScene(`Scene ${compositor.scenes.length + 1}`);
+    if (sc) compositor.switchScene(sc.id);
+    renderObsLists();
+  });
+  $('btn-add-text-src')?.addEventListener('click', () => {
+    const active = compositor?.getActiveScene();
+    if (active) {
+      compositor.addSource(active.id, { type: 'text', label: 'Overlay Banner', x: 60, y: 600, w: 680, h: 56, text: 'BeamStream Live · LAN 60fps' });
+      renderObsLists();
+    }
+  });
+  $('btn-record')?.addEventListener('click', async () => {
+    if (!isRecording) {
+      const canvas = $('program-canvas');
+      if (!canvas) return;
+      const recStream = canvas.captureStream(60);
+      const startRes = await window.beamstream.recStart();
+      if (!startRes?.ok) return;
+      mediaRecorder = new MediaRecorder(recStream, { mimeType: 'video/webm' });
+      mediaRecorder.ondataavailable = async (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          const ab = await ev.data.arrayBuffer();
+          replayBuf?.push(ab);
+          if (isRecording) await window.beamstream.recChunk(ab);
+        }
+      };
+      mediaRecorder.start(1000);
+      isRecording = true;
+      if ($('btn-record')) $('btn-record').textContent = 'Stop Rec';
+      showToast('Recording started (crash-safe stream)');
+    } else {
+      isRecording = false;
+      mediaRecorder?.stop();
+      const stopRes = await window.beamstream.recStop();
+      if ($('btn-record')) $('btn-record').textContent = 'Record';
+      if (stopRes?.ok) showToast('Recording saved to Videos/BeamStream');
+    }
+  });
+  $('btn-save-replay')?.addEventListener('click', async () => {
+    const segs = replayBuf?.getSegments() || [];
+    if (!segs.length) { showToast('Start Recording or Replay Buffer first'); return; }
+    const res = await window.beamstream.saveReplay(segs);
+    if (res?.ok) showToast('Instant Replay saved to Videos/BeamStream');
+  });
   if ($('btn-host-chat-send')) {
     const sendChat = () => {
       const inp = $('host-chat-input');

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeamStream OBS Studio Mode Preview</title>
+  <link rel="stylesheet" href="../src/shared/ui-kit/ui-kit.css" />
+  <style>
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar { height: 42px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: space-between; }
+    .stage-wrap { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 250px; gap: 10px; padding: 12px; }
+    .preview-row { display: grid; grid-template-columns: 1fr 260px; gap: 10px; min-height: 0; }
+    .canvas-box { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; border: 1px solid var(--border); border-radius: 2px 10px 10px 10px; position: relative; overflow: hidden; }
+    .canvas-label { position: absolute; top: 8px; left: 10px; font-family: var(--mono); font-size: 11px; padding: 2px 6px; background: rgba(9,9,11,0.85); border: 1px solid var(--border); border-radius: 4px; }
+    .dock-grid { display: grid; grid-template-columns: 220px 260px 1fr; gap: 10px; min-height: 0; }
+    .dock-panel { display: flex; flex-direction: column; overflow: hidden; }
+    .dock-head { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .dock-body { flex: 1; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .item-row { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .item-row.active { border-color: var(--accent); background: rgba(59,130,246,0.12); }
+    .stat-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <strong>BeamStream Studio Preview (v5.1.0 Spec)</strong>
+      <span class="p4-btn sm">Studio Mode</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="p4-btn sm">Save Replay (60s)</button>
+      <button type="button" class="p4-btn sm">Record</button>
+      <button type="button" class="p4-btn sm pri">Start Stream</button>
+    </div>
+  </header>
+  <main class="stage-wrap">
+    <div class="preview-row">
+      <div class="canvas-box">
+        <span class="canvas-label">PROGRAM · 1920x1080 @ 60fps</span>
+        <span style="color:var(--muted);font-family:var(--mono);font-size:12px;">Live Scene Compositor Canvas</span>
+      </div>
+      <aside class="p4-card dock-panel">
+        <div class="dock-head">Stats Dock</div>
+        <div class="dock-body" style="font-family:var(--mono);">
+          <div class="stat-row"><span style="color:var(--muted);">FPS</span><span>60.0</span></div>
+          <div class="stat-row"><span style="color:var(--muted);">Dropped</span><span>0.0%</span></div>
+          <div class="stat-row"><span style="color:var(--muted);">Encode</span><span>4.2 ms</span></div>
+          <div class="stat-row"><span style="color:var(--muted);">LAN RTT</span><span>3 ms</span></div>
+          <div class="stat-row"><span style="color:var(--muted);">Replay</span><span>60s Ready</span></div>
+        </div>
+      </aside>
+    </div>
+    <div class="dock-grid">
+      <section class="p4-card dock-panel">
+        <div class="dock-head"><span>Scenes</span><button type="button" class="p4-btn sm">+ Add</button></div>
+        <div class="dock-body">
+          <div class="item-row active"><span>1. Main Feed</span><span>Cut</span></div>
+          <div class="item-row"><span>2. Cam + Screen</span><span>Fade</span></div>
+          <div class="item-row"><span>3. BRB / Lobby</span><span>Fade</span></div>
+        </div>
+      </section>
+      <section class="p4-card dock-panel">
+        <div class="dock-head"><span>Sources</span><button type="button" class="p4-btn sm">+ Add</button></div>
+        <div class="dock-body">
+          <div class="item-row active"><span>Display 1 (1080p)</span><span>ON</span></div>
+          <div class="item-row"><span>Webcam PiP</span><span>ON</span></div>
+          <div class="item-row"><span>Room Ticker</span><span>OFF</span></div>
+        </div>
+      </section>
+      <section class="p4-card dock-panel">
+        <div class="dock-head"><span>Audio Mixer</span><span>Master -1.0 dBFS</span></div>
+        <div class="dock-body">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Desktop / Game Audio</span><span>100%</span></div>
+            <div class="p4-fader" id="fader-desktop"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">100%</span></div>
+            <div class="p4-meter" style="margin-top:4px;"><div class="p4-meter-fill" style="width:62%;"></div></div>
+          </div>
+          <div style="margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;"><span>Microphone (Noise Gate ON)</span><span>85%</span></div>
+            <div class="p4-fader" id="fader-mic"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">85%</span></div>
+            <div class="p4-meter" style="margin-top:4px;"><div class="p4-meter-fill" style="width:38%;"></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="../src/shared/ui-kit/ui-kit.js"></script>
+  <script>
+    window.P4UiKit.initFader(document.getElementById('fader-desktop'), { value: 100 });
+    window.P4UiKit.initFader(document.getElementById('fader-mic'), { value: 85 });
+  </script>
+</body>
+</html>

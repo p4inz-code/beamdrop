@@ -61,6 +61,7 @@ jobs:
       - run: npm run test:v430
       - run: npm run test:v500
       - run: npm run test:suite
+      - run: npm run test:obs
       - run: npm run test:hardgate
       - name: Run Playwright & Electron E2E Suite
         if: matrix.os == 'windows-latest'
