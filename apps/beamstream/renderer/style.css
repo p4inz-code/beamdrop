@@ -338,3 +338,19 @@ h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.015em; }
 .obs-item { padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer; }
 .obs-item.active { border-color: var(--accent); background: rgba(59,130,246,0.12); }
 .obs-mixer-lbl { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; margin-bottom: 3px; }
+
+/* OBS Menu Bar, Dual Preview/Program, 5-Dock Rack & Status Bar */
+.obs-menubar { height: 28px; display: flex; align-items: center; gap: 4px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.obs-menu-item { position: relative; }
+.obs-menu-btn { height: 22px; padding: 0 8px; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--muted); font-size: 12px; cursor: pointer; }
+.obs-menu-btn:hover { background: var(--surface-2); color: var(--text); }
+.obs-menu-drop { position: absolute; top: 24px; left: 0; min-width: 190px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 4px; z-index: 40; display: flex; flex-direction: column; gap: 2px; }
+.obs-menu-drop.hidden { display: none; }
+.obs-drop-act { text-align: left; padding: 6px 10px; background: transparent; border: none; border-radius: 4px; color: var(--text); font-size: 12px; cursor: pointer; }
+.obs-drop-act:hover { background: var(--surface-2); }
+.obs-top-row.dual { grid-template-columns: 1fr 110px 1fr 200px; }
+.obs-transition-col { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
+.obs-five-docks { grid-template-columns: 165px 195px 1fr 165px 150px; }
+.obs-head-btns { display: flex; gap: 3px; }
+.obs-controls-stack { display: flex; flex-direction: column; gap: 5px; }
+.obs-statusbar { height: 24px; flex-shrink: 0; border-top: 1px solid var(--border); background: var(--surface); padding: 0 14px; display: flex; align-items: center; gap: 18px; font-size: 11px; color: var(--muted); }

@@ -44,6 +44,39 @@
       </div>
     </header>
 
+    <!-- Custom OBS-Style Menu Bar (Zero OS menus) -->
+    <div class="obs-menubar" id="obs-menubar">
+      <div class="obs-menu-item">
+        <button type="button" class="obs-menu-btn" data-menu="file">File</button>
+        <div class="obs-menu-drop hidden" id="menu-file">
+          <button type="button" class="obs-drop-act" data-act="open-rec-dir">Show Recordings</button>
+          <button type="button" class="obs-drop-act" data-act="open-settings">Settings</button>
+          <button type="button" class="obs-drop-act" data-act="quit">Exit</button>
+        </div>
+      </div>
+      <div class="obs-menu-item">
+        <button type="button" class="obs-menu-btn" data-menu="view">View</button>
+        <div class="obs-menu-drop hidden" id="menu-view">
+          <button type="button" class="obs-drop-act" data-act="toggle-dual">Toggle Dual Preview/Program</button>
+          <button type="button" class="obs-drop-act" data-act="toggle-theme">Switch Dark / Light Theme</button>
+        </div>
+      </div>
+      <div class="obs-menu-item">
+        <button type="button" class="obs-menu-btn" data-menu="docks">Docks</button>
+        <div class="obs-menu-drop hidden" id="menu-docks">
+          <button type="button" class="obs-drop-act" data-act="toggle-stats">Toggle Stats Dock</button>
+          <button type="button" class="obs-drop-act" data-act="toggle-dock">Toggle Studio 5-Dock Rack</button>
+        </div>
+      </div>
+      <div class="obs-menu-item">
+        <button type="button" class="obs-menu-btn" data-menu="tools">Tools</button>
+        <div class="obs-menu-drop hidden" id="menu-tools">
+          <button type="button" class="obs-drop-act" data-act="coop-arena">Launch Co-Op Arena</button>
+          <button type="button" class="obs-drop-act" data-act="beam-replay">Beam Last Replay</button>
+        </div>
+      </div>
+    </div>
+
     <div class="workspace-shell">
       <aside class="nav-rail">
         <nav class="nav-list">
@@ -96,12 +129,21 @@
           </div>
 
           <div id="obs-studio-dock" class="obs-studio-dock">
-            <div class="obs-top-row">
+            <div class="obs-top-row" id="obs-top-row">
+              <div class="obs-program-wrap p4-card hidden" id="obs-preview-wrap">
+                <span class="obs-badge mono">PREVIEW (STAGED)</span>
+                <canvas id="preview-canvas" width="1280" height="720"></canvas>
+              </div>
+              <div class="obs-transition-col hidden" id="obs-tbar-col">
+                <button id="btn-obs-transition" type="button" class="p4-btn sm pri">Transition &rarr;</button>
+                <button id="btn-obs-cut" type="button" class="p4-btn sm">Cut</button>
+                <button id="btn-obs-fade" type="button" class="p4-btn sm">Fade</button>
+              </div>
               <div class="obs-program-wrap p4-card">
                 <span class="obs-badge mono">PROGRAM · 60fps</span>
                 <canvas id="program-canvas" width="1280" height="720"></canvas>
               </div>
-              <aside class="p4-card obs-stats-card">
+              <aside class="p4-card obs-stats-card" id="obs-stats-card">
                 <div class="obs-head">Stats Dock</div>
                 <div class="obs-stats-body mono">
                   <div class="obs-stat-row"><span>FPS</span><span id="stat-fps">60.0</span></div>
@@ -112,28 +154,52 @@
                 </div>
               </aside>
             </div>
-            <div class="obs-bottom-grid">
+            <div class="obs-bottom-grid obs-five-docks">
               <section class="p4-card obs-col">
-                <div class="obs-head"><span>Scenes</span><button id="btn-add-scene" type="button" class="p4-btn sm">+ Scene</button></div>
+                <div class="obs-head"><span>Scenes</span><div class="obs-head-btns"><button id="btn-add-scene" type="button" class="p4-btn sm">+</button><button id="btn-del-scene" type="button" class="p4-btn sm">-</button></div></div>
                 <div id="obs-scenes-list" class="obs-col-body"></div>
               </section>
               <section class="p4-card obs-col">
-                <div class="obs-head"><span>Sources</span><button id="btn-add-text-src" type="button" class="p4-btn sm">+ Text</button></div>
+                <div class="obs-head"><span>Sources</span><div class="obs-head-btns"><button id="btn-add-text-src" type="button" class="p4-btn sm">+Txt</button><button id="btn-src-up" type="button" class="p4-btn sm">Up</button><button id="btn-src-dn" type="button" class="p4-btn sm">Dn</button><button id="btn-del-src" type="button" class="p4-btn sm">-</button></div></div>
                 <div id="obs-sources-list" class="obs-col-body"></div>
               </section>
               <section class="p4-card obs-col">
                 <div class="obs-head"><span>Audio Mixer</span><span class="mono muted" style="font-size:11px;">-1 dBFS</span></div>
                 <div class="obs-col-body">
                   <div>
-                    <div class="obs-mixer-lbl"><span>Desktop / Game</span><button id="btn-mute-desktop" type="button" class="p4-btn sm">Mute</button></div>
+                    <div class="obs-mixer-lbl"><span>Desktop</span><button id="btn-mute-desktop" type="button" class="p4-btn sm">Mute</button></div>
                     <div class="p4-fader" id="fader-desktop"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">100%</span></div>
                     <div class="p4-meter" style="margin-top:4px;"><div id="meter-desktop" class="p4-meter-fill"></div></div>
                   </div>
                   <div style="margin-top:8px;">
-                    <div class="obs-mixer-lbl"><span>Microphone</span><button id="btn-mute-mic" type="button" class="p4-btn sm">Muted</button></div>
+                    <div class="obs-mixer-lbl"><span>Mic (Gate)</span><button id="btn-mute-mic" type="button" class="p4-btn sm">Muted</button></div>
                     <div class="p4-fader" id="fader-mic"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">85%</span></div>
                     <div class="p4-meter" style="margin-top:4px;"><div id="meter-mic" class="p4-meter-fill"></div></div>
                   </div>
+                </div>
+              </section>
+              <section class="p4-card obs-col">
+                <div class="obs-head"><span>Transitions</span></div>
+                <div class="obs-col-body">
+                  <div class="custom-select" id="cs-transition">
+                    <button type="button" class="custom-select-trigger"><span id="trans-label">Fade</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                    <div class="custom-select-menu">
+                      <button type="button" class="custom-select-opt" data-val="cut">Cut</button>
+                      <button type="button" class="custom-select-opt active" data-val="fade">Fade</button>
+                      <button type="button" class="custom-select-opt" data-val="slide">Slide</button>
+                    </div>
+                  </div>
+                  <div class="obs-mixer-lbl" style="margin-top:6px;"><span>Duration</span><span class="mono muted" id="trans-ms-lbl">250 ms</span></div>
+                  <div class="p4-fader" id="fader-trans-ms"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">250ms</span></div>
+                </div>
+              </section>
+              <section class="p4-card obs-col">
+                <div class="obs-head"><span>Controls</span></div>
+                <div class="obs-col-body obs-controls-stack">
+                  <button id="btn-ctl-stream" type="button" class="p4-btn sm pri">Start Streaming</button>
+                  <button id="btn-ctl-record" type="button" class="p4-btn sm">Start Recording</button>
+                  <button id="btn-ctl-dual" type="button" class="p4-btn sm">Dual Studio Mode</button>
+                  <button id="btn-ctl-settings" type="button" class="p4-btn sm">Settings</button>
                 </div>
               </section>
             </div>
@@ -309,6 +375,12 @@
         </section>
       </main>
     </div>
+    <footer class="obs-statusbar mono" id="obs-statusbar">
+      <span id="sb-live">LIVE: 00:00:00</span>
+      <span id="sb-rec">REC: 00:00:00</span>
+      <span id="sb-fps">60.0 fps · 0% dropped</span>
+      <span id="sb-kb">0 kb/s</span>
+    </footer>
   </div>
   <div id="toast-host" class="toast-host" aria-live="polite"></div>
   <script src="../../../src/shared/ui-kit/ui-kit.js"></script>

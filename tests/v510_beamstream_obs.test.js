@@ -28,6 +28,15 @@ test('SceneCompositor: scenes, Cut/Fade transitions, Z-order, and locked source 
   assert.equal(comp.removeSource(custom.id, s2.id), false);
   comp.toggleSourceLock(custom.id, s2.id);
   assert.equal(comp.removeSource(custom.id, s2.id), true);
+
+  assert.equal(comp.renameScene(custom.id, 'Renamed Scene'), true);
+  assert.equal(comp.getActiveScene().name, 'Renamed Scene');
+  const updated = comp.updateSource(custom.id, s1.id, { x: 40, y: 80, text: 'Updated' });
+  assert.equal(updated.x, 40);
+  assert.equal(updated.text, 'Updated');
+  comp.switchScene('scene-main', { transition: 'slide', durationMs: 300, nowMs: 2000 });
+  assert.equal(comp.transition.type, 'slide');
+  assert.equal(comp.getTransitionAlpha(2150), 0.5);
 });
 
 test('AudioMixer: gain clamping, mute toggles, and safe zero metering when muted', () => {

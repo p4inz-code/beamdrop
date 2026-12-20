@@ -1,7 +1,7 @@
 // BeamStream OBS-Level Scene & Source Compositor (Node-testable + 60fps Canvas Renderer)
 (function attachCompositor(global) {
-  const ALLOWED_SOURCE_TYPES = new Set(['capture', 'webcam', 'text', 'color']);
-  const ALLOWED_TRANSITIONS = new Set(['cut', 'fade']);
+  const ALLOWED_SOURCE_TYPES = new Set(['capture', 'webcam', 'text', 'color', 'image']);
+  const ALLOWED_TRANSITIONS = new Set(['cut', 'fade', 'slide']);
 
   class SceneCompositor {
     constructor({ width = 1920, height = 1080 } = {}) {
@@ -55,6 +55,27 @@
       this.scenes.splice(idx, 1);
       if (this.activeSceneId === sceneId) this.activeSceneId = this.scenes[0].id;
       return true;
+    }
+
+    renameScene(sceneId, newName) {
+      const sc = this.scenes.find((s) => s.id === sceneId);
+      if (!sc) return false;
+      sc.name = String(newName || '').trim().slice(0, 48) || sc.name;
+      return true;
+    }
+
+    updateSource(sceneId, sourceId, patch = {}) {
+      const scene = this.scenes.find((s) => s.id === sceneId);
+      const src = scene?.sources.find((x) => x.id === sourceId);
+      if (!src || src.locked) return null;
+      if (patch.x !== undefined) src.x = Math.max(0, Math.min(this.width, Number(patch.x) || 0));
+      if (patch.y !== undefined) src.y = Math.max(0, Math.min(this.height, Number(patch.y) || 0));
+      if (patch.w !== undefined) src.w = Math.max(32, Math.min(this.width, Number(patch.w) || src.w));
+      if (patch.h !== undefined) src.h = Math.max(32, Math.min(this.height, Number(patch.h) || src.h));
+      if (patch.opacity !== undefined) src.opacity = Math.max(0, Math.min(1, Number(patch.opacity)));
+      if (typeof patch.text === 'string') src.text = patch.text.slice(0, 160);
+      if (typeof patch.label === 'string' && patch.label.trim()) src.label = patch.label.trim().slice(0, 48);
+      return src;
     }
 
     switchScene(sceneId, { transition = 'fade', durationMs = 250, nowMs = Date.now() } = {}) {
@@ -164,14 +185,31 @@
       ctx.restore();
     }
 
-    renderFrame(ctx, mediaMap = {}, nowMs = Date.now()) {
+    renderFrame(ctx, mediaMap = {}, nowMs = Date.now(), overrideScene = null) {
       if (!ctx) return;
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, this.width, this.height);
+      if (overrideScene) {
+        this.renderSceneToContext(ctx, overrideScene, mediaMap, 1);
+        return;
+      }
       const alpha = this.getTransitionAlpha(nowMs);
       if (alpha < 1 && this.transition.fromSceneId) {
         const prev = this.scenes.find((s) => s.id === this.transition.fromSceneId);
-        if (prev) this.renderSceneToContext(ctx, prev, mediaMap, 1 - alpha);
+        if (prev) {
+          if (this.transition.type === 'slide') {
+            ctx.save();
+            ctx.translate(-Math.round(this.width * alpha), 0);
+            this.renderSceneToContext(ctx, prev, mediaMap, 1);
+            ctx.restore();
+            ctx.save();
+            ctx.translate(Math.round(this.width * (1 - alpha)), 0);
+            this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, 1);
+            ctx.restore();
+            return;
+          }
+          this.renderSceneToContext(ctx, prev, mediaMap, 1 - alpha);
+        }
       }
       this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, alpha);
     }

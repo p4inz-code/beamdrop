@@ -542,12 +542,34 @@ window.addEventListener('DOMContentLoaded', async () => {
   const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   const replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
   let studioVisible = true;
+  let dualMode = false;
+  let stagedSceneId = compositor?.scenes?.[1]?.id || compositor?.activeSceneId || '';
+  let selectedSourceIdObs = '';
+  let transType = 'fade';
+  let transMs = 250;
+  let recStartedAt = 0;
   let mediaRecorder = null;
   let isRecording = false;
   let lastReplayPath = '';
   const captureVideoEl = document.createElement('video');
   captureVideoEl.muted = true;
   captureVideoEl.playsInline = true;
+
+  function fmtTimer(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  function toggleDualMode() {
+    dualMode = !dualMode;
+    $('obs-preview-wrap')?.classList.toggle('hidden', !dualMode);
+    $('obs-tbar-col')?.classList.toggle('hidden', !dualMode);
+    $('obs-top-row')?.classList.toggle('dual', dualMode);
+    if ($('btn-ctl-dual')) $('btn-ctl-dual').classList.toggle('pri', dualMode);
+  }
 
   function renderObsLists() {
     if (!compositor) return;
@@ -557,12 +579,17 @@ window.addEventListener('DOMContentLoaded', async () => {
       scList.innerHTML = '';
       compositor.scenes.forEach((sc) => {
         const row = document.createElement('div');
-        row.className = `obs-item${sc.id === compositor.activeSceneId ? ' active' : ''}`;
+        const isCurrent = dualMode ? sc.id === stagedSceneId : sc.id === compositor.activeSceneId;
+        row.className = `obs-item${isCurrent ? ' active' : ''}`;
         const name = document.createElement('span');
         name.textContent = sc.name;
         row.appendChild(name);
         row.onclick = () => {
-          compositor.switchScene(sc.id, { transition: 'fade', durationMs: 250 });
+          if (dualMode) {
+            stagedSceneId = sc.id;
+          } else {
+            compositor.switchScene(sc.id, { transition: transType, durationMs: transMs });
+          }
           renderObsLists();
         };
         scList.appendChild(row);
@@ -570,10 +597,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
     if (srcList) {
       srcList.innerHTML = '';
-      const active = compositor.getActiveScene();
+      const active = dualMode
+        ? (compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene())
+        : compositor.getActiveScene();
       (active?.sources || []).forEach((src) => {
+        if (!selectedSourceIdObs && active.sources.length) selectedSourceIdObs = active.sources[0].id;
         const row = document.createElement('div');
-        row.className = 'obs-item';
+        row.className = `obs-item${src.id === selectedSourceIdObs ? ' active' : ''}`;
+        row.onclick = () => { selectedSourceIdObs = src.id; renderObsLists(); };
         const name = document.createElement('span');
         name.textContent = src.label;
         const vis = document.createElement('button');
@@ -594,6 +625,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (compositor && $('program-canvas')) {
     renderObsLists();
     const ctx = $('program-canvas').getContext('2d');
+    const prevCtx = $('preview-canvas')?.getContext('2d');
     let frameCount = 0;
     let lastFpsAt = performance.now();
     const tickCanvas = () => {
@@ -604,14 +636,23 @@ window.addEventListener('DOMContentLoaded', async () => {
         audioMixer?.attachStream('desktop', localStream);
       }
       compositor.renderFrame(ctx, { capture: captureVideoEl }, Date.now());
+      if (dualMode && prevCtx) {
+        const staged = compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene();
+        compositor.renderFrame(prevCtx, { capture: captureVideoEl }, Date.now(), staged);
+      }
       const encMs = performance.now() - t0;
       frameCount++;
       const now = performance.now();
       if (now - lastFpsAt >= 1000) {
-        if ($('stat-fps')) $('stat-fps').textContent = (frameCount * 1000 / (now - lastFpsAt)).toFixed(1);
+        const fpsStr = (frameCount * 1000 / (now - lastFpsAt)).toFixed(1);
+        if ($('stat-fps')) $('stat-fps').textContent = fpsStr;
         if ($('stat-enc')) $('stat-enc').textContent = `${encMs.toFixed(1)} ms`;
         if ($('stat-bps')) $('stat-bps').textContent = `${targetBitrateMbps} Mbps`;
         if ($('stat-rep') && replayBuf) $('stat-rep').textContent = `${replayBuf.getStats().seconds}s`;
+        if ($('sb-fps')) $('sb-fps').textContent = `${fpsStr} fps · 0% dropped`;
+        if ($('sb-kb')) $('sb-kb').textContent = isStreaming ? `${targetBitrateMbps * 1000} kb/s` : '0 kb/s';
+        if ($('sb-live')) $('sb-live').textContent = `LIVE: ${isStreaming && streamStartMs ? fmtTimer(Date.now() - streamStartMs) : '00:00:00'}`;
+        if ($('sb-rec')) $('sb-rec').textContent = `REC: ${isRecording && recStartedAt ? fmtTimer(Date.now() - recStartedAt) : '00:00:00'}`;
         frameCount = 0;
         lastFpsAt = now;
       }
@@ -628,7 +669,97 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (window.P4UiKit) {
     window.P4UiKit.initFader($('fader-desktop'), { value: 100, onChange: (v) => audioMixer?.setGain('desktop', v) });
     window.P4UiKit.initFader($('fader-mic'), { value: 85, onChange: (v) => audioMixer?.setGain('mic', v) });
+    window.P4UiKit.initFader($('fader-trans-ms'), {
+      min: 50,
+      max: 1500,
+      value: 250,
+      suffix: 'ms',
+      onChange: (v) => {
+        transMs = v;
+        if ($('trans-ms-lbl')) $('trans-ms-lbl').textContent = `${v} ms`;
+      }
+    });
   }
+  const csTrans = $('cs-transition');
+  if (csTrans) {
+    csTrans.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      csTrans.classList.toggle('open');
+    });
+    csTrans.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        csTrans.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        transType = opt.dataset.val || 'fade';
+        if ($('trans-label')) $('trans-label').textContent = opt.textContent;
+        csTrans.classList.remove('open');
+      });
+    });
+  }
+  $('btn-obs-transition')?.addEventListener('click', () => {
+    if (compositor && stagedSceneId) {
+      compositor.switchScene(stagedSceneId, { transition: transType, durationMs: transMs });
+      renderObsLists();
+    }
+  });
+  $('btn-obs-cut')?.addEventListener('click', () => {
+    if (compositor && stagedSceneId) {
+      compositor.switchScene(stagedSceneId, { transition: 'cut', durationMs: 0 });
+      renderObsLists();
+    }
+  });
+  $('btn-obs-fade')?.addEventListener('click', () => {
+    if (compositor && stagedSceneId) {
+      compositor.switchScene(stagedSceneId, { transition: 'fade', durationMs: transMs });
+      renderObsLists();
+    }
+  });
+  $('btn-ctl-dual')?.addEventListener('click', toggleDualMode);
+  $('btn-ctl-stream')?.addEventListener('click', () => $('btn-toggle-stream')?.click());
+  $('btn-ctl-record')?.addEventListener('click', () => $('btn-record')?.click());
+  $('btn-ctl-settings')?.addEventListener('click', () => document.querySelector('.nav-item[data-tab="settings"]')?.click());
+  $('btn-del-scene')?.addEventListener('click', () => {
+    if (compositor && compositor.removeScene(compositor.activeSceneId)) renderObsLists();
+  });
+  $('btn-src-up')?.addEventListener('click', () => {
+    const active = compositor?.getActiveScene();
+    if (active && selectedSourceIdObs) { compositor.moveSource(active.id, selectedSourceIdObs, -1); renderObsLists(); }
+  });
+  $('btn-src-dn')?.addEventListener('click', () => {
+    const active = compositor?.getActiveScene();
+    if (active && selectedSourceIdObs) { compositor.moveSource(active.id, selectedSourceIdObs, 1); renderObsLists(); }
+  });
+  $('btn-del-src')?.addEventListener('click', () => {
+    const active = compositor?.getActiveScene();
+    if (active && selectedSourceIdObs && compositor.removeSource(active.id, selectedSourceIdObs)) {
+      selectedSourceIdObs = '';
+      renderObsLists();
+    }
+  });
+
+  // OBS Menu Bar dropdowns
+  document.querySelectorAll('.obs-menu-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const targetId = `menu-${btn.dataset.menu}`;
+      document.querySelectorAll('.obs-menu-drop').forEach((d) => d.classList.toggle('hidden', d.id !== targetId ? true : !d.classList.contains('hidden')));
+    });
+  });
+  document.addEventListener('click', () => document.querySelectorAll('.obs-menu-drop').forEach((d) => d.classList.add('hidden')));
+  document.querySelectorAll('.obs-drop-act').forEach((act) => {
+    act.addEventListener('click', () => {
+      const a = act.dataset.act;
+      if (a === 'open-rec-dir' && lastReplayPath) window.beamstream.revealFile?.(lastReplayPath);
+      else if (a === 'open-settings') document.querySelector('.nav-item[data-tab="settings"]')?.click();
+      else if (a === 'quit') window.beamstream.close();
+      else if (a === 'toggle-dual') toggleDualMode();
+      else if (a === 'toggle-theme') $('btn-theme')?.click();
+      else if (a === 'toggle-stats') $('obs-stats-card')?.classList.toggle('hidden');
+      else if (a === 'toggle-dock') $('btn-studio-toggle')?.click();
+      else if (a === 'coop-arena') window.beamstream.openCoopArena?.();
+      else if (a === 'beam-replay') $('btn-beam-replay')?.click();
+    });
+  });
   $('btn-mute-desktop')?.addEventListener('click', () => {
     const m = audioMixer?.setMuted('desktop', !audioMixer.tracks.desktop.muted);
     if ($('btn-mute-desktop')) $('btn-mute-desktop').textContent = m ? 'Muted' : 'Mute';

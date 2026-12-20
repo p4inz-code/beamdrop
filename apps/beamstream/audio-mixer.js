@@ -5,8 +5,8 @@
       this.ctx = null;
       this.dest = null;
       this.tracks = {
-        desktop: { gain: 1.0, muted: false, source: null, gainNode: null, analyser: null, levelPct: 0 },
-        mic: { gain: 0.85, muted: true, source: null, gainNode: null, analyser: null, levelPct: 0 }
+        desktop: { gain: 1.0, muted: false, noiseGate: false, monitor: false, source: null, gainNode: null, analyser: null, levelPct: 0 },
+        mic: { gain: 0.85, muted: true, noiseGate: true, monitor: false, source: null, gainNode: null, analyser: null, levelPct: 0 }
       };
     }
 
@@ -58,6 +58,13 @@
         track.gainNode.gain.setTargetAtTime(track.muted ? 0 : track.gain, this.ctx.currentTime, 0.015);
       }
       return track.muted;
+    }
+
+    setNoiseGate(trackName, enabled) {
+      const track = this.tracks[trackName];
+      if (!track) return false;
+      track.noiseGate = Boolean(enabled);
+      return track.noiseGate;
     }
 
     sampleLevels() {
