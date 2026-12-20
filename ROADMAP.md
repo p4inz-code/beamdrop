@@ -119,7 +119,7 @@
 - [x] **1-Click Creator Presets**: Streamer & Editor, Photographer & Film, Speaker & Musician profiles
 - [x] **In-App Creator Guide, Settings Explanations & Fresh Promo Media**: Dedicated **Creator & Pro** guide tab, inline Settings descriptions, Visual Guide case studies, and re-recorded `beamdrop-promo.mp4`
 
-## v4.0.0 – v4.2.0 (Shipped: Hard-Gate Security, BeamStream, Shared Mesh & Updater Reliability)
+## v4.0.0 – v5.0.0 (Shipped: Hard-Gate Security, BeamStream, Shared Mesh & Updater Reliability)
 
 ### Truth-Only Integrity, Error Logging & Debugging
 - [x] **Truth-Only Audit (Zero Fakes / Decoys / Placeholders)**: Sync `README.md`, `docs/`, and `audit:static` Rule 9 version-sync checks across all 9 HTML pages
@@ -129,7 +129,7 @@
 ### Smooth, Non-"Vibe-Coded" UI & In-App Services
 - [x] **Composite Motion & Custom Controls**: `transform`/`opacity` animations, `tabular-nums`, custom select menus, and z-index/tooltip layering fixes
 - [x] **Categorized Settings & Actionable Empty State**: Searchable Settings (`All`, `Appearance`, `Privacy & OBS`, `Creators`, `Transfers`, `System`), Creator Presets, and Panic Lock
-- [x] **Custom Installer & Auto-Updater (`v4.2.0`)**: Option B setup wizard with install path picker, Repair & Update without skipping, `--wait-pid` / `--relaunch`, `validateDownloadedInstaller`, and SHA-256 verification
+- [x] **Custom Installer & Auto-Updater (`v5.0.0`)**: Option B setup wizard with install path picker, Repair & Update without skipping, `--wait-pid` / `--relaunch`, `validateDownloadedInstaller`, and SHA-256 verification
 
 ### Mega Product & Multi-Category Power Features
 - [x] **Collect Mode (Guest Submissions Inbox)**: Receive-only room saving guest uploads into `Submissions/<DeviceName>/` without exposing host files
@@ -166,12 +166,15 @@
 - [x] **Custom Kinetic Promo Video Showcase**: Replace raw video controls on `beamdrop-promo.mp4` with custom SaaS player chrome, clickable chapter pills (`Drop`, `QR Scan`, `Stream`, `Shield`), and ambient rim glow
 - [x] **Zero-CLS 60fps & `prefers-reduced-motion` Guarantee**: GPU-composited `transform`/`opacity` animations only, full `prefers-reduced-motion` static fallback, and automated Playwright multi-viewport (`1440x900`, `1280x800`, `375x812`) Dark/Light verification across all 5 pages
 
-### v4.0.1 – v4.2.0 Shipped Website, Browser Lite & BeamStream Milestones
-- [x] **Ship Multi-Platform Releases (`1 TB` + `ZIP64` + Installer & Updater Fixes)**: Shipped `v4.0.1` through `v4.2.0` across Windows, macOS, and Linux
+### v4.0.1 – v5.0.0 Shipped Website, Browser Lite & BeamStream Milestones
+- [x] **Ship Multi-Platform Releases (`1 TB` + `ZIP64` + Installer & Updater Fixes)**: Shipped `v4.0.1` through `v5.0.0` across Windows, macOS, and Linux
 - [x] **Zero-GitHub-Bounce Download & Docs Experience**: Direct `.exe` / `.dmg` / `.deb` / `.AppImage` asset download links, `SHA256SUMS` verifier, and Mink-style 3-card `downloads.html`
 - [x] **Role-by-Role Interactive Playbook & First-Launch Onboarding (`index.html` & `guide.html`)**
 - [x] **BeamDrop Web Lite (`docs/web.html`, Browser / WASM Companion)**: Zero-install browser-to-browser P2P mode using WebRTC DataChannels
 - [x] **BeamStream (`apps/beamstream/`, v4.1.x)**: Low-latency local WebRTC game, screen & emulator streaming with P1–P4 phone controllers and `/ws/game-sdk`
 
-### Next Milestone: v4.2.0 (Kanvaz & Kinoz-Grade UI Redesign)
+### Next Milestone: v5.0.0 (Kanvaz & Kinoz-Grade UI Redesign)
 - [ ] **Full Screen-by-Screen UI Redesign**: Rebuild both BeamDrop and BeamStream desktop & mobile screens with Kanvaz/Kinoz-level visual craft
+
+## Planned Future Ideas (Not Built Yet)
+- **BeamComms (Idea Only — Do Not Build Yet)**: A private-network, zero-cloud Discord-style voice, video, text channels, and screen-share app built for studios, LAN parties, and airgapped teams.

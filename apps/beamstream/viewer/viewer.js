@@ -117,7 +117,37 @@ function startFrameFallback() {
     }
   };
   pullFrame();
-  fallbackPollTimer = setInterval(pullFrame, 200);
+  fallbackPollTimer = setInterval(pullFrame, 60);
+}
+
+function appendViewerChat(entry) {
+  const box = $('viewer-chat-log');
+  if (!box || !entry) return;
+  const row = document.createElement('div');
+  const who = document.createElement('strong');
+  who.textContent = `${entry.sender}: `;
+  const msg = document.createElement('span');
+  msg.textContent = entry.text;
+  row.append(who, msg);
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function updateLobbyOverlay(active, message, statsText = '') {
+  const ov = $('lobby-overlay');
+  if (!ov) return;
+  if (active) {
+    ov.classList.add('hidden');
+    return;
+  }
+  if ($('lobby-title')) $('lobby-title').textContent = statsText ? 'Stream Ended' : 'Waiting for Host';
+  if ($('lobby-text') && message) $('lobby-text').textContent = message;
+  const st = $('lobby-stats');
+  if (st) {
+    if (statsText) { st.textContent = statsText; st.classList.remove('hidden'); }
+    else st.classList.add('hidden');
+  }
+  ov.classList.remove('hidden');
 }
 
 async function startSession(token) {
@@ -138,10 +168,15 @@ async function startSession(token) {
       canControl = !!msg.canControl;
       if (msg.layout) currentLayout = msg.layout;
       updateHud();
+      updateLobbyOverlay(Boolean(msg.active), msg.lobbyMessage);
+      if (Array.isArray(msg.chatHistory)) msg.chatHistory.forEach(appendViewerChat);
       pc = new RTCPeerConnection({ iceServers: msg.iceServers || [] });
       pc.ontrack = (e) => {
         if (e.streams && e.streams[0]) {
-          $('stream-video').srcObject = e.streams[0];
+          const vid = $('stream-video');
+          vid.srcObject = e.streams[0];
+          try { if ('playoutDelayHint' in vid) vid.playoutDelayHint = 0; } catch (_) {}
+          updateLobbyOverlay(true);
           stopFrameFallback();
         }
       };
@@ -169,6 +204,11 @@ async function startSession(token) {
       if (hapticsEnabled && typeof navigator.vibrate === 'function') {
         try { navigator.vibrate(Number(msg.ms) || 80); } catch (_) {}
       }
+    } else if (msg.type === 'chat') {
+      appendViewerChat(msg.entry);
+    } else if (msg.type === 'lobby_update') {
+      const stats = msg.durationSec ? `Duration: ${msg.durationSec}s · Peak Viewers: ${msg.peakViewers || 0}` : '';
+      updateLobbyOverlay(Boolean(msg.active), msg.active ? msg.lobbyMessage : msg.postMessage, stats);
     } else if (msg.type === 'panic_lock' || msg.type === 'kicked') {
       stopFrameFallback();
       if (pc) pc.close();
@@ -199,6 +239,18 @@ $('pin-form').addEventListener('submit', async (e) => {
 document.querySelectorAll('#layout-bar [data-layout]').forEach((btn) => {
   btn.addEventListener('click', () => setLayout(btn.dataset.layout));
 });
+
+$('btn-chat')?.addEventListener('click', () => $('chat-drawer')?.classList.toggle('hidden'));
+$('btn-close-chat')?.addEventListener('click', () => $('chat-drawer')?.classList.add('hidden'));
+const sendViewerChat = () => {
+  const inp = $('viewer-chat-input');
+  const txt = inp?.value.trim();
+  if (!txt || !ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'chat', text: txt }));
+  inp.value = '';
+};
+$('btn-viewer-chat-send')?.addEventListener('click', sendViewerChat);
+$('viewer-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendViewerChat(); });
 
 $('btn-unmute').onclick = () => {
   const v = $('stream-video');

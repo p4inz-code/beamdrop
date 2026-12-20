@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="216" height="46" viewBox="0 0 216 46" role="img" aria-label="Download BeamDrop v4.2.0">
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="46" viewBox="0 0 216 46" role="img" aria-label="Download BeamDrop v5.0.0">
   <rect x="0.5" y="0.5" width="215" height="45" rx="10" fill="#2563eb" stroke="#60a5fa" stroke-width="1"/>
   <line x1="10" y1="1.5" x2="206" y2="1.5" stroke="#93c5fd" stroke-width="1"/>
   <rect x="9" y="8" width="30" height="30" rx="7" fill="#1d4ed8" stroke="#3b82f6" stroke-width="1"/>
   <path d="M24 16v11m0 0-4-4m4 4 4-4M18 30h12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <text x="48" y="18.5" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8">RELEASE v4.2.0</text>
+  <text x="48" y="18.5" fill="#dbeafe" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8">RELEASE v5.0.0</text>
   <text x="48" y="34.5" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">Download Installer</text>
 </svg>

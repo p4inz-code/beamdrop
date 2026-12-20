@@ -59,6 +59,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 12h4"/><path d="M10 10v4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>
             <span class="nav-label">Game SDK</span>
           </button>
+          <button type="button" class="nav-item" data-tab="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="nav-label">Settings</span>
+          </button>
         </nav>
 
         <div class="rail-footer">
@@ -80,6 +84,7 @@
               <p class="view-sub">Peer-to-peer WebRTC screen &amp; game streaming over Wi-Fi, USB, or VPN</p>
             </div>
             <div class="btn-row">
+              <span id="stream-telemetry" class="status-badge mono" style="font-size:11px;">Standby · 0ms RTT</span>
               <button id="btn-copy-url" type="button" class="btn">Copy Viewer URL</button>
               <button id="btn-toggle-stream" type="button" class="btn btn-primary">Start Stream</button>
             </div>
@@ -151,6 +156,19 @@
 
           <div class="panel-card">
             <div class="panel-head">
+              <strong>Room Chat (Pre-Stream, Live &amp; Post-Stream)</strong>
+            </div>
+            <div id="host-chat-log" style="max-height:160px;overflow:auto;padding:8px 0;font-size:12px;">
+              <p class="view-sub">Messages sent here appear in the viewer lobby, live overlay, and ended summary.</p>
+            </div>
+            <div class="btn-row" style="margin-top:8px;">
+              <input id="host-chat-input" type="text" class="input" style="flex:1;" placeholder="Send message to waiting or active viewers..." />
+              <button id="btn-host-chat-send" type="button" class="btn btn-primary btn-sm">Send</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-head">
               <strong>Network Mesh Peers (LAN / Tailscale / ZeroTier)</strong>
               <div class="btn-row">
                 <input id="mesh-peer-host" type="text" class="input" placeholder="100.x.x.x or pc-name" />
@@ -201,6 +219,42 @@
                 <a href="https://p4inz-code.github.io/outlinedesk/" class="btn btn-sm" target="_blank" rel="noopener">OutlineDesk</a>
                 <a href="https://github.com/p4inz-code/kinoz" class="btn btn-sm" target="_blank" rel="noopener">Kinoz</a>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-settings" class="tab-view">
+          <div class="view-header">
+            <div>
+              <h2>BeamStream Settings</h2>
+              <p class="view-sub">Tune WebRTC latency, bitrate, and pre-stream / post-stream lobby messages</p>
+            </div>
+            <button id="btn-save-stream-settings" type="button" class="btn btn-primary">Apply Settings</button>
+          </div>
+          <div class="panel-card sdk-card">
+            <div class="sdk-row">
+              <span>Zero-Jitter Low-Latency Mode (Maintain 60fps &amp; 0ms Playout Delay)</span>
+              <input id="chk-low-latency" type="checkbox" class="switch" checked />
+            </div>
+            <div class="sdk-row">
+              <span>Target Max Bitrate</span>
+              <div class="custom-select" id="cs-bitrate">
+                <button type="button" class="custom-select-trigger"><span id="bitrate-label">12 Mbps</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                <div class="custom-select-menu">
+                  <button type="button" class="custom-select-opt" data-val="6">6 Mbps (Wi-Fi Safe)</button>
+                  <button type="button" class="custom-select-opt active" data-val="12">12 Mbps (Balanced)</button>
+                  <button type="button" class="custom-select-opt" data-val="24">24 Mbps (LAN High)</button>
+                  <button type="button" class="custom-select-opt" data-val="35">35 Mbps (USB / 1Gbps)</button>
+                </div>
+              </div>
+            </div>
+            <div class="sdk-row">
+              <span>Pre-Stream Lobby Message</span>
+              <input id="input-lobby-msg" type="text" class="input" style="width:320px;" value="Waiting for host to start stream. Check your audio and controller slot." />
+            </div>
+            <div class="sdk-row">
+              <span>Post-Stream Ended Message</span>
+              <input id="input-post-msg" type="text" class="input" style="width:320px;" value="Stream ended. Thanks for joining." />
             </div>
           </div>
         </section>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';" />
+  <title>BeamLock — Offline Binary Asset Vault</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="titlebar">
+      <div class="tb-left">
+        <span class="tb-title">BeamLock</span>
+        <span class="badge" id="ver-badge">v5.0.0</span>
+        <span class="mono muted" id="srv-meta">LAN Port 5090 · PIN ----</span>
+      </div>
+      <div class="tb-actions">
+        <button type="button" class="win-btn" id="btn-min" aria-label="Minimize">_</button>
+        <button type="button" class="win-btn" id="btn-max" aria-label="Maximize">[]</button>
+        <button type="button" class="win-btn" id="btn-close" aria-label="Close">x</button>
+      </div>
+    </header>
+
+    <div class="workspace-bar">
+      <div class="ws-info">
+        <span class="muted">Workspace:</span>
+        <span class="mono" id="ws-path">No studio folder selected</span>
+      </div>
+      <div class="ws-btns">
+        <button type="button" class="btn primary" id="btn-pick">Open Folder</button>
+        <button type="button" class="btn" id="btn-scan">Refresh</button>
+        <button type="button" class="btn" id="btn-mhl">Export .MHL</button>
+        <button type="button" class="btn" id="btn-csv">Export .CSV</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="filter-input" class="input" placeholder="Filter binary assets (.blend, .psd, .uasset, .mov)..." />
+      <span class="mono muted" id="counts-label">0 files · 0 locked</span>
+    </div>
+
+    <div class="content-split">
+      <section class="panel table-panel">
+        <table class="asset-table">
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Size</th>
+              <th>Lock Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="asset-tbody">
+            <tr><td colspan="4" class="empty-cell">Select a studio asset folder to manage binary locks and SHA-256 check-ins.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <aside class="panel history-panel">
+        <div class="panel-head">Audit History</div>
+        <div class="history-list" id="history-list">
+          <div class="muted small">No check-ins or lock events recorded yet.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

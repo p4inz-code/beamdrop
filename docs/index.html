@@ -33,10 +33,10 @@
         "alternateName": "BeamDrop by p4inz-code",
         "operatingSystem": "Windows, macOS, Linux",
         "applicationCategory": "UtilitiesApplication",
-        "softwareVersion": "4.2.0",
+        "softwareVersion": "5.0.0",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "url": "https://p4inz-code.github.io/beamdrop/",
-        "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop.Setup.4.2.0.exe",
+        "downloadUrl": "https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop.Setup.5.0.0.exe",
         "screenshot": "https://p4inz-code.github.io/beamdrop/screenshots/desktop.png",
         "author": { "@type": "Person", "name": "Atharva Patil", "alternateName": "p4inz-code", "url": "https://atharvapatil.tech" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -67,7 +67,7 @@
       <a class="brand" href="index.html">
         <img src="assets/media/icon.png" alt="BeamDrop logo" class="brand-logo" />
         <span>BeamDrop</span>
-        <span class="ver-tag">v4.2.0</span>
+        <span class="ver-tag">v5.0.0</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
         <div class="nav-drop">
@@ -130,8 +130,8 @@
 
         <div class="distro-box" id="hero-distro">
           <div class="distro-top">
-            <a class="btn-lg" id="hero-dl-btn" href="https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop.Setup.4.2.0.exe">
-              Download v4.2.0 for Windows
+            <a class="btn-lg" id="hero-dl-btn" href="https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop.Setup.5.0.0.exe">
+              Download v5.0.0 for Windows
             </a>
             <div class="distro-mode-switch" role="group" aria-label="Distribution format">
               <button type="button" class="distro-mode-btn active" data-distro="setup">Setup Installer</button>
@@ -139,7 +139,7 @@
             </div>
           </div>
           <div class="distro-meta">
-            <span id="hero-dl-file">BeamDrop.Setup.4.2.0.exe</span>
+            <span id="hero-dl-file">BeamDrop.Setup.5.0.0.exe</span>
             <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <button type="button" class="distro-os-btn active" data-hero-os="windows">Windows</button>
               <button type="button" class="distro-os-btn" data-hero-os="macos">macOS</button>
@@ -656,18 +656,18 @@ Content-Range: bytes 0-1048575/14200000000</pre>
     const HERO_DISTROS = {
       windows: {
         label: 'Windows',
-        setup: { file: 'BeamDrop.Setup.4.2.0.exe', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop.Setup.4.2.0.exe' },
-        portable: { file: 'BeamDrop.4.2.0.exe', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop.4.2.0.exe' }
+        setup: { file: 'BeamDrop.Setup.5.0.0.exe', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop.Setup.5.0.0.exe' },
+        portable: { file: 'BeamDrop.5.0.0.exe', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop.5.0.0.exe' }
       },
       macos: {
         label: 'macOS',
-        setup: { file: 'BeamDrop-4.2.0-arm64.dmg', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop-4.2.0-arm64.dmg' },
-        portable: { file: 'BeamDrop-4.2.0-arm64.dmg', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop-4.2.0-arm64.dmg' }
+        setup: { file: 'BeamDrop-5.0.0-arm64.dmg', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop-5.0.0-arm64.dmg' },
+        portable: { file: 'BeamDrop-5.0.0-arm64.dmg', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop-5.0.0-arm64.dmg' }
       },
       linux: {
         label: 'Linux',
-        setup: { file: 'beamdrop_4.2.0_amd64.deb', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/beamdrop_4.2.0_amd64.deb' },
-        portable: { file: 'BeamDrop-4.2.0.AppImage', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v4.2.0/BeamDrop-4.2.0.AppImage' }
+        setup: { file: 'beamdrop_5.0.0_amd64.deb', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/beamdrop_5.0.0_amd64.deb' },
+        portable: { file: 'BeamDrop-5.0.0.AppImage', url: 'https://github.com/p4inz-code/beamdrop/releases/download/v5.0.0/BeamDrop-5.0.0.AppImage' }
       }
     };
     const ua = navigator.userAgent.toLowerCase();
@@ -678,7 +678,7 @@ Content-Range: bytes 0-1048575/14200000000</pre>
       const d = HERO_DISTROS[heroOs][heroMode];
       const btn = document.getElementById('hero-dl-btn');
       btn.href = d.url;
-      btn.textContent = `Download v4.2.0 for ${HERO_DISTROS[heroOs].label}`;
+      btn.textContent = `Download v5.0.0 for ${HERO_DISTROS[heroOs].label}`;
       document.getElementById('hero-dl-file').textContent = `${d.file} (${heroMode === 'setup' ? 'Setup' : 'Portable'})`;
       document.querySelectorAll('[data-hero-os]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-hero-os') === heroOs));
       document.querySelectorAll('[data-distro]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-distro') === heroMode));

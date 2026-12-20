@@ -11,7 +11,25 @@ let hostWs = null;
 let hideIpMode = false;
 let fallbackFrameTimer = null;
 let cachedSources = [];
+let targetBitrateMbps = 12;
+let lowLatencyMode = true;
+let streamStartMs = 0;
 const peerConnections = new Map();
+
+function appendHostChat(entry) {
+  const box = $('host-chat-log');
+  if (!box || !entry) return;
+  if (box.querySelector('.view-sub')) box.innerHTML = '';
+  const row = document.createElement('div');
+  row.style.marginBottom = '4px';
+  const who = document.createElement('strong');
+  who.textContent = `[${entry.sender}] `;
+  const msg = document.createElement('span');
+  msg.textContent = entry.text;
+  row.append(who, msg);
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
 
 function showToast(msg) {
   const host = $('toast-host');
@@ -49,6 +67,8 @@ function connectHostWs() {
     } else if (msg.type === 'ice') {
       const pc = peerConnections.get(msg.viewerId);
       if (pc && msg.candidate) await pc.addIceCandidate(msg.candidate);
+    } else if (msg.type === 'chat') {
+      appendHostChat(msg.entry);
     }
   };
 }
@@ -57,7 +77,16 @@ async function handleViewerJoin(viewerId) {
   if (!isStreaming || !localStream) return;
   const pc = new RTCPeerConnection({ iceServers: [] });
   peerConnections.set(viewerId, pc);
-  localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+  localStream.getTracks().forEach((track) => {
+    if (track.kind === 'video') track.contentHint = lowLatencyMode ? 'motion' : 'detail';
+    const sender = pc.addTrack(track, localStream);
+    if (track.kind === 'video') {
+      const p = sender.getParameters();
+      p.degradationPreference = 'maintain-framerate';
+      p.encodings = [{ maxBitrate: targetBitrateMbps * 1000000, maxFramerate: 60 }];
+      sender.setParameters(p).catch(() => {});
+    }
+  });
   pc.onicecandidate = (e) => {
     if (e.candidate && hostWs && hostWs.readyState === 1) {
       hostWs.send(JSON.stringify({ type: 'ice', viewerId, candidate: e.candidate }));
@@ -87,12 +116,16 @@ setInterval(async () => {
       if (sender) {
         const params = sender.getParameters();
         if (params.encodings && params.encodings[0]) {
-          const targetBitrate = (lost > 15 || rtt > 0.12) ? 3000000 : 12000000;
+          const maxBps = targetBitrateMbps * 1000000;
+          const targetBitrate = (lost > 15 || rtt > 0.12) ? Math.min(3000000, maxBps) : maxBps;
           if (params.encodings[0].maxBitrate !== targetBitrate) {
             params.encodings[0].maxBitrate = targetBitrate;
             await sender.setParameters(params).catch(() => {});
           }
         }
+      }
+      if ($('stream-telemetry')) {
+        $('stream-telemetry').textContent = `Live · ${Math.round(rtt * 1000)}ms RTT · ${targetBitrateMbps} Mbps`;
       }
     } catch (_) {}
   }
@@ -233,7 +266,7 @@ function startFallbackFramePump(stream) {
         body: blob
       }).catch(() => {});
     }, 'image/jpeg', 0.65);
-  }, 160);
+  }, 50);
 }
 
 async function toggleStream() {
@@ -246,7 +279,20 @@ async function toggleStream() {
     }
     for (const pc of peerConnections.values()) pc.close();
     peerConnections.clear();
+    const durationSec = streamStartMs ? Math.round((Date.now() - streamStartMs) / 1000) : 0;
+    streamStartMs = 0;
     await postHost('/api/host/state', { active: false });
+    if (hostWs && hostWs.readyState === 1) {
+      hostWs.send(JSON.stringify({
+        type: 'host_lobby_update',
+        active: false,
+        durationSec,
+        lobbyMessage: $('input-lobby-msg')?.value || '',
+        postMessage: $('input-post-msg')?.value || '',
+        lowLatency: lowLatencyMode
+      }));
+    }
+    if ($('stream-telemetry')) $('stream-telemetry').textContent = 'Standby · 0ms RTT';
     $('btn-toggle-stream').textContent = 'Start Stream';
     $('btn-toggle-stream').className = 'btn btn-primary';
     return;
@@ -260,6 +306,7 @@ async function toggleStream() {
     const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
     localStream = await captureStreamWithFallback(selectedSourceId, maxW, maxH, $('chk-audio').checked);
     isStreaming = true;
+    streamStartMs = Date.now();
     startFallbackFramePump(localStream);
     const vTrack = localStream.getVideoTracks()[0];
     if (vTrack) {
@@ -490,6 +537,48 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   });
   $('btn-launch-game').onclick = () => window.beamstream.openLocalGame($('local-game-url').value);
+  if ($('btn-host-chat-send')) {
+    const sendChat = () => {
+      const inp = $('host-chat-input');
+      const txt = inp?.value.trim();
+      if (!txt || !hostWs || hostWs.readyState !== 1) return;
+      hostWs.send(JSON.stringify({ type: 'chat', text: txt }));
+      inp.value = '';
+    };
+    $('btn-host-chat-send').onclick = sendChat;
+    $('host-chat-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+  }
+  const csBitrate = $('cs-bitrate');
+  if (csBitrate) {
+    csBitrate.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      csBitrate.classList.toggle('open');
+    });
+    csBitrate.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        csBitrate.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        targetBitrateMbps = Number(opt.dataset.val) || 12;
+        if ($('bitrate-label')) $('bitrate-label').textContent = `${targetBitrateMbps} Mbps`;
+        csBitrate.classList.remove('open');
+      });
+    });
+  }
+  if ($('btn-save-stream-settings')) {
+    $('btn-save-stream-settings').onclick = async () => {
+      lowLatencyMode = Boolean($('chk-low-latency')?.checked);
+      await postHost('/api/host/state', { bitrateMbps: targetBitrateMbps });
+      if (hostWs && hostWs.readyState === 1) {
+        hostWs.send(JSON.stringify({
+          type: 'host_lobby_update',
+          lobbyMessage: $('input-lobby-msg')?.value || '',
+          postMessage: $('input-post-msg')?.value || '',
+          lowLatency: lowLatencyMode
+        }));
+      }
+      showToast('Stream settings applied');
+    };
+  }
   $('win-min').onclick = () => window.beamstream.minimize();
   $('win-max').onclick = () => window.beamstream.maximize();
   $('win-close').onclick = () => window.beamstream.close();

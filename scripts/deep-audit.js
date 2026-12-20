@@ -17,8 +17,8 @@ function walk(dir) {
   return out;
 }
 
-// 1. Static Security & P4INZ_RULES Audit across src/ and apps/beamstream/
-for (const base of ['src', 'apps/beamstream']) {
+// 1. Static Security & P4INZ_RULES Audit across src/ and apps/
+for (const base of ['src', 'apps']) {
   for (const file of walk(path.join(root, base))) {
     const rel = path.relative(root, file).replace(/\\/g, '/');
     const txt = fs.readFileSync(file, 'utf8');
@@ -98,17 +98,25 @@ for (const reqCmd of ['audit:static', 'test:hardgate', 'test:beamstream', 'packa
   if (!relYml.includes(reqCmd)) failures.push(`.github/workflows/release.yml missing required check: ${reqCmd}`);
 }
 
-// 14. CSS Anti-Vibe-Code & Registration-Corner Audit
+// 14. CSS Anti-Vibe-Code, Registration-Corner & Custom Scrollbar Audit (Rule 1 + Rule 2)
 const cssTargets = [
   'src/renderer/style.css',
   'apps/beamstream/renderer/style.css',
   'src/mobile/mobile.css',
+  'apps/launcher/renderer/style.css',
+  'apps/beamlock/renderer/style.css',
+  'apps/beamdailies/renderer/style.css',
+  'apps/beamkvm/renderer/style.css',
+  'apps/beamgate/renderer/style.css',
   'docs/assets/css/site.css'
 ];
 for (const relCss of cssTargets) {
   const css = fs.readFileSync(path.join(root, relCss), 'utf8');
   if (!/2px\s+(?:9|10|12)px/.test(css)) {
     failures.push(`Rule 14: ${relCss} missing Kanvaz registration-corner geometry (2px 10px/12px)`);
+  }
+  if (!relCss.startsWith('docs/') && !/::-webkit-scrollbar/.test(css)) {
+    failures.push(`Rule 16: ${relCss} missing custom ::-webkit-scrollbar styling (P4INZ_RULES Rule 1)`);
   }
 }
 
@@ -131,6 +139,11 @@ function verifyPreloadContracts(rendererPath, preloadPath, apiName) {
 }
 verifyPreloadContracts('src/renderer/app.js', 'src/preload.js', 'beamdrop');
 verifyPreloadContracts('apps/beamstream/renderer/app.js', 'apps/beamstream/preload.js', 'beamstream');
+verifyPreloadContracts('apps/launcher/renderer/app.js', 'apps/launcher/preload.js', 'beamlauncher');
+verifyPreloadContracts('apps/beamlock/renderer/app.js', 'apps/beamlock/preload.js', 'beamlock');
+verifyPreloadContracts('apps/beamdailies/renderer/app.js', 'apps/beamdailies/preload.js', 'beamdailies');
+verifyPreloadContracts('apps/beamkvm/renderer/app.js', 'apps/beamkvm/preload.js', 'beamkvm');
+verifyPreloadContracts('apps/beamgate/renderer/app.js', 'apps/beamgate/preload.js', 'beamgate');
 
 if (failures.length) {
   console.error('STATIC AUDIT FAILURES:\n - ' + failures.join('\n - '));
@@ -206,7 +219,10 @@ async function runPerfAudit() {
     'tests/server.test.js',
     'tests/stress_redteam.test.js',
     'tests/v320_security_perf.test.js',
-    'tests/v330_creator.test.js'
+    'tests/v330_creator.test.js',
+    'tests/v430_launcher_cli_mcp.test.js',
+    'tests/v500_rust_and_picker.test.js',
+    'tests/v500_suite_apps.test.js'
   ];
 
   for (let round = 1; round <= 3; round++) {

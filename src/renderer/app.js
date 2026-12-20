@@ -1174,14 +1174,14 @@ window.beamdrop.onWindowBlur?.(() => {
 $('chk-approval').addEventListener('change', (e) => window.beamdrop.setRequireApproval(e.target.checked));
 $('chk-room-mode').addEventListener('change', (e) => window.beamdrop.setRoomMode(e.target.checked));
 $('chk-one-time').addEventListener('change', (e) => window.beamdrop.setOneTimeShare(e.target.checked));
-$('btn-change-save').addEventListener('click', () => window.beamdrop.pickSaveDir());
+$('btn-change-save').addEventListener('click', () => openP4inzPicker('saveDir'));
 $('btn-open-save').addEventListener('click', () => window.beamdrop.openSaveDir());
 $('btn-revoke').addEventListener('click', () => {
   window.beamdrop.revokeSessions();
   showToast('All devices disconnected');
 });
-$('btn-pick-files').addEventListener('click', () => window.beamdrop.pickFiles());
-$('btn-pick-folder').addEventListener('click', () => window.beamdrop.pickFolder());
+$('btn-pick-files').addEventListener('click', () => openP4inzPicker('files'));
+$('btn-pick-folder').addEventListener('click', () => openP4inzPicker('folder'));
 $('btn-clear-files').addEventListener('click', async () => {
   selectedFileIds.clear();
   await window.beamdrop.clearSharedItems();
@@ -1484,10 +1484,7 @@ $('btn-open-settings').addEventListener('click', () => {
 });
 $('btn-close-settings').addEventListener('click', () => $('settings-modal').classList.add('hidden'));
 
-$('btn-pick-watch').addEventListener('click', async () => {
-  const dir = await window.beamdrop.pickWatchDir();
-  $('watch-dir-label').textContent = dir || 'Off';
-});
+$('btn-pick-watch').addEventListener('click', () => openP4inzPicker('watchDir'));
 $('btn-clear-watch').addEventListener('click', async () => {
   await window.beamdrop.clearWatchDir();
   $('watch-dir-label').textContent = 'Off';
@@ -1913,10 +1910,10 @@ document.addEventListener('keydown', (e) => {
     $('iface-menu').classList.add('hidden');
   } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'o') {
     e.preventDefault();
-    window.beamdrop.pickFolder();
+    openP4inzPicker('folder');
   } else if (e.ctrlKey && e.key.toLowerCase() === 'o') {
     e.preventDefault();
-    window.beamdrop.pickFiles();
+    openP4inzPicker('files');
   } else if (e.ctrlKey && e.key.toLowerCase() === 'f') {
     e.preventDefault();
     switchView('share');
@@ -1988,6 +1985,125 @@ window.beamdrop.onAuthChallenge?.((ch) => {
   renderApprovalBanner();
 });
 
+function openP4inzPicker(mode = 'files') {
+  const modal = $('modal-p4inz-picker');
+  if (!modal || !window.beamdrop.pickerPlaces) {
+    if (mode === 'files') return window.beamdrop.pickFiles();
+    if (mode === 'folder') return window.beamdrop.pickFolder();
+    if (mode === 'saveDir') return window.beamdrop.pickSaveDir();
+    return window.beamdrop.pickWatchDir();
+  }
+  const titles = {
+    files: 'Add Files (P4inz Picker)',
+    folder: 'Add Folder (P4inz Picker)',
+    saveDir: 'Choose Save Folder',
+    watchDir: 'Choose Auto-Beam Watch Folder'
+  };
+  $('picker-modal-title').textContent = titles[mode] || 'Select Path';
+  modal.classList.remove('hidden');
+
+  let cwd = '';
+  let parentDir = null;
+  let page = 0;
+  const selected = new Set();
+  const foldersOnly = mode === 'saveDir' || mode === 'watchDir';
+
+  const updateStatus = () => {
+    $('picker-status').textContent = selected.size
+      ? `${selected.size} selected`
+      : (foldersOnly ? `Current folder: ${cwd}` : 'Select files or double-click folders');
+  };
+
+  const renderDir = async (dirPath, nextPage = 0, append = false) => {
+    const res = await window.beamdrop.pickerList({
+      dir: dirPath || undefined,
+      page: nextPage,
+      query: $('picker-search-input').value,
+      foldersOnly
+    });
+    cwd = res.cwd;
+    parentDir = res.parent;
+    page = res.page;
+    $('picker-path-input').value = cwd;
+    $('btn-picker-more').classList.toggle('hidden', !res.hasMore);
+    const list = $('picker-entries');
+    if (!append) list.textContent = '';
+    for (const item of res.items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `picker-row${selected.has(item.path) ? ' selected' : ''}`;
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = item.isDirectory ? `[DIR] ${item.name}` : item.name;
+      btn.appendChild(nameSpan);
+      btn.addEventListener('click', () => {
+        if (item.isDirectory && mode === 'files') {
+          selected.clear();
+          renderDir(item.path, 0, false);
+          return;
+        }
+        if (selected.has(item.path)) selected.delete(item.path);
+        else {
+          if (foldersOnly) selected.clear();
+          selected.add(item.path);
+        }
+        btn.classList.toggle('selected', selected.has(item.path));
+        updateStatus();
+      });
+      btn.addEventListener('dblclick', () => {
+        if (item.isDirectory) {
+          selected.clear();
+          renderDir(item.path, 0, false);
+        }
+      });
+      list.appendChild(btn);
+    }
+    updateStatus();
+  };
+
+  window.beamdrop.pickerPlaces().then((places) => {
+    const side = $('picker-places');
+    side.textContent = '';
+    for (const p of places) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'picker-row';
+      b.textContent = p.label;
+      b.addEventListener('click', () => { selected.clear(); renderDir(p.path, 0, false); });
+      side.appendChild(b);
+    }
+    renderDir(places[0]?.path, 0, false);
+  });
+
+  const close = () => modal.classList.add('hidden');
+  $('btn-picker-close').onclick = close;
+  $('btn-picker-cancel').onclick = close;
+  $('btn-picker-up').onclick = () => { if (parentDir) { selected.clear(); renderDir(parentDir, 0, false); } };
+  $('btn-picker-more').onclick = () => renderDir(cwd, page + 1, true);
+  $('picker-search-input').oninput = () => renderDir(cwd, 0, false);
+  $('picker-path-input').onkeydown = (e) => {
+    if (e.key === 'Enter') { selected.clear(); renderDir($('picker-path-input').value, 0, false); }
+  };
+  $('btn-picker-mkdir').onclick = async () => {
+    const name = $('picker-search-input').value.trim() || `Beam_${Date.now()}`;
+    await window.beamdrop.pickerMkdir(cwd, name);
+    $('picker-search-input').value = '';
+    renderDir(cwd, 0, false);
+  };
+  $('btn-picker-confirm').onclick = async () => {
+    const picks = Array.from(selected);
+    close();
+    if (mode === 'saveDir') {
+      await window.beamdrop.setSaveDirPath(picks[0] || cwd);
+    } else if (mode === 'watchDir') {
+      const dir = await window.beamdrop.setWatchDirPath(picks[0] || cwd);
+      $('watch-dir-label').textContent = dir || 'Off';
+    } else if (picks.length > 0) {
+      await window.beamdrop.addPaths(picks);
+    }
+  };
+}
+
+// Init
 window.beamdrop.getState().then(renderState);
 
 

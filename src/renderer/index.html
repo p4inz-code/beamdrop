@@ -738,7 +738,7 @@
           </div>
           <div class="guide-item">
             <strong>3. Room Mode, Push Now &amp; Subtitles</strong>
-            <p>Enable <b>Room Mode</b> for up to 64 guests, click <b>Push</b> to alert connected phones live, and load <code>.srt</code>/<code>.vtt</code> subtitles automatically.</p>
+            <p>Enable <b>Room Mode</b> for up to 128 guests, click <b>Push</b> to alert connected phones live, and load <code>.srt</code>/<code>.vtt</code> subtitles automatically.</p>
           </div>
           <div class="guide-item">
             <strong>4. Drag-Out, Burn 60s &amp; 12 Languages</strong>
@@ -813,6 +813,33 @@
     <div class="drag-overlay-box">
       <strong>Drop files or folders anywhere</strong>
       <span>Staged immediately for connected phones · Up to 1 TB per file</span>
+    </div>
+  </div>
+
+  <div id="modal-p4inz-picker" class="modal hidden">
+    <div class="modal-card picker-modal-card">
+      <div class="modal-header">
+        <strong id="picker-modal-title">Select Files</strong>
+        <button id="btn-picker-close" type="button" class="btn btn-sm">Close</button>
+      </div>
+      <div class="picker-toolbar">
+        <button id="btn-picker-up" type="button" class="btn btn-sm">Up</button>
+        <input id="picker-path-input" type="text" class="text-input picker-path-input" placeholder="Path (Ctrl+L) e.g. C:\ or \\NAS\Share" />
+        <input id="picker-search-input" type="text" class="text-input picker-search-input" placeholder="Filter..." />
+        <button id="btn-picker-mkdir" type="button" class="btn btn-sm">+ Folder</button>
+      </div>
+      <div class="picker-shell">
+        <div class="picker-side" id="picker-places"></div>
+        <div class="picker-list" id="picker-entries"></div>
+      </div>
+      <div class="modal-footer">
+        <span id="picker-status" class="item-sub">0 selected</span>
+        <div class="btn-row">
+          <button id="btn-picker-more" type="button" class="btn btn-sm hidden">Load More</button>
+          <button id="btn-picker-cancel" type="button" class="btn btn-sm">Cancel</button>
+          <button id="btn-picker-confirm" type="button" class="btn btn-primary btn-sm">Select</button>
+        </div>
+      </div>
     </div>
   </div>
 

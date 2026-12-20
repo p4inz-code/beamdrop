@@ -1,5 +1,5 @@
 cask "beamdrop" do
-  version "4.2.0"
+  version "5.0.0"
   sha256 :no_check
 
   url "https://github.com/p4inz-code/beamdrop/releases/download/v#{version}/BeamDrop-#{version}-arm64.dmg"

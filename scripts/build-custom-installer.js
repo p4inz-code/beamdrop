@@ -93,13 +93,101 @@ try {
 }
 
 // Refresh SHA256SUMS-windows-latest.txt
-const targets = [
+const STANDALONE_APPS = [
+  { name: 'BeamStream', flag: '--beamstream', icon: path.join(root, 'build', 'beamstream-icon.ico') },
+  { name: 'BeamLock', flag: '--beamlock', icon: iconPath },
+  { name: 'BeamDailies', flag: '--beamdailies', icon: iconPath },
+  { name: 'BeamKVM', flag: '--beamkvm', icon: iconPath },
+  { name: 'BeamGate', flag: '--beamgate', icon: iconPath }
+];
+
+const generatedFiles = [
   `BeamDrop Setup ${version}.exe`,
   `BeamDrop ${version}.exe`,
   `BeamDrop-${version}-win.zip`
 ];
+
+for (const appSpec of STANDALONE_APPS) {
+  const appIco = fs.existsSync(appSpec.icon) ? appSpec.icon : iconPath;
+  const appIcoLine = fs.existsSync(appIco) ? `Icon "${appIco}"` : '';
+
+  const portableOut = path.join(distDir, `${appSpec.name} ${version}.exe`);
+  const portableNsi = `
+!include "FileFunc.nsh"
+Unicode true
+Name "${appSpec.name} ${version}"
+OutFile "${portableOut}"
+${appIcoLine}
+RequestExecutionLevel user
+SilentInstall silent
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
+Section "Portable"
+  \${GetParameters} $R0
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR\\app"
+  File /r "${unpackedDir}\\*.*"
+  ExecWait '"$PLUGINSDIR\\app\\BeamDrop.exe" ${appSpec.flag} $R0'
+SectionEnd
+`;
+  const pNsiPath = path.join(os.tmpdir(), `${appSpec.name.toLowerCase()}-portable-${Date.now()}.nsi`);
+  fs.writeFileSync(pNsiPath, portableNsi, 'utf8');
+  try {
+    console.log(`Building standalone portable ${appSpec.name} ${version}.exe...`);
+    execFileSync(makensis, ['/V2', pNsiPath], { stdio: 'inherit' });
+    generatedFiles.push(`${appSpec.name} ${version}.exe`);
+  } finally {
+    try { fs.unlinkSync(pNsiPath); } catch {}
+  }
+
+  const setupOut = path.join(distDir, `${appSpec.name} Setup ${version}.exe`);
+  const setupNsi = `
+!include "MUI2.nsh"
+Unicode true
+Name "${appSpec.name} ${version}"
+OutFile "${setupOut}"
+${appIcoLine}
+InstallDir "$LOCALAPPDATA\\Programs\\${appSpec.name}"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+Section "Install"
+  SetOutPath "$INSTDIR"
+  File /r "${unpackedDir}\\*.*"
+  WriteUninstaller "$INSTDIR\\Uninstall.exe"
+  CreateShortcut "$DESKTOP\\${appSpec.name}.lnk" "$INSTDIR\\BeamDrop.exe" "${appSpec.flag}" "${appIco}"
+  CreateDirectory "$SMPROGRAMS\\${appSpec.name}"
+  CreateShortcut "$SMPROGRAMS\\${appSpec.name}\\${appSpec.name}.lnk" "$INSTDIR\\BeamDrop.exe" "${appSpec.flag}" "${appIco}"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${appSpec.name}" "DisplayName" "${appSpec.name}"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${appSpec.name}" "DisplayVersion" "${version}"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${appSpec.name}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${appSpec.name}" "UninstallString" '"$INSTDIR\\Uninstall.exe"'
+  IfSilent +2 0
+    Exec '"$INSTDIR\\BeamDrop.exe" ${appSpec.flag}'
+SectionEnd
+Section "Uninstall"
+  Delete "$DESKTOP\\${appSpec.name}.lnk"
+  RMDir /r "$SMPROGRAMS\\${appSpec.name}"
+  DeleteRegKey HKCU "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${appSpec.name}"
+  RMDir /r "$INSTDIR"
+SectionEnd
+`;
+  const sNsiPath = path.join(os.tmpdir(), `${appSpec.name.toLowerCase()}-setup-${Date.now()}.nsi`);
+  fs.writeFileSync(sNsiPath, setupNsi, 'utf8');
+  try {
+    console.log(`Building standalone installer ${appSpec.name} Setup ${version}.exe...`);
+    execFileSync(makensis, ['/V2', sNsiPath], { stdio: 'inherit' });
+    generatedFiles.push(`${appSpec.name} Setup ${version}.exe`);
+  } finally {
+    try { fs.unlinkSync(sNsiPath); } catch {}
+  }
+}
+
 const sums = [];
-for (const name of targets) {
+for (const name of generatedFiles) {
   const full = path.join(distDir, name);
   if (fs.existsSync(full)) {
     const hash = crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex');
@@ -107,4 +195,4 @@ for (const name of targets) {
   }
 }
 fs.writeFileSync(path.join(distDir, 'SHA256SUMS-windows-latest.txt'), sums.join('\n') + '\n', 'ascii');
-console.log(`Built ${outExe} (${fs.statSync(outExe).size} bytes)`);
+console.log(`Built ${outExe} and ${STANDALONE_APPS.length * 2} standalone app binaries.`);

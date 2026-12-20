@@ -6,7 +6,10 @@
   <title>BeamStream Player</title>
   <style>
     :root { --bg:#09090b; --surface:#0e0e11; --border:rgba(255,255,255,0.12); --text:#f4f4f5; --muted:#a1a1aa; --accent:#3b82f6; --success:#22c55e; --mono:"Geist Mono",ui-monospace,Menlo,monospace; }
-    * { box-sizing:border-box; margin:0; padding:0; }
+    * { box-sizing:border-box; margin:0; padding:0; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+    ::-webkit-scrollbar { width:6px; height:6px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
     body { background:var(--bg); color:var(--text); font-family:Inter,system-ui,sans-serif; height:100dvh; overflow:hidden; display:flex; flex-direction:column; user-select:none; }
     [data-reduce-motion="true"] * { transition:none !important; animation:none !important; }
     .hidden { display:none !important; }
@@ -55,6 +58,24 @@
   <div id="player-screen" class="player-stage hidden">
     <video id="stream-video" autoplay playsinline muted></video>
     <img id="fallback-img" class="hidden" alt="Stream fallback frame" />
+    <div id="lobby-overlay" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(9,9,11,0.88);z-index:8;padding:24px;">
+      <div class="auth-card" style="max-width:420px;">
+        <h3 id="lobby-title" style="font-size:16px;">Waiting for Host</h3>
+        <p id="lobby-text" style="font-size:13px;color:var(--muted);">Waiting for host to start stream. Check your audio and controller slot.</p>
+        <div id="lobby-stats" class="hidden" style="font-family:var(--mono);font-size:12px;color:var(--muted);"></div>
+      </div>
+    </div>
+    <div id="chat-drawer" class="hidden" style="position:absolute;right:12px;bottom:14px;width:300px;max-height:55vh;background:rgba(14,14,17,0.95);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;z-index:12;">
+      <div style="padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;">
+        <span>Room Chat</span>
+        <button id="btn-close-chat" type="button" class="btn" style="padding:2px 6px;">x</button>
+      </div>
+      <div id="viewer-chat-log" style="flex:1;overflow:auto;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:4px;"></div>
+      <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;">
+        <input id="viewer-chat-input" class="input" style="padding:6px 8px;font-size:12px;" placeholder="Message room..." />
+        <button id="btn-viewer-chat-send" type="button" class="btn btn-primary">Send</button>
+      </div>
+    </div>
     <div class="hud-top">
       <div class="hud-tag"><span class="dot"></span><span id="hud-status">LIVE · SPEC</span><span id="hud-stats" style="color:var(--muted);"></span></div>
       <div id="spec-hint" class="hud-tag">View-Only · Ask host for P1-P4</div>
@@ -67,6 +88,7 @@
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button id="btn-raise-hand" type="button" class="btn">Request Turn</button>
+        <button id="btn-chat" type="button" class="btn">Chat</button>
         <button id="btn-haptics" type="button" class="btn hidden active">Haptics: On</button>
         <button id="btn-snapshot" type="button" class="btn">Snapshot</button>
         <button id="btn-unmute" type="button" class="btn">Unmute</button>

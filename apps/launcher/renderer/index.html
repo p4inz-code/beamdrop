@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <title>Beam Launcher — P4inz Studio Suite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="window-shell">
+    <header class="titlebar">
+      <div class="tb-brand">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span class="tb-name">Beam Launcher</span>
+        <span class="ver-tag" id="ver-pill">v5.0.0</span>
+      </div>
+      <div class="tb-controls">
+        <button type="button" class="win-btn" id="btn-min" aria-label="Minimize">_</button>
+        <button type="button" class="win-btn" id="btn-max" aria-label="Maximize">[]</button>
+        <button type="button" class="win-btn" id="btn-close" aria-label="Close">x</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Launcher navigation">
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-page="apps">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Suite Apps</span>
+          </button>
+          <button type="button" class="nav-item" data-page="network">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Network &amp; Mesh</span>
+          </button>
+          <button type="button" class="nav-item" data-page="doctor">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <span>Beam Doctor</span>
+          </button>
+          <button type="button" class="nav-item" data-page="mcp">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>MCP &amp; CLI</span>
+          </button>
+          <button type="button" class="nav-item" data-page="profiles">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Studio Profiles</span>
+          </button>
+          <button type="button" class="nav-item" data-page="settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings &amp; Logs</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="footer-row">
+            <span class="muted">Zero-Cloud Suite</span>
+            <span class="mono muted" id="footer-mcp-port">MCP :5080</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <!-- Page 1: Suite Apps -->
+        <section class="page active" id="page-apps">
+          <div class="page-header">
+            <div>
+              <h1>Suite Applications</h1>
+              <p class="muted">Launch any tool in the 6-app local network studio suite.</p>
+            </div>
+            <button type="button" class="btn" id="btn-refresh-apps">Refresh Status</button>
+          </div>
+          <div class="app-list" id="app-list"></div>
+        </section>
+
+        <!-- Page 2: Network & Mesh -->
+        <section class="page" id="page-network">
+          <div class="page-header">
+            <div>
+              <h1>Network &amp; Mesh</h1>
+              <p class="muted">Active local adapters, CGNAT/Tailscale detection, and service ports.</p>
+            </div>
+            <button type="button" class="btn" id="btn-refresh-net">Scan Network</button>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Local Interfaces</div>
+            <div id="net-ifaces" class="table-wrap"></div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Suite Port Probes</div>
+            <div id="net-ports" class="table-wrap"></div>
+          </div>
+        </section>
+
+        <!-- Page 3: Beam Doctor -->
+        <section class="page" id="page-doctor">
+          <div class="page-header">
+            <div>
+              <h1>Beam Doctor</h1>
+              <p class="muted" id="doc-summary">Running pre-flight checks...</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn" id="btn-copy-doc">Copy JSON</button>
+              <button type="button" class="btn primary" id="btn-recheck">Re-Check</button>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div id="doc-list" class="doc-rows"></div>
+          </div>
+        </section>
+
+        <!-- Page 4: MCP & CLI -->
+        <section class="page" id="page-mcp">
+          <div class="page-header">
+            <div>
+              <h1>Localhost MCP Server &amp; CLI</h1>
+              <p class="muted" id="mcp-status-text">MCP Server: Stopped (127.0.0.1:5080)</p>
+            </div>
+            <button type="button" class="btn primary" id="btn-toggle-mcp">Start MCP Server</button>
+          </div>
+          <div class="panel-box pad">
+            <label class="field-label" for="mcp-config-box">Client Configuration (127.0.0.1 only, Bearer protected)</label>
+            <textarea id="mcp-config-box" class="code-area" readonly rows="7"></textarea>
+            <div class="btn-group mt-12">
+              <button type="button" class="btn" id="btn-copy-mcp">Copy Config JSON</button>
+              <span class="mono muted" id="mcp-copy-status"></span>
+            </div>
+          </div>
+          <div class="panel-box pad">
+            <div class="panel-title-plain">CLI Commands</div>
+            <pre class="code-block">beam drop          # Launch BeamDrop
+beam stream        # Launch BeamStream
+beam lock          # Launch BeamLock
+beam dailies       # Launch BeamDailies
+beam kvm           # Launch BeamKVM
+beam gate          # Launch BeamGate
+beam doctor --json # Run pre-flight checks</pre>
+          </div>
+        </section>
+
+        <!-- Page 5: Studio Profiles -->
+        <section class="page" id="page-profiles">
+          <div class="page-header">
+            <div>
+              <h1>Studio Profiles</h1>
+              <p class="muted">Export or validate zero-secret fleet configuration JSON.</p>
+            </div>
+            <button type="button" class="btn primary" id="btn-export-profile">Export Studio Profile</button>
+          </div>
+          <div class="panel-box pad">
+            <label class="field-label" for="profile-json">Validate / Inspect Profile JSON</label>
+            <textarea id="profile-json" class="code-area" rows="8" placeholder="Paste beam-studio-profile.json here to validate..."></textarea>
+            <div class="btn-group mt-12">
+              <button type="button" class="btn" id="btn-validate-profile">Validate Profile</button>
+              <span class="mono muted" id="profile-status"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 6: Settings & Logs -->
+        <section class="page" id="page-settings">
+          <div class="page-header">
+            <div>
+              <h1>Settings &amp; Logs</h1>
+              <p class="muted">Appearance and live launcher diagnostic buffer.</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn" id="btn-theme-toggle">Switch to Light Theme</button>
+              <button type="button" class="btn" id="btn-refresh-logs">Refresh Logs</button>
+            </div>
+          </div>
+          <div class="panel-box pad">
+            <div class="panel-title-plain">Recent Launcher Logs</div>
+            <pre id="logs-box" class="code-block">Loading...</pre>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
