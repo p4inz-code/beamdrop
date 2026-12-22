@@ -145,3 +145,12 @@ npm run test:e2e
 
 Copyright (C) 2026 Atharva Patil (`p4inz-code`).  
 BeamDrop is free software licensed under the [GNU General Public License v3.0 or later](LICENSE).
+
+## More from P4INZ
+
+- [Kanvaz](https://atharvapatil.tech/kanvaz/): Your references, connected.
+- [MINK](https://atharvapatil.tech/projects/mink/): A programming language that compiles to one native Windows .exe.
+- [Project Ascent](https://atharvapatil.tech/ascent/): A climber, a rotten tower, and levels that re-roll every time you die.
+- [Painz Browser](https://atharvapatil.tech/painz-browser/): A browser that keeps quiet.
+
+All projects are on [atharvapatil.tech/work](https://atharvapatil.tech/work/), the portfolio is [atharvapatil.tech](https://atharvapatil.tech/), the code is at [github.com/p4inz-code](https://github.com/p4inz-code) and email is [atharva.patil.cg@gmail.com](mailto:atharva.patil.cg@gmail.com).
