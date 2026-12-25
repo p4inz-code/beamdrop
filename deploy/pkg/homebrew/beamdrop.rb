@@ -1,6 +1,6 @@
 cask "beamdrop" do
   version "6.0.0"
-  sha256 "REPLACE_POST_FINAL_RELEASE_SHA256"
+  sha256 "dc38d5d46b6c42b82f84cdcfa479e2c80a68936f640419136cecbfd00756f496"
 
   url "https://github.com/p4inz-code/beamdrop/releases/download/v#{version}/BeamDrop-#{version}-arm64.dmg"
   name "BeamDrop"

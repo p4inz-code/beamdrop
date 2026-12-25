@@ -324,3 +324,46 @@ test('PC media preview allows localPreviewToken /remux on loopback, sets CORS he
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Native HID bridge validates keycodes, blocks privilege combos, and supports dryRun', async () => {
+  const { buildOsHidCommand, injectHidEvent } = require('../native/beam-hid/hid-bridge');
+  assert.throws(() => buildOsHidCommand({ combo: 'Ctrl+Alt+Del' }, 'win32'), /Blocked OS privilege/);
+  assert.throws(() => buildOsHidCommand({ type: 'key', code: 'a; rm -rf /' }, 'linux'), /Invalid HID key code/);
+
+  const winMove = buildOsHidCommand({ type: 'move', x: 99999, y: -5 }, 'win32');
+  assert.equal(winMove.bin, 'powershell.exe');
+  assert.ok(winMove.args.join(' ').includes('65535,0'));
+
+  const res = await injectHidEvent({ type: 'key', code: 'KeyA', down: true }, { dryRun: true, platform: 'linux' });
+  assert.equal(res.ok, true);
+  assert.equal(res.dryRun, true);
+});
+
+test('Shared P4inz Suite Picker modal is wired in BeamLock, BeamDailies, and BeamKVM renderers', () => {
+  const uiKitJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'shared', 'ui-kit', 'ui-kit.js'), 'utf8');
+  assert.ok(uiKitJs.includes('function openSuitePicker'));
+  for (const appName of ['beamlock', 'beamdailies', 'beamkvm']) {
+    const appJs = fs.readFileSync(path.join(__dirname, '..', 'apps', appName, 'renderer', 'app.js'), 'utf8');
+    assert.ok(appJs.includes('openSuitePicker('), `${appName} should use P4UiKit.openSuitePicker`);
+  }
+});
+
+test('BeamDailies Director Deck, BeamStream Tally Deck, and deploy/pkg real SHA256 hashes are valid', () => {
+  const dailiesSrv = fs.readFileSync(path.join(__dirname, '..', 'apps', 'beamdailies', 'server.js'), 'utf8');
+  assert.ok(dailiesSrv.includes('BeamDailies Director Deck'));
+  assert.ok(dailiesSrv.includes('/api/annotations'));
+
+  const streamViewerHtml = fs.readFileSync(path.join(__dirname, '..', 'apps', 'beamstream', 'viewer', 'index.html'), 'utf8');
+  assert.ok(streamViewerHtml.includes('tally-program'));
+  assert.ok(streamViewerHtml.includes('tally-standby'));
+
+  for (const rel of [
+    'deploy/pkg/winget/p4inz-code.BeamDrop.yaml',
+    'deploy/pkg/scoop/beamdrop.json',
+    'deploy/pkg/homebrew/beamdrop.rb'
+  ]) {
+    const content = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+    assert.equal(content.includes('REPLACE_POST_FINAL_RELEASE_SHA256'), false, `${rel} still has placeholder hash`);
+    assert.match(content, /[a-f0-9]{64}/, `${rel} must contain 64-char SHA-256`);
+  }
+});

@@ -89,10 +89,29 @@ class BeamDailiesServer {
       this._setHeaders(res, 'text/html; charset=utf-8');
       const state = this.engine.getState();
       const first = state.clips[0];
-      return res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeamDailies Review</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0d12;color:#e6e9ef;padding:16px}video{width:100%;max-height:60vh;background:#000;border:1px solid #232936;border-radius:8px}input,button{padding:8px 12px;border-radius:6px;border:1px solid #232936;background:#161a23;color:#e6e9ef}</style></head>
-<body><h3>BeamDailies Offline Review (${state.clips.length} clips)</h3>
-${first ? `<video id="v" controls src="/api/media/${first.id}?pin=${this.pin}"></video>` : '<p>No clips queued for review yet.</p>'}
+      return res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeamDailies Director Deck</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#09090b;color:#fafafa;padding:16px}.stage{position:relative;display:inline-block;width:100%}video{width:100%;max-height:58vh;background:#000;border:1px solid #27272a;border-radius:2px 10px 10px 10px;display:block}video.lut{filter:contrast(1.12) saturate(1.18) brightness(1.03)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}canvas.draw{pointer-events:auto;cursor:crosshair}.deck{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}button{padding:7px 11px;border-radius:2px 6px 6px 6px;border:1px solid #27272a;background:#18181c;color:#fafafa;cursor:pointer;font-size:12px}button.on{background:#3b82f6;border-color:#3b82f6}.tc{font-family:monospace;font-size:12px;color:#a1a1aa;margin-left:auto}</style></head>
+<body><h3>BeamDailies Director Deck (${state.clips.length} clips)</h3>
+${first ? `<div class="stage"><video id="v" controls src="/api/media/${first.id}?pin=${this.pin}"></video><canvas id="ann"></canvas></div>
+<div class="deck">
+  <button id="lut" type="button">LUT: Rec709</button>
+  <button id="draw" type="button">Draw Note</button>
+  <button type="button" onclick="v.currentTime=Math.max(0,v.currentTime-5)">-5s</button>
+  <button type="button" onclick="v.currentTime=Math.max(0,v.currentTime-1)">-1s</button>
+  <button type="button" onclick="v.currentTime+=1">+1s</button>
+  <button type="button" onclick="v.currentTime+=5">+5s</button>
+  <span class="tc" id="tc">00:00.00</span>
+</div>
+<script>
+const v=document.getElementById('v'),c=document.getElementById('ann'),ctx=c.getContext('2d'),tc=document.getElementById('tc');
+let drawing=false,pts=[];
+document.getElementById('lut').onclick=(e)=>{const on=v.classList.toggle('lut');e.target.classList.toggle('on',on);e.target.textContent=on?'LUT: Studio Film':'LUT: Rec709';};
+document.getElementById('draw').onclick=(e)=>{const on=c.classList.toggle('draw');e.target.classList.toggle('on',on);};
+v.ontimeupdate=()=>{const s=v.currentTime||0;tc.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String((s%60).toFixed(2)).padStart(5,'0');};
+c.onpointerdown=(e)=>{c.width=c.clientWidth;c.height=c.clientHeight;drawing=true;pts=[[e.offsetX,e.offsetY]];};
+c.onpointermove=(e)=>{if(!drawing)return;pts.push([e.offsetX,e.offsetY]);ctx.strokeStyle='#ef4444';ctx.lineWidth=2;ctx.beginPath();const p=pts[pts.length-2];ctx.moveTo(p[0],p[1]);ctx.lineTo(e.offsetX,e.offsetY);ctx.stroke();};
+c.onpointerup=()=>{if(!drawing)return;drawing=false;fetch('/api/annotations?pin=${this.pin}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clipId:'${first.id}',frame:Math.round((v.currentTime||0)*24),points:pts})}).catch(()=>{});};
+</script>` : '<p>No clips queued for review yet.</p>'}
 </body></html>`);
     }
 

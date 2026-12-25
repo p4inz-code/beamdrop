@@ -4,6 +4,6 @@
   "homepage": "https://p4inz-code.github.io/beamdrop/",
   "license": "GPL-3.0-or-later",
   "url": "https://github.com/p4inz-code/beamdrop/releases/download/v6.0.0/BeamDrop.6.0.0.exe",
-  "hash": "REPLACE_POST_FINAL_RELEASE_SHA256",
+  "hash": "b16706612e85ca921144159f56e57ddb3cdd1ca254532d3ba7b40389e5b531a5",
   "bin": "BeamDrop.6.0.0.exe"
 }

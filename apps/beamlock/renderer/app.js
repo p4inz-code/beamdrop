@@ -106,9 +106,17 @@ function render() {
 document.getElementById('btn-min').addEventListener('click', () => window.beamlock.minimize());
 document.getElementById('btn-max').addEventListener('click', () => window.beamlock.maximize());
 document.getElementById('btn-close').addEventListener('click', () => window.beamlock.close());
-document.getElementById('btn-pick').addEventListener('click', async () => {
-  const res = await window.beamlock.pickWorkspace();
-  if (res.ok) { state = { ...state, ...res }; render(); }
+document.getElementById('btn-pick').addEventListener('click', () => {
+  window.P4UiKit.openSuitePicker({
+    pickerPlaces: window.beamlock.pickerPlaces,
+    pickerList: window.beamlock.pickerList,
+    title: 'Select Studio Asset Folder',
+    foldersOnly: true,
+    onSelect: async ([dir]) => {
+      const res = await window.beamlock.setWorkspace(dir);
+      if (res.ok) { state = { ...state, ...res }; render(); }
+    }
+  });
 });
 document.getElementById('btn-scan').addEventListener('click', async () => {
   const res = await window.beamlock.scan();

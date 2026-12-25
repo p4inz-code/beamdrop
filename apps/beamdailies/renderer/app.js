@@ -76,14 +76,20 @@ function render() {
 document.getElementById('btn-min').addEventListener('click', () => window.beamdailies.minimize());
 document.getElementById('btn-max').addEventListener('click', () => window.beamdailies.maximize());
 document.getElementById('btn-close').addEventListener('click', () => window.beamdailies.close());
-document.getElementById('btn-queue').addEventListener('click', async () => {
-  const res = await window.beamdailies.pickVideo('proxy');
-  if (res.ok) { state = { ...state, ...res }; render(); }
-});
-document.getElementById('btn-review').addEventListener('click', async () => {
-  const res = await window.beamdailies.pickVideo('review');
-  if (res.ok) { state = { ...state, ...res }; render(); }
-});
+function openDailiesPicker(mode) {
+  window.P4UiKit.openSuitePicker({
+    pickerPlaces: window.beamdailies.pickerPlaces,
+    pickerList: window.beamdailies.pickerList,
+    title: mode === 'review' ? 'Add Video to Review Room' : 'Queue Video for Proxy Render',
+    multiple: true,
+    onSelect: async (paths) => {
+      const res = await window.beamdailies.addVideos({ paths, mode });
+      if (res.ok) { state = { ...state, ...res }; render(); }
+    }
+  });
+}
+document.getElementById('btn-queue').addEventListener('click', () => openDailiesPicker('proxy'));
+document.getElementById('btn-review').addEventListener('click', () => openDailiesPicker('review'));
 document.getElementById('btn-idle').addEventListener('click', async () => {
   const res = await window.beamdailies.setIdleAware(!state.idleAware);
   if (res.ok) { state = { ...state, ...res }; render(); }

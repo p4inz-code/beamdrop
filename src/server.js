@@ -188,6 +188,9 @@ class BeamDropServer extends EventEmitter {
     this.locale = ['en', 'es', 'hi', 'ar', 'fr', 'de', 'pt', 'ja', 'ko', 'zh', 'ru', 'id'].includes(options.locale) ? options.locale : 'en';
     this.transferSpeedLimit = [0, 10, 25].includes(Number(options.transferSpeedLimit)) ? Number(options.transferSpeedLimit) : 0;
     this.roomTitle = typeof options.roomTitle === 'string' ? options.roomTitle.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+    this.studioBrandName = typeof options.studioBrandName === 'string' ? options.studioBrandName.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+    this.studioWatermark = typeof options.studioWatermark === 'string' ? options.studioWatermark.replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 48) : '';
+    this.studioBadgePoweredBy = options.studioBadgePoweredBy !== false;
     this.customSlug = sanitizeSlug(options.customSlug || '');
     this.creatorLinks = sanitizeCreatorLinks(options.creatorLinks || []);
     this.captureProtected = Boolean(options.captureProtected);
@@ -685,6 +688,9 @@ class BeamDropServer extends EventEmitter {
     this.broadcast('state:updated', {
       locale: this.locale,
       roomTitle: this.roomTitle,
+      studioBrandName: this.studioBrandName,
+      studioWatermark: this.studioWatermark,
+      studioBadgePoweredBy: this.studioBadgePoweredBy,
       customSlug: this.customSlug,
       creatorLinks: this.creatorLinks,
       readOnlyRoom: this.readOnlyRoom,
@@ -1000,6 +1006,9 @@ class BeamDropServer extends EventEmitter {
           hwEncoder: this.ffmpegHwEncoder,
           locale: this.locale,
           roomTitle: this.roomTitle,
+          studioBrandName: this.studioBrandName,
+          studioWatermark: this.studioWatermark,
+          studioBadgePoweredBy: this.studioBadgePoweredBy,
           customSlug: this.customSlug,
           creatorLinks: this.creatorLinks,
           roomPush: this.roomBroadcast
@@ -1013,6 +1022,16 @@ class BeamDropServer extends EventEmitter {
       const thumbMatch = pathname.match(/^\/api\/thumb\/([a-zA-Z0-9-]+)$/);
       if (req.method === 'GET' && thumbMatch) {
         return await this.handleFileThumbnail(req, res, thumbMatch[1]);
+      }
+
+      const manifestMatch = pathname.match(/^\/api\/files\/([a-zA-Z0-9-]+)\/manifest$/);
+      if (req.method === 'GET' && manifestMatch) {
+        const item = this.sharedItems.get(manifestMatch[1]);
+        if (!item || item.isDirectory) return sendJson(res, 404, { error: 'File not found' });
+        const { computeChunkManifest } = require('./shared/native-core');
+        const chunkSize = Number(parsedUrl.searchParams.get('chunkSize')) || 4 * 1024 * 1024;
+        const manifest = await computeChunkManifest(item.filePath, chunkSize);
+        return sendJson(res, 200, { ok: true, id: item.id, name: item.name, ...manifest });
       }
 
       const fileMatch = pathname.match(/^\/api\/files\/([a-zA-Z0-9-]+)\/(stream|download|remux|subtitles)$/);

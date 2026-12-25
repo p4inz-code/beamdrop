@@ -58,6 +58,16 @@ app.whenReady().then(async () => {
 
   registerPickerHandlers(ipcMain);
 
+  ipcMain.handle('beamdailies:add-videos', (_e, { paths, mode } = {}) => {
+    for (const fp of (Array.isArray(paths) ? paths : [])) {
+      try {
+        if (mode === 'review') engine.addReviewClip({ filePath: fp });
+        else engine.addJob({ sourcePath: fp, preset: '1080p' });
+      } catch {}
+    }
+    return { ok: true, ...engine.getState() };
+  });
+
   ipcMain.handle('beamdailies:pick-video', async (_e, mode) => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: mode === 'review' ? 'Add Video to Review Room' : 'Queue Video for Proxy Render',

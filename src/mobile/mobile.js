@@ -259,6 +259,7 @@ async function loadInitialData(silent = false) {
     applyReadOnlyRoom(Boolean(filesData.readOnlyRoom));
     if (filesData.locale) applyMobileLocale(filesData.locale);
     applyRoomTitle(filesData.roomTitle || '');
+    applyStudioBranding(filesData);
     renderCreatorLinks(filesData.creatorLinks || []);
     if (filesData.roomPush) showRoomPushBanner(filesData.roomPush);
     renderFiles(filesData.files || []);
@@ -297,6 +298,33 @@ function applyMobileLocale(locale = 'en') {
   if (sendHero) sendHero.textContent = d.sendTitle;
   if ($('btn-send-files')) $('btn-send-files').textContent = d.chooseFiles;
   if ($('btn-send-clip')) $('btn-send-clip').textContent = d.sendClip;
+}
+
+function applyStudioBranding(data = {}) {
+  const brand = String(data.studioBrandName || '').trim();
+  const watermark = String(data.studioWatermark || '').trim();
+  const showBadge = data.studioBadgePoweredBy !== false;
+  if (brand) {
+    document.title = `${brand} · BeamDrop`;
+    const h1 = document.querySelector('.auth-titles h1');
+    if (h1) h1.textContent = brand;
+    const tb = document.querySelector('.brand-name');
+    if (tb) tb.textContent = brand;
+  }
+  let wmEl = document.getElementById('studio-watermark');
+  if (watermark) {
+    if (!wmEl) {
+      wmEl = document.createElement('div');
+      wmEl.id = 'studio-watermark';
+      wmEl.style.cssText = 'position:fixed;bottom:78px;right:14px;z-index:25;font-size:11px;opacity:0.42;pointer-events:none;font-family:var(--mono);';
+      document.body.appendChild(wmEl);
+    }
+    wmEl.textContent = watermark;
+  } else if (wmEl) {
+    wmEl.remove();
+  }
+  const attr = document.querySelector('.guest-attr');
+  if (attr) attr.classList.toggle('hidden', !showBadge);
 }
 
 function applyRoomTitle(roomTitle) {
@@ -436,6 +464,7 @@ function connectWebSocket() {
     } else if (msg.type === 'state:updated') {
       if (msg.payload?.locale) applyMobileLocale(msg.payload.locale);
       if (msg.payload?.roomTitle !== undefined) applyRoomTitle(msg.payload.roomTitle);
+      if (msg.payload?.studioBrandName !== undefined || msg.payload?.studioWatermark !== undefined) applyStudioBranding(msg.payload);
       if (msg.payload?.creatorLinks !== undefined) renderCreatorLinks(msg.payload.creatorLinks);
       if (msg.payload?.readOnlyRoom !== undefined) applyReadOnlyRoom(msg.payload.readOnlyRoom);
       if (msg.payload?.roomPush) showRoomPushBanner(msg.payload.roomPush);

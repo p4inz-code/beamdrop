@@ -169,6 +169,8 @@ async function startSession(token) {
       if (msg.layout) currentLayout = msg.layout;
       updateHud();
       updateLobbyOverlay(Boolean(msg.active), msg.lobbyMessage);
+      document.querySelector('.player-stage')?.classList.toggle('tally-program', Boolean(msg.active));
+      document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.active);
       if (Array.isArray(msg.chatHistory)) msg.chatHistory.forEach(appendViewerChat);
       pc = new RTCPeerConnection({ iceServers: msg.iceServers || [] });
       pc.ontrack = (e) => {
@@ -209,6 +211,8 @@ async function startSession(token) {
     } else if (msg.type === 'lobby_update') {
       const stats = msg.durationSec ? `Duration: ${msg.durationSec}s · Peak Viewers: ${msg.peakViewers || 0}` : '';
       updateLobbyOverlay(Boolean(msg.active), msg.active ? msg.lobbyMessage : msg.postMessage, stats);
+      document.querySelector('.player-stage')?.classList.toggle('tally-program', Boolean(msg.active));
+      document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.active);
     } else if (msg.type === 'panic_lock' || msg.type === 'kicked') {
       stopFrameFallback();
       if (pc) pc.close();

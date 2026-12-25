@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('beamlock', {
   getState: () => ipcRenderer.invoke('beamlock:get-state'),
+  pickerPlaces: () => ipcRenderer.invoke('beam:picker-places'),
+  pickerList: (opts) => ipcRenderer.invoke('beam:picker-list', opts),
+  setWorkspace: (dir) => ipcRenderer.invoke('beamlock:set-workspace', dir),
   pickWorkspace: () => ipcRenderer.invoke('beamlock:pick-workspace'),
   scan: () => ipcRenderer.invoke('beamlock:scan'),
   lock: (payload) => ipcRenderer.invoke('beamlock:lock', payload),

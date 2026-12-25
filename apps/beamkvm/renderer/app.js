@@ -87,9 +87,17 @@ document.getElementById('btn-vban').addEventListener('click', async () => {
   const res = await window.beamkvm.setAudio(!state?.audioMonitorEnabled);
   if (res.ok) { state = { ...state, ...res }; render(); }
 });
-document.getElementById('btn-queue-file').addEventListener('click', async () => {
-  const res = await window.beamkvm.queueFiles();
-  if (res.ok) { state = { ...state, ...res }; render(); }
+document.getElementById('btn-queue-file').addEventListener('click', () => {
+  window.P4UiKit.openSuitePicker({
+    pickerPlaces: window.beamkvm.pickerPlaces,
+    pickerList: window.beamkvm.pickerList,
+    title: 'Select Files to Drag-to-Beam',
+    multiple: true,
+    onSelect: async (paths) => {
+      const res = await window.beamkvm.queuePaths(paths);
+      if (res.ok) { state = { ...state, ...res }; render(); }
+    }
+  });
 });
 
 window.beamkvm.getState().then((s) => { state = s; render(); });

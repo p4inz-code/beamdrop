@@ -54,6 +54,15 @@ app.whenReady().then(async () => {
 
   registerPickerHandlers(ipcMain);
 
+  ipcMain.handle('beamlock:set-workspace', (_e, dir) => {
+    try {
+      engine.setWorkspace(dir);
+      return { ok: true, ...engine.getState() };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+
   ipcMain.handle('beamlock:pick-workspace', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'Select Studio Asset Folder',

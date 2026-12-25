@@ -35,6 +35,20 @@ jobs:
       - run: npm run test:hardgate
       - run: npm run test:beamstream
       - run: npm run test:mesh
+      - name: Build Rust beam-core sidecar (with sha256 manifest)
+        shell: bash
+        run: |
+          if command -v cargo >/dev/null 2>&1; then
+            cargo build --release --manifest-path native/beam-core/Cargo.toml
+            mkdir -p native/bin
+            if [ -f native/beam-core/target/release/beam-core.exe ]; then
+              cp native/beam-core/target/release/beam-core.exe native/bin/beam-core.exe
+              sha256sum native/bin/beam-core.exe > native/bin/beam-core.sha256
+            elif [ -f native/beam-core/target/release/beam-core ]; then
+              cp native/beam-core/target/release/beam-core native/bin/beam-core
+              sha256sum native/bin/beam-core > native/bin/beam-core.sha256
+            fi
+          fi
       - name: Build Electron artifacts
         run: npx electron-builder --publish never
       - name: Build Custom Option B Windows Installer

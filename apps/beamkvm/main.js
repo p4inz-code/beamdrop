@@ -79,6 +79,13 @@ app.whenReady().then(async () => {
 
   registerPickerHandlers(ipcMain);
 
+  ipcMain.handle('beamkvm:queue-paths', (_e, paths) => {
+    for (const fp of (Array.isArray(paths) ? paths : [])) {
+      try { engine.queueDragFile({ filePath: fp }); } catch {}
+    }
+    return { ok: true, ...engine.getState() };
+  });
+
   ipcMain.handle('beamkvm:queue-files', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'Select Files to Drag-to-Beam',
