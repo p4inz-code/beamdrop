@@ -1,10 +1,10 @@
 :root {
-  --bg: #0b0d12;
-  --surface: #11141b;
-  --surface-2: #161a23;
-  --border: #232936;
-  --text: #e6e9ef;
-  --muted: #8b94a7;
+  --bg: #09090b;
+  --surface: #111114;
+  --surface-2: #18181c;
+  --border: #27272a;
+  --text: #fafafa;
+  --muted: #a1a1aa;
   --accent: #3b82f6;
   --accent-hover: #2563eb;
   --ok: #22c55e;
@@ -23,24 +23,25 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .titlebar { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--surface); -webkit-app-region: drag; }
 .tb-left { display: flex; align-items: center; gap: 10px; }
 .tb-title { font-weight: 600; font-size: 13px; }
-.badge { font-family: var(--mono); font-size: 11px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); }
+.badge { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 2px 6px 6px 6px; color: var(--muted); }
 .tb-actions { display: flex; gap: 4px; -webkit-app-region: no-drag; }
-.win-btn { width: 28px; height: 24px; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 4px; cursor: pointer; font-family: var(--mono); font-size: 11px; }
+.win-btn { width: 28px; height: 24px; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 2px 6px 6px 6px; cursor: pointer; font-family: var(--mono); font-size: 11px; }
 .win-btn:hover { color: var(--text); background: var(--surface-2); }
 .workspace-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .ws-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ws-info .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-btns { display: flex; gap: 8px; flex-shrink: 0; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
-.input { flex: 1; height: 32px; padding: 0 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; outline: none; }
+.input { flex: 1; height: 32px; padding: 0 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 2px 6px 6px 6px; color: var(--text); font-size: 13px; outline: none; }
 .input:focus { border-color: var(--accent); }
-.btn { height: 30px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 120ms ease, border-color 120ms ease; }
-.btn:hover { border-color: #364154; background: #1c212d; }
+.btn { height: 30px; padding: 0 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 2px 6px 6px 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 140ms cubic-bezier(0.2, 0.9, 0.3, 1), border-color 140ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.btn:hover { border-color: #3f3f46; background: #202026; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-hover); }
 .btn.sm { height: 24px; padding: 0 8px; font-size: 11px; }
 .btn.danger { color: #fca5a5; border-color: #4c1d24; background: #261215; }
-.content-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 300px; }
+.content-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 300px; background: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px) 0 0 / 20px 20px var(--bg); }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 .panel { min-height: 0; overflow: auto; }
 .table-panel { border-right: 1px solid var(--border); }
 .asset-table { width: 100%; border-collapse: collapse; }

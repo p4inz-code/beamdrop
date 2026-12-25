@@ -1,0 +1,9 @@
+{
+  "version": "6.0.0",
+  "description": "Zero-cloud 1 TB local file transfer and studio pipeline suite by p4inz-code.",
+  "homepage": "https://p4inz-code.github.io/beamdrop/",
+  "license": "GPL-3.0-or-later",
+  "url": "https://github.com/p4inz-code/beamdrop/releases/download/v6.0.0/BeamDrop.6.0.0.exe",
+  "hash": "REPLACE_POST_FINAL_RELEASE_SHA256",
+  "bin": "BeamDrop.6.0.0.exe"
+}

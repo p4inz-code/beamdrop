@@ -50,6 +50,10 @@ const DEFAULT_SETTINGS = {
   roomTitle: '',
   customSlug: '',
   creatorLinks: [],
+  studioBrandName: '',
+  studioWatermark: '',
+  studioBadgePoweredBy: true,
+  reduceMotion: false,
   lastSeenVersion: '',
   windowBounds: { width: 1240, height: 820 }
 };

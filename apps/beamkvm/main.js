@@ -5,6 +5,7 @@ const os = require('os');
 const { BeamKvmEngine } = require('./engine');
 const { BeamKvmServer } = require('./server');
 const { DiagnosticsLogger } = require('../../src/logger');
+const { registerWindowControls, registerPickerHandlers } = require('../../src/shared/ipc-helpers');
 
 let mainWindow = null;
 let engine = null;
@@ -76,6 +77,8 @@ app.whenReady().then(async () => {
     }
   });
 
+  registerPickerHandlers(ipcMain);
+
   ipcMain.handle('beamkvm:queue-files', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'Select Files to Drag-to-Beam',
@@ -98,13 +101,7 @@ app.whenReady().then(async () => {
     return { ok: true, ...engine.getState() };
   });
 
-  ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
-  ipcMain.on('win:maximize', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-  });
-  ipcMain.on('win:close', () => mainWindow && mainWindow.close());
+  registerWindowControls(ipcMain, () => mainWindow);
 
   createWindow();
 });

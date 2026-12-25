@@ -4,6 +4,7 @@ const path = require('path');
 const os = require('os');
 const { BeamGateEngine } = require('./engine');
 const { DiagnosticsLogger } = require('../../src/logger');
+const { registerWindowControls } = require('../../src/shared/ipc-helpers');
 
 let mainWindow = null;
 let engine = null;
@@ -60,13 +61,7 @@ app.whenReady().then(async () => {
     return { ok: true, ...engine.generateWireGuardPair(opts) };
   });
 
-  ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
-  ipcMain.on('win:maximize', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-  });
-  ipcMain.on('win:close', () => mainWindow && mainWindow.close());
+  registerWindowControls(ipcMain, () => mainWindow);
 
   createWindow();
 });

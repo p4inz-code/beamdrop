@@ -1,0 +1,17 @@
+PackageIdentifier: p4inz-code.BeamDrop
+PackageVersion: 6.0.0
+PackageLocale: en-US
+Publisher: Atharva Patil (p4inz-code)
+PackageName: BeamDrop
+License: GPL-3.0-or-later
+ShortDescription: Zero-cloud 1 TB local file transfer, asset locking, dailies review, and live studio streaming.
+Installers:
+  - Architecture: x64
+    InstallerType: nullsoft
+    InstallerUrl: https://github.com/p4inz-code/beamdrop/releases/download/v6.0.0/BeamDrop.Setup.6.0.0.exe
+    InstallerSha256: REPLACE_POST_FINAL_RELEASE_SHA256
+    InstallerSwitches:
+      Silent: /S
+      SilentWithProgress: /S
+ManifestType: singleton
+ManifestVersion: 1.6.0

@@ -2,6 +2,15 @@
 
 All notable changes to **Beam Suite** (`BeamDrop`, `BeamStream`, `BeamLock`, `BeamDailies`, `BeamKVM`, `BeamGate`) are documented in this file.
 
+## [6.0.0] - 2026-12-25
+
+### Added & Improved
+- **Crash-Safe Studio Persistence (`src/shared/studio-store.js`)**: Added dual-engine storage with `fsync`-backed atomic JSON writes, `.bak` corruption recovery, symlink guards, schema migration, and optional `node:sqlite` WAL mode across `BeamGate`, `BeamKVM`, and `BeamDailies`.
+- **Tamper-Evident Audit Log & Studio Roles (`src/shared/audit-log.js`)**: Added Ed25519 studio identity keys, 4 role tiers (`Admin`, `Lead`, `Artist`, `Guest`), and an append-only SHA-256 hash-chained `.jsonl` log with signed checkpoints.
+- **NDA Airgap Compliance Proof (`apps/beamgate/engine.js`)**: Added `exportComplianceReport` and `verifyComplianceReport` to prove zero non-LAN egress with SHA-256 and Ed25519 verification.
+- **Signed BeamKVM HID & 10GbE Chunk Manifests (`apps/beamkvm/engine.js`, `native/beam-core/src/main.rs`)**: Added Ed25519 packet verification, sequence replay protection, cursor edge-crossing, and Windows `\\?\` long-path + `xxHash64` chunk manifests.
+- **Headless NAS Daemon, DCC Hooks & Kanvaz Parity (`bin/beam.js`, `deploy/`, `src/shared/ipc-helpers.js`)**: Added `beam serve --headless`, `beam audit verify`, Docker/systemd recipes, Winget/Scoop/Homebrew manifest templates, unified Kanvaz CSS tokens, and shared IPC helpers.
+
 ## [5.4.0] - 2026-12-21
 
 ### Added & Improved

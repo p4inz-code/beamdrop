@@ -129,10 +129,62 @@ function generateProofCsv(entries = []) {
   return [header, ...lines].join('\n');
 }
 
+function toExtendedPath(filePath) {
+  const resolved = path.resolve(filePath);
+  if (process.platform === 'win32' && resolved.length >= 240 && !resolved.startsWith('\\\\?\\')) {
+    if (resolved.startsWith('\\\\')) return `\\\\?\\UNC\\${resolved.slice(2)}`;
+    return `\\\\?\\${resolved}`;
+  }
+  return resolved;
+}
+
+async function computeChunkManifest(filePath, chunkSize = 4 * 1024 * 1024) {
+  const resolved = path.resolve(filePath);
+  const lst = fs.lstatSync(resolved);
+  if (lst.isSymbolicLink() || !lst.isFile()) {
+    throw new Error(`Refusing symlink or non-file target: ${resolved}`);
+  }
+  const safeChunkSize = Math.max(64 * 1024, Math.min(64 * 1024 * 1024, Number(chunkSize) || 4 * 1024 * 1024));
+  const sidecar = resolveOwnedSidecar();
+  if (sidecar) {
+    try {
+      const out = await new Promise((resolve, reject) => {
+        execFile(sidecar, ['verify-manifest', resolved, String(safeChunkSize)], { windowsHide: true, timeout: 60000 }, (err, stdout) => {
+          if (err) reject(err);
+          else resolve(JSON.parse(stdout));
+        });
+      });
+      return { engine: 'rust-beam-core', ...out };
+    } catch {
+      // Seamless fallback to Node
+    }
+  }
+  const fd = fs.openSync(toExtendedPath(resolved), 'r');
+  try {
+    const chunks = [];
+    const buf = Buffer.allocUnsafe(safeChunkSize);
+    let offset = 0;
+    let index = 0;
+    while (true) {
+      const bytesRead = fs.readSync(fd, buf, 0, safeChunkSize, offset);
+      if (bytesRead <= 0) break;
+      const digest = crypto.createHash('sha256').update(buf.subarray(0, bytesRead)).digest('hex').slice(0, 16);
+      chunks.push({ index, offset, size: bytesRead, sha256Prefix: digest });
+      offset += bytesRead;
+      index += 1;
+    }
+    return { engine: 'node-fallback', size: lst.size, chunkSize: safeChunkSize, chunks };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 module.exports = {
   resolveOwnedSidecar,
+  toExtendedPath,
   hashFileNode,
   hashFileFast,
+  computeChunkManifest,
   escapeXml,
   escapeCsvCell,
   generateMhlXml,

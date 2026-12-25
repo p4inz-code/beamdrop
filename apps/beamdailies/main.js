@@ -6,6 +6,7 @@ const os = require('os');
 const { BeamDailiesEngine } = require('./engine');
 const { BeamDailiesServer } = require('./server');
 const { DiagnosticsLogger } = require('../../src/logger');
+const { registerWindowControls, registerPickerHandlers } = require('../../src/shared/ipc-helpers');
 
 let mainWindow = null;
 let engine = null;
@@ -55,6 +56,8 @@ app.whenReady().then(async () => {
     ...engine.getState()
   }));
 
+  registerPickerHandlers(ipcMain);
+
   ipcMain.handle('beamdailies:pick-video', async (_e, mode) => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: mode === 'review' ? 'Add Video to Review Room' : 'Queue Video for Proxy Render',
@@ -99,13 +102,7 @@ app.whenReady().then(async () => {
     return { ok: true, filePath: save.filePath };
   });
 
-  ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
-  ipcMain.on('win:maximize', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-  });
-  ipcMain.on('win:close', () => mainWindow && mainWindow.close());
+  registerWindowControls(ipcMain, () => mainWindow);
 
   createWindow();
 });

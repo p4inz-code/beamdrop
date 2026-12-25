@@ -6,6 +6,8 @@ const { getNetworkInterfaces } = require('../../src/network');
 const { isValidPeerHost } = require('../../src/shared/mesh');
 const { exportFleetProfile } = require('../../src/shared/fleet-profile');
 const { sanitizeFilename } = require('../../src/security');
+const { StudioStore } = require('../../src/shared/studio-store');
+const { assertRolePermission } = require('../../src/shared/audit-log');
 
 const SUITE_PORTS = [
   { id: 'beamdrop', name: 'BeamDrop', port: 5050 },
@@ -43,15 +45,26 @@ function tcpProbe(host, port, timeoutMs = 600) {
 }
 
 class BeamGateEngine {
-  constructor({ logger = null } = {}) {
+  constructor({ logger = null, stateDir = null, storeMode = 'json', auditLog = null } = {}) {
     this.logger = logger;
-    this.nasTargets = [];
+    this.auditLog = auditLog;
+    this.store = stateDir
+      ? new StudioStore({ appId: 'beamgate', baseDir: stateDir, mode: storeMode })
+      : null;
+    const saved = this.store ? this.store.load({}) : {};
+    this.nasTargets = Array.isArray(saved.nasTargets) ? saved.nasTargets : [];
     this.policy = {
       airgapMode: false,
       readOnlyRoom: false,
       disablePin: false,
-      roomMode: false
+      roomMode: false,
+      ...(saved.policy && typeof saved.policy === 'object' ? saved.policy : {})
     };
+  }
+
+  _persist() {
+    if (!this.store) return;
+    this.store.saveSync({ nasTargets: this.nasTargets, policy: this.policy });
   }
 
   async getSnapshot() {
@@ -97,15 +110,96 @@ class BeamGateEngine {
     const idx = this.nasTargets.findIndex((t) => t.host === cleanHost && t.port === cleanPort);
     if (idx >= 0) this.nasTargets[idx] = entry;
     else this.nasTargets.unshift(entry);
+    this._persist();
     return entry;
   }
 
-  updatePolicy(patch = {}) {
+  updatePolicy(patch = {}, { actor = os.userInfo().username, role = 'Admin', identity = null } = {}) {
+    assertRolePermission(role, 'policy:update');
+    if (patch.airgapMode === false && this.policy.airgapMode === true) {
+      assertRolePermission(role, 'airgap:disable');
+    }
     if (typeof patch.airgapMode === 'boolean') this.policy.airgapMode = patch.airgapMode;
     if (typeof patch.readOnlyRoom === 'boolean') this.policy.readOnlyRoom = patch.readOnlyRoom;
     if (typeof patch.disablePin === 'boolean') this.policy.disablePin = patch.disablePin;
     if (typeof patch.roomMode === 'boolean') this.policy.roomMode = patch.roomMode;
-    return exportFleetProfile(this.policy, { version: '5.3.0' });
+    this._persist();
+    if (this.auditLog) {
+      this.auditLog.append({
+        actor,
+        role,
+        action: 'policy:update',
+        target: 'beamgate:policy',
+        meta: { ...this.policy },
+        privateKeyPem: identity?.privateKeyPem || null,
+        fingerprint: identity?.fingerprint || ''
+      });
+    }
+    return exportFleetProfile(this.policy, { version: '6.0.0' });
+  }
+
+  exportComplianceReport({ sessionId = null, outboundAttempts = [], identity = null } = {}) {
+    const blockedOrAttempted = (Array.isArray(outboundAttempts) ? outboundAttempts : [])
+      .map((a) => String(a || '').trim())
+      .filter(Boolean);
+    const nonLanViolations = blockedOrAttempted.filter((host) => {
+      if (host === '127.0.0.1' || host === '::1' || host === 'localhost') return false;
+      if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(host)) {
+        return false;
+      }
+      return true;
+    });
+    const compliant = Boolean(this.policy.airgapMode) && nonLanViolations.length === 0;
+    const report = {
+      schema: 'beamgate-nda-compliance-v1',
+      sessionId: sessionId || crypto.randomUUID().slice(0, 12),
+      generatedAt: new Date().toISOString(),
+      hostName: os.hostname(),
+      airgapMode: Boolean(this.policy.airgapMode),
+      readOnlyRoom: Boolean(this.policy.readOnlyRoom),
+      outboundAttemptCount: blockedOrAttempted.length,
+      nonLanViolations,
+      compliant
+    };
+    const digest = crypto.createHash('sha256').update(JSON.stringify(report)).digest('hex');
+    report.sha256 = digest;
+    if (identity?.privateKeyPem) {
+      report.fingerprint = identity.fingerprint || '';
+      report.signature = crypto.sign(null, Buffer.from(digest, 'utf8'), identity.privateKeyPem).toString('base64');
+    }
+    return report;
+  }
+
+  verifyComplianceReport(report, publicKeyPem = null) {
+    if (!report || typeof report !== 'object' || report.schema !== 'beamgate-nda-compliance-v1') {
+      return { valid: false, reason: 'Invalid report schema' };
+    }
+    const core = {
+      schema: report.schema,
+      sessionId: report.sessionId,
+      generatedAt: report.generatedAt,
+      hostName: report.hostName,
+      airgapMode: report.airgapMode,
+      readOnlyRoom: report.readOnlyRoom,
+      outboundAttemptCount: report.outboundAttemptCount,
+      nonLanViolations: report.nonLanViolations,
+      compliant: report.compliant
+    };
+    const expectedDigest = crypto.createHash('sha256').update(JSON.stringify(core)).digest('hex');
+    if (report.sha256 !== expectedDigest) {
+      return { valid: false, reason: 'Report SHA-256 tamper detected' };
+    }
+    if (publicKeyPem) {
+      if (!report.signature) return { valid: false, reason: 'Missing Ed25519 signature' };
+      const ok = crypto.verify(
+        null,
+        Buffer.from(expectedDigest, 'utf8'),
+        publicKeyPem,
+        Buffer.from(report.signature, 'base64')
+      );
+      if (!ok) return { valid: false, reason: 'Invalid Ed25519 signature' };
+    }
+    return { valid: true, compliant: Boolean(report.compliant), sha256: expectedDigest };
   }
 
   generateWireGuardPair({ address = '10.66.0.2/24', endpoint = '', peerPublicKey = '<PEER_PUBLIC_KEY>' } = {}) {

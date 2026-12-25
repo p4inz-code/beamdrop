@@ -6,6 +6,7 @@ const os = require('os');
 const { BeamLockEngine } = require('./engine');
 const { BeamLockServer } = require('./server');
 const { DiagnosticsLogger } = require('../../src/logger');
+const { registerWindowControls, registerPickerHandlers } = require('../../src/shared/ipc-helpers');
 
 let mainWindow = null;
 let engine = null;
@@ -50,6 +51,8 @@ app.whenReady().then(async () => {
     machine: os.hostname(),
     ...engine.getState()
   }));
+
+  registerPickerHandlers(ipcMain);
 
   ipcMain.handle('beamlock:pick-workspace', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
@@ -130,13 +133,7 @@ app.whenReady().then(async () => {
     }
   });
 
-  ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());
-  ipcMain.on('win:maximize', () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-  });
-  ipcMain.on('win:close', () => mainWindow && mainWindow.close());
+  registerWindowControls(ipcMain, () => mainWindow);
 
   createWindow();
 });

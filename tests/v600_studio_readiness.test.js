@@ -1,0 +1,277 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execFileSync } = require('child_process');
+
+const { StudioStore, sanitizePlainObject } = require('../src/shared/studio-store');
+const { StudioAuditLog, createStudioIdentity, assertRolePermission } = require('../src/shared/audit-log');
+const { BeamGateEngine } = require('../apps/beamgate/engine');
+const { BeamKvmEngine } = require('../apps/beamkvm/engine');
+const { BeamDailiesEngine } = require('../apps/beamdailies/engine');
+const { computeChunkManifest, toExtendedPath } = require('../src/shared/native-core');
+
+function makeTmpDir(prefix) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+test('StudioStore persists JSON, recovers from .bak, and strips prototype keys', () => {
+  const dir = makeTmpDir('beam-store-');
+  try {
+    const store = new StudioStore({ appId: 'testapp', baseDir: dir, mode: 'json' });
+    const poisoned = JSON.parse('{"ok":true,"__proto__":{"polluted":true},"nested":{"constructor":{"bad":1}}}');
+    store.saveSync(poisoned);
+    const loaded = store.load({});
+    assert.equal(loaded.ok, true);
+    assert.equal(({}).polluted, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(loaded, '__proto__'), false);
+
+    // Save second valid version, then corrupt primary JSON -> must recover from .bak
+    store.saveSync({ step: 2 });
+    fs.writeFileSync(store.jsonPath, '{corrupt json', 'utf8');
+    const recovered = store.load({});
+    assert.equal(recovered.ok, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('StudioStore supports sqlite/auto mode without throwing', () => {
+  const dir = makeTmpDir('beam-sqlite-');
+  try {
+    const store = new StudioStore({ appId: 'sqlapp', baseDir: dir, mode: 'auto' });
+    store.saveSync({ count: 42 });
+    const loaded = store.load({});
+    assert.equal(loaded.count, 42);
+    store.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('StudioAuditLog enforces RBAC, Ed25519 signatures, and detects 1-byte tampering', () => {
+  const dir = makeTmpDir('beam-audit-');
+  try {
+    const logPath = path.join(dir, 'audit.jsonl');
+    const audit = new StudioAuditLog({ logPath });
+    const admin = createStudioIdentity({ name: 'atharva', role: 'Admin' });
+    const artist = createStudioIdentity({ name: 'maya', role: 'Artist' });
+
+    assert.throws(() => assertRolePermission('Guest', 'policy:update'), /Permission denied/);
+    assert.throws(() => assertRolePermission('Artist', 'airgap:disable'), /Permission denied/);
+    assert.throws(() => assertRolePermission('Artist', 'lock:force-unlock'), /Permission denied/);
+
+    audit.append({
+      actor: admin.name,
+      role: 'Admin',
+      action: 'policy:update',
+      target: 'airgap',
+      privateKeyPem: admin.privateKeyPem,
+      fingerprint: admin.fingerprint
+    });
+    audit.append({
+      actor: artist.name,
+      role: 'Artist',
+      action: 'lock:acquire',
+      target: 'Content/Map.umap',
+      privateKeyPem: artist.privateKeyPem,
+      fingerprint: artist.fingerprint
+    });
+
+    const okRes = audit.verifyChain({
+      publicKeysByFingerprint: {
+        [admin.fingerprint]: admin.publicKeyPem,
+        [artist.fingerprint]: artist.publicKeyPem
+      }
+    });
+    assert.equal(okRes.valid, true);
+    assert.equal(okRes.count, 2);
+
+    // Tamper 1 character in audit.jsonl
+    const raw = fs.readFileSync(logPath, 'utf8');
+    fs.writeFileSync(logPath, raw.replace('Content/Map.umap', 'Content/Map.umas'), 'utf8');
+    const badRes = audit.verifyChain();
+    assert.equal(badRes.valid, false);
+    assert.equal(badRes.brokenAt, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('BeamGateEngine persists NAS targets/policies and exports signed NDA Airgap report', async () => {
+  const dir = makeTmpDir('beam-gate-');
+  try {
+    const audit = new StudioAuditLog({ logPath: path.join(dir, 'audit.jsonl') });
+    const admin = createStudioIdentity({ name: 'lead', role: 'Admin' });
+    const gate1 = new BeamGateEngine({ stateDir: dir, auditLog: audit });
+    gate1.updatePolicy({ airgapMode: true, readOnlyRoom: true }, { actor: 'lead', role: 'Admin', identity: admin });
+
+    assert.throws(
+      () => gate1.updatePolicy({ airgapMode: false }, { actor: 'guest', role: 'Guest' }),
+      /Permission denied/
+    );
+
+    const gate2 = new BeamGateEngine({ stateDir: dir });
+    assert.equal(gate2.policy.airgapMode, true);
+    assert.equal(gate2.policy.readOnlyRoom, true);
+
+    const cleanReport = gate2.exportComplianceReport({
+      outboundAttempts: ['127.0.0.1', '192.168.1.50', '100.64.0.9'],
+      identity: admin
+    });
+    assert.equal(cleanReport.compliant, true);
+    assert.ok(cleanReport.signature);
+
+    const leakyReport = gate2.exportComplianceReport({
+      outboundAttempts: ['192.168.1.50', '8.8.8.8']
+    });
+    assert.equal(leakyReport.compliant, false);
+    assert.deepEqual(leakyReport.nonLanViolations, ['8.8.8.8']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('BeamKvmEngine persists peers, pairs Ed25519 keys, and enforces edge-crossing + dead-man', () => {
+  const dir = makeTmpDir('beam-kvm-');
+  try {
+    const kvm1 = new BeamKvmEngine({ stateDir: dir });
+    const peer = kvm1.addPeer({ name: 'mac-studio', host: '192.168.1.44', edge: 'right' });
+    const id = createStudioIdentity({ name: 'mac-studio', role: 'Artist' });
+    kvm1.pairPeer(peer.id, id.publicKeyPem);
+    kvm1.setHidPolicy({ allowRemoteHid: true, edgeDwellPx: 10, deadManMs: 100 });
+
+    const kvm2 = new BeamKvmEngine({ stateDir: dir });
+    assert.equal(kvm2.peers.length, 1);
+    assert.equal(kvm2.peers[0].fingerprint, id.fingerprint);
+    assert.equal(kvm2.hidPolicy.allowRemoteHid, true);
+
+    const cross = kvm2.evaluateEdgeCrossing({ x: 1918, y: 500, screenW: 1920, screenH: 1080 });
+    assert.equal(cross.crossed, true);
+    assert.equal(cross.edge, 'right');
+
+    const blocked = kvm2.processHidPacket({ combo: 'Ctrl+Alt+Del' });
+    assert.equal(blocked.accepted, false);
+
+    const down = kvm2.processHidPacket({ type: 'key', code: 'ShiftLeft', down: true });
+    assert.equal(down.accepted, true);
+    const released = kvm2.enforceDeadMan(Date.now() + 500);
+    assert.deepEqual(released, ['ShiftLeft']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('BeamDailiesEngine persists jobs and review clips across restarts', () => {
+  const dir = makeTmpDir('beam-dailies-');
+  try {
+    const sampleFile = path.join(dir, 'shot01.mp4');
+    fs.writeFileSync(sampleFile, Buffer.alloc(1024, 7));
+
+    const d1 = new BeamDailiesEngine({ outputDir: path.join(dir, 'out'), stateDir: dir });
+    d1.addJob({ sourcePath: sampleFile, preset: '1080p' });
+    d1.addReviewClip({ filePath: sampleFile, title: 'Shot 01' });
+
+    const d2 = new BeamDailiesEngine({ outputDir: path.join(dir, 'out'), stateDir: dir });
+    assert.equal(d2.jobs.length, 1);
+    assert.equal(d2.clips.length, 1);
+    assert.equal(d2.clips[0].title, 'Shot 01');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('computeChunkManifest produces deterministic chunk hashes and respects extended paths', async () => {
+  const dir = makeTmpDir('beam-chunk-');
+  try {
+    const fp = path.join(dir, 'payload.bin');
+    fs.writeFileSync(fp, Buffer.alloc(150 * 1024, 0xab));
+    const manifest = await computeChunkManifest(fp, 64 * 1024);
+    assert.equal(manifest.size, 150 * 1024);
+    assert.equal(manifest.chunks.length, 3);
+    assert.equal(manifest.chunks[0].size, 64 * 1024);
+    assert.equal(manifest.chunks[2].size, 22 * 1024);
+    assert.equal(typeof toExtendedPath(fp), 'string');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('beam CLI supports audit verify and headless dry-run without Electron', () => {
+  const dir = makeTmpDir('beam-cli-');
+  try {
+    const logPath = path.join(dir, 'audit.jsonl');
+    const audit = new StudioAuditLog({ logPath });
+    audit.append({ actor: 'ci', role: 'Admin', action: 'policy:update', target: 'test' });
+
+    const binPath = path.join(__dirname, '..', 'bin', 'beam.js');
+    const auditOut = execFileSync(process.execPath, [binPath, 'audit', 'verify', '--log', logPath, '--json'], { encoding: 'utf8' });
+    const parsedAudit = JSON.parse(auditOut);
+    assert.equal(parsedAudit.valid, true);
+    assert.equal(parsedAudit.count, 1);
+
+    const serveOut = execFileSync(process.execPath, [binPath, 'serve', '--headless', '--modules=lock,dailies', '--dry-run'], { encoding: 'utf8' });
+    const parsedServe = JSON.parse(serveOut);
+    assert.equal(parsedServe.ok, true);
+    assert.equal(parsedServe.headless, true);
+    assert.equal(parsedServe.started.length, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('BeamGateEngine.verifyComplianceReport detects tampering and validates Ed25519 signatures', () => {
+  const gate = new BeamGateEngine({});
+  const admin = createStudioIdentity({ name: 'secops', role: 'Admin' });
+  gate.updatePolicy({ airgapMode: true }, { actor: 'secops', role: 'Admin', identity: admin });
+  const report = gate.exportComplianceReport({ outboundAttempts: ['192.168.1.10'], identity: admin });
+
+  const ok = gate.verifyComplianceReport(report, admin.publicKeyPem);
+  assert.equal(ok.valid, true);
+  assert.equal(ok.compliant, true);
+
+  const tampered = { ...report, compliant: false };
+  const badDigest = gate.verifyComplianceReport(tampered, admin.publicKeyPem);
+  assert.equal(badDigest.valid, false);
+
+  const other = createStudioIdentity({ name: 'rogue', role: 'Admin' });
+  const badSig = gate.verifyComplianceReport(report, other.publicKeyPem);
+  assert.equal(badSig.valid, false);
+});
+
+test('BeamKvmEngine.verifySignedHidPacket blocks unsigned, tampered, and replayed HID frames', () => {
+  const crypto = require('crypto');
+  const kvm = new BeamKvmEngine({});
+  const peer = kvm.addPeer({ name: 'render-01', host: '192.168.1.90', edge: 'left' });
+  const peerIdKey = createStudioIdentity({ name: 'render-01', role: 'Artist' });
+  kvm.pairPeer(peer.id, peerIdKey.publicKeyPem);
+  kvm.setHidPolicy({ allowRemoteHid: true });
+
+  const pkt1 = { seq: 1, type: 'key', code: 'KeyA', down: true };
+  const sig1 = crypto.sign(null, Buffer.from(JSON.stringify(pkt1), 'utf8'), peerIdKey.privateKeyPem).toString('base64');
+
+  assert.equal(kvm.verifySignedHidPacket({ peerId: peer.id, packet: pkt1, signature: sig1 }).accepted, true);
+  assert.equal(kvm.verifySignedHidPacket({ peerId: peer.id, packet: pkt1, signature: sig1 }).accepted, false);
+
+  const pkt2 = { seq: 2, type: 'key', code: 'KeyB', down: true };
+  assert.equal(kvm.verifySignedHidPacket({ peerId: peer.id, packet: pkt2, signature: sig1 }).accepted, false);
+
+  const released = kvm.disconnectPeer(peer.id);
+  assert.deepEqual(released, ['KeyA']);
+});
+
+test('StudioAuditLog.exportSignedCheckpoint produces verifiable head hash', () => {
+  const dir = makeTmpDir('beam-chk-');
+  try {
+    const audit = new StudioAuditLog({ logPath: path.join(dir, 'audit.jsonl') });
+    const admin = createStudioIdentity({ name: 'lead', role: 'Admin' });
+    audit.append({ actor: 'lead', role: 'Admin', action: 'policy:update', target: 'init' });
+    const cp = audit.exportSignedCheckpoint(admin);
+    assert.equal(cp.valid, true);
+    assert.equal(cp.count, 1);
+    assert.ok(cp.signature);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

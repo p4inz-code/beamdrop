@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 const { sanitizeFilename } = require('../../src/security');
 const { isValidPeerHost } = require('../../src/shared/mesh');
+const { StudioStore } = require('../../src/shared/studio-store');
 
 function parseCubeLut(cubeText) {
   const lines = String(cubeText || '').split(/\r?\n/);
@@ -45,19 +46,41 @@ function csvSafeCell(val) {
 }
 
 class BeamDailiesEngine {
-  constructor({ outputDir, logger = null } = {}) {
+  constructor({ outputDir, logger = null, stateDir = null, storeMode = 'json' } = {}) {
     this.outputDir = outputDir ? path.resolve(outputDir) : path.join(require('os').homedir(), 'Videos', 'BeamDailies');
     this.logger = logger;
-    this.jobs = [];
-    this.clips = [];
-    this.notesByClip = new Map();
-    this.annotationsByClip = new Map();
-    this.workers = [];
-    this.idleAware = true;
-    this.idleThresholdSec = 30;
-    this.pausedByUser = false;
+    this.store = stateDir
+      ? new StudioStore({ appId: 'beamdailies', baseDir: stateDir, mode: storeMode })
+      : null;
+    const saved = this.store ? this.store.load({}) : {};
+    this.jobs = Array.isArray(saved.jobs) ? saved.jobs : [];
+    this.clips = Array.isArray(saved.clips) ? saved.clips : [];
+    this.notesByClip = new Map(Object.entries(saved.notesByClip || {}));
+    this.annotationsByClip = new Map(Object.entries(saved.annotationsByClip || {}));
+    this.workers = Array.isArray(saved.workers) ? saved.workers : [];
+    this.idleAware = saved.idleAware !== undefined ? Boolean(saved.idleAware) : true;
+    this.idleThresholdSec = Number(saved.idleThresholdSec) || 30;
+    this.pausedByUser = Boolean(saved.pausedByUser);
     this.activeChild = null;
     this.ffmpegAvailable = this._detectFfmpeg();
+  }
+
+  _persist() {
+    if (!this.store) return;
+    const notesObj = {};
+    for (const [k, v] of this.notesByClip.entries()) notesObj[k] = v;
+    const annObj = {};
+    for (const [k, v] of this.annotationsByClip.entries()) annObj[k] = v;
+    this.store.saveSync({
+      jobs: this.jobs.slice(0, 200),
+      clips: this.clips.slice(0, 200),
+      notesByClip: notesObj,
+      annotationsByClip: annObj,
+      workers: this.workers,
+      idleAware: this.idleAware,
+      idleThresholdSec: this.idleThresholdSec,
+      pausedByUser: this.pausedByUser
+    });
   }
 
   _detectFfmpeg() {
@@ -101,6 +124,7 @@ class BeamDailiesEngine {
       finishedAt: null
     };
     this.jobs.push(job);
+    this._persist();
     return job;
   }
 
@@ -114,8 +138,9 @@ class BeamDailiesEngine {
       addedAt: new Date().toISOString()
     };
     this.clips.push(clip);
-    this.notesByClip.set(clip.id, []);
-    this.annotationsByClip.set(clip.id, []);
+    if (!this.notesByClip.has(clip.id)) this.notesByClip.set(clip.id, []);
+    if (!this.annotationsByClip.has(clip.id)) this.annotationsByClip.set(clip.id, []);
+    this._persist();
     return clip;
   }
 
