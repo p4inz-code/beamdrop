@@ -13,7 +13,10 @@ BeamStream: https://p4inz-code.github.io/beamdrop/beamstream.html
 ## Core Capabilities
 - Single files up to 1 TB streamed directly from disk with minimal RAM usage (ZIP64 STORE for folders)
 - HTTP 206 byte-range 4K video seeking in mobile Safari and Chrome with automatic .srt and .vtt subtitle loading
-- Zero-compression STORE ZIP streaming for folders and multi-file downloads
+- Zero-compression STORE ZIP streaming for folders plus mobile Select All (`All in 1 .ZIP` or `One by One` sequential downloads)
+- PC in-app media preview with loopback HTTPS trust, automatic FFmpeg `/remux` transcode fallback, and `Open in Player`
+- Dual-engine crash-safe `StudioStore` (atomic JSON + optional `node:sqlite` WAL), Ed25519 studio roles, and SHA-256 hash-chained `audit.jsonl`
+- 6-app Beam Suite (`BeamDrop`, `BeamStream`, `BeamLock`, `BeamDailies`, `BeamKVM`, `BeamGate`) plus `Beam Launcher`, `beam serve --headless`, and `Beam MCP` (`:5080`)
 - Room Mode supporting up to 128 simultaneous guest browsers with optional Read-Only Room lock
 - 4-digit rotating PIN + 1-click PC approval + Trusted Devices list
 - Privacy Eye, Auto-Mask on Blur, Panic Lock, Executable Caution badges, and Burn 60s self-destructing clipboard secrets

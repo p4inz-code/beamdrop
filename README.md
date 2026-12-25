@@ -30,12 +30,12 @@ BeamDrop runs a small transfer server right on your computer. Drop files or fold
 ### Beam Studio Suite Ecosystem
 | App | Role | Status |
 | :--- | :--- | :--- |
-| **BeamDrop** | 1 TB local Wi-Fi & USB file/media transfer, ZIP64, Capture Shield | Shipped (`v6.0.0`) |
-| **BeamStream** | Low-latency WebRTC game, emulator & screen stream + P1–P4 gamepads + lobby chat | Coming Soon (Suite Beta) |
-| **BeamLock** | Offline binary asset locking & `.mhl` / `.csv` SHA-256 vault | Coming Soon (Suite Preview) |
-| **BeamDailies** | Idle-aware FFmpeg proxy queue & LAN frame review notes | Coming Soon (Suite Preview) |
-| **BeamKVM** | Multi-PC LAN clipboard ring, edge topology & Drag-to-Beam | Coming Soon (Suite Preview) |
-| **BeamGate** | Private network, CGNAT diagnostics, NAS SMB probe & policy control | Coming Soon (Suite Preview) |
+| **BeamDrop** | 1 TB local Wi-Fi & USB file/media transfer, ZIP64, Select-All (`All in 1 .ZIP` or `One by One`), PC media player + transcode fallback, Capture Shield | Shipped (`v6.0.0`) |
+| **BeamStream** | OBS-level Scenes & Sources, Multi-Track Audio Mixer, 60s Instant Replay, 30+ emulators, P1–P4 gamepads, live `PROGRAM`/`STANDBY` Tally Deck & lobby chat | Shipped (`v6.0.0`) |
+| **BeamLock** | Offline binary asset locking (`.uasset`, `.blend`, `.psd`), Changelists/Shelve, Auto-Lock watch, `.mhl`/`.csv` SHA-256 vault & custom P4inz picker | Shipped (`v6.0.0`) |
+| **BeamDailies** | Idle-aware FFmpeg proxy queue, persistent jobs/notes, and mobile Director Deck (`.cube` LUT toggle, timecode jump, touch frame annotations) | Shipped (`v6.0.0`) |
+| **BeamKVM** | Multi-PC LAN clipboard ring, edge-crossing, Drag-to-Beam, Ed25519 signed HID frames + replay guard, 250ms dead-man failsafe & cross-OS native HID bridge | Shipped (`v6.0.0`) |
+| **BeamGate** | Private network, CGNAT diagnostics, `x25519` WireGuard config generator, NAS SMB `:445` probe, studio RBAC + hash-chained `audit.jsonl` & NDA Airgap compliance proof | Shipped (`v6.0.0`) |
 | **BeamComms** | Private-network Discord-style voice, video & text channels | Planned Idea (Not Built) |
 
 > **Watch the 17-second walkthrough video:** [docs/assets/media/beamdrop-promo.mp4](docs/assets/media/beamdrop-promo.mp4) or view it live on the [BeamDrop Visual Guide](https://p4inz-code.github.io/beamdrop/).
@@ -84,8 +84,9 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 ## Built for real-world files
 
 - **Large files without choking RAM**: Zero-copy 8 MB / 16 MB chunks, `1 MB` disk streams, ZIP64 folder streaming, and up to **32** concurrent upload streams handle files up to **1 TB** while keeping memory around 40 to 60 MB.
-- **Play, transcode, and read inside the app**: Stream videos (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, live `Original` / `1080p` / `720p` hardware-accelerated FFmpeg transcoding via `NVENC`/`QuickSync`/`AMF`, or `Open in VLC`), pinch/tap-zoom photos, play continuous audio playlists (`Prev`/`Next`), and read text/code/logs (up to **2 MB** preview cap).
-- **One-to-many, Read-Only Room, QR-Only & 1-tap ZIP**: Flip on **Room Mode** under **Connect** for up to **128** devices, lock rooms with **Read-Only Room** (block guest uploads), switch to **QR-Only Mode** (disable 4-digit PIN), share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Download All (.ZIP)** on mobile.
+- **Play, transcode, and read inside the app**: Stream videos on phone or PC (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, loopback HTTPS cert trust, automatic FFmpeg `/remux` transcode fallback for HEVC/MKV, `Open in Player` / `Open in VLC`), pinch/tap-zoom photos, play continuous audio playlists (`Prev`/`Next`), and read text/code/logs (up to **2 MB** preview cap).
+- **One-to-many, Read-Only Room, QR-Only & Dual Batch Download**: Flip on **Room Mode** under **Connect** for up to **128** devices, lock rooms with **Read-Only Room**, switch to **QR-Only Mode**, share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Select All** on mobile for any media type and choose **All in 1 .ZIP** or **One by One** sequential downloads.
+- **Studio Persistence, Roles, Audit Log & Headless NAS**: Crash-safe `StudioStore` (atomic `fsync` JSON + optional `node:sqlite` WAL), Ed25519 studio roles (`Admin`, `Lead`, `Artist`, `Guest`), SHA-256 hash-chained `audit.jsonl`, `BeamGate` verifiable NDA Airgap reports, headless NAS mode (`beam serve --headless --modules=lock,dailies`), Docker/systemd recipes, and Winget/Scoop/Homebrew manifests in `deploy/pkg/`.
 - **Shared Network Mesh & PC-to-PC Radar**: Automatically discover nearby BeamDrop and BeamStream PCs over mDNS + UDP LAN beacons, or add `Tailscale`, `ZeroTier`, and `WireGuard` peers to probe live online status.
 - **Watch Sync, `Ctrl+V` & CLI QR**: Sync uploads into your **Two-Way Watch Folder**, press `Ctrl+V` to beam clipboard screenshots as PNG, or run `node src/cli.js send <path>` for a terminal ASCII QR code.
 - **Mobile quick camera & folder upload**: Snap a photo or video, upload an entire folder (`webkitdirectory`), and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
