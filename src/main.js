@@ -738,6 +738,23 @@ function registerIpc() {
     }
   });
 
+  ipcMain.handle('app:open-file', async (_e, filePath) => {
+    if (typeof filePath !== 'string' || !filePath) return { ok: false };
+    const resolved = path.resolve(filePath);
+    const saveBase = path.resolve(server.saveDir);
+    const inSaveDir = resolved.startsWith(saveBase + path.sep);
+    const isShared = Array.from(server.sharedItems.values()).some((i) => i.filePath === resolved);
+    if (!inSaveDir && !isShared) return { ok: false, error: 'Path not in shared/save scope' };
+    try {
+      const lst = fs.lstatSync(resolved);
+      if (lst.isSymbolicLink() || !lst.isFile()) return { ok: false, error: 'Invalid file' };
+      const err = await shell.openPath(resolved);
+      return err ? { ok: false, error: err } : { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
   ipcMain.handle('app:paste-send-clipboard', () => {
     const text = clipboard.readText();
     if (!text || !text.trim()) return null;
@@ -1327,6 +1344,15 @@ async function runInstallerWindow() {
     }
   }
 }
+
+app.on('certificate-error', (event, _webContents, url, _error, _certificate, callback) => {
+  if (/^https:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(String(url || ''))) {
+    event.preventDefault();
+    callback(true);
+    return;
+  }
+  callback(false);
+});
 
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return;

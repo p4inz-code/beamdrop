@@ -808,7 +808,7 @@ class BeamDropServer extends EventEmitter {
       const ip = req.socket?.remoteAddress || '';
       const isLoopback = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
       const reqUrl = (req.url || '').split('?')[0];
-      if (!isLoopback || req.method !== 'GET' || !/^\/api\/files\/[^/]+\/(stream|subtitles)$/.test(reqUrl)) {
+      if (!isLoopback || req.method !== 'GET' || !/^\/api\/files\/[^/]+\/(stream|subtitles|remux)$/.test(reqUrl)) {
         return null;
       }
       return { id: 'local-pc', token, deviceName: 'PC Preview', ip: '127.0.0.1' };
@@ -1393,6 +1393,8 @@ class BeamDropServer extends EventEmitter {
         'Accept-Ranges': 'bytes',
         'Content-Length': chunkLen,
         'Content-Type': item.mimeType,
+        'Access-Control-Allow-Origin': '*',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
         'Content-Security-Policy': "sandbox; default-src 'none';"
       };
       if (mode === 'download') {
@@ -1412,6 +1414,8 @@ class BeamDropServer extends EventEmitter {
     res.writeHead(200, {
       'Content-Type': item.mimeType,
       'Content-Length': totalSize,
+      'Access-Control-Allow-Origin': '*',
+      'Cross-Origin-Resource-Policy': 'cross-origin',
       'Content-Security-Policy': "sandbox; default-src 'none';",
       'Accept-Ranges': 'bytes'
     });

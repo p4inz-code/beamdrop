@@ -518,8 +518,14 @@ async function openMediaPreview(file) {
   const imgEl = $('pc-image-player');
   const audioEl = $('pc-audio-player');
   const textEl = $('pc-text-player');
+  const statusEl = $('media-status');
+  if (statusEl) {
+    statusEl.textContent = '';
+    statusEl.classList.add('hidden');
+  }
   const url = previewStreamUrl(file);
 
+  videoEl.onerror = null;
   videoEl.pause();
   videoEl.classList.add('hidden');
   videoEl.removeAttribute('src');
@@ -533,7 +539,28 @@ async function openMediaPreview(file) {
   textEl.textContent = '';
 
   if (kind === 'video') {
+    let triedTranscode = false;
     videoEl.classList.remove('hidden');
+    videoEl.onerror = () => {
+      if (!triedTranscode && currentState?.localBaseUrl && currentState?.localPreviewToken) {
+        triedTranscode = true;
+        if (statusEl) {
+          statusEl.textContent = 'Transcoding video for in-app playback...';
+          statusEl.classList.remove('hidden');
+        }
+        videoEl.src = `${currentState.localBaseUrl}/api/files/${encodeURIComponent(file.id)}/remux?transcode=1&token=${encodeURIComponent(currentState.localPreviewToken)}`;
+        videoEl.load();
+        videoEl.play().catch(() => {});
+        return;
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Cannot decode this video in-app. Click "Open in Player" above.';
+        statusEl.classList.remove('hidden');
+      }
+    };
+    videoEl.onloadeddata = () => {
+      if (statusEl) statusEl.classList.add('hidden');
+    };
     videoEl.src = url;
     if (currentState?.localBaseUrl && currentState?.localPreviewToken) {
       const track = document.createElement('track');
@@ -544,6 +571,8 @@ async function openMediaPreview(file) {
       track.src = `${currentState.localBaseUrl}/api/files/${encodeURIComponent(file.id)}/subtitles?token=${encodeURIComponent(currentState.localPreviewToken)}`;
       videoEl.appendChild(track);
     }
+    videoEl.load();
+    videoEl.play().catch(() => {});
   } else if (kind === 'image') {
     imgEl.classList.remove('hidden');
     imgEl.src = url;
@@ -1270,6 +1299,13 @@ function closeMediaModal() {
 }
 
 $('btn-close-media').addEventListener('click', closeMediaModal);
+if ($('btn-media-open-external')) {
+  $('btn-media-open-external').addEventListener('click', () => {
+    if (currentPreviewFile?.filePath && window.beamdrop?.openFile) {
+      window.beamdrop.openFile(currentPreviewFile.filePath);
+    }
+  });
+}
 
 document.querySelectorAll('.modal').forEach((modalEl) => {
   modalEl.addEventListener('click', (e) => {

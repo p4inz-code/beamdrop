@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('beamdrop', {
   clearWatchDir: () => ipcRenderer.invoke('app:clear-watch-dir'),
   getWifiQr: (ssid, password) => ipcRenderer.invoke('app:get-wifi-qr', { ssid, password }),
   showInFolder: (filePath) => ipcRenderer.invoke('app:show-in-folder', filePath),
+  openFile: (filePath) => ipcRenderer.invoke('app:open-file', filePath),
   addPaths: (paths) => ipcRenderer.invoke('app:add-paths', paths),
   removeSharedItem: (id) => ipcRenderer.invoke('app:remove-shared', id),
   clearSharedItems: () => ipcRenderer.invoke('app:clear-shared'),

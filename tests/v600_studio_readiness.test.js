@@ -285,3 +285,42 @@ test('Mobile UI includes Select All and dual download options (All in 1 .ZIP and
   assert.ok(js.includes('function selectAllFiltered'));
   assert.ok(js.includes('async function downloadSelectedOneByOne'));
 });
+
+test('PC media preview allows localPreviewToken /remux on loopback, sets CORS headers, and includes transcode fallback', async () => {
+  const { BeamDropServer } = require('../src/server');
+  const dir = makeTmpDir('beam-preview-');
+  const mp4 = path.join(dir, 'clip.mp4');
+  fs.writeFileSync(mp4, Buffer.from('00000018667479706d703432', 'hex'));
+  const srv = new BeamDropServer({ port: 0, saveDir: dir });
+  try {
+    const startInfo = await srv.start();
+    const [item] = await srv.addSharedPaths([mp4]);
+    const port = startInfo?.port || srv.port;
+
+    const streamRes = await fetch(`http://127.0.0.1:${port}/api/files/${item.id}/stream?token=${encodeURIComponent(srv.localPreviewToken)}`);
+    assert.equal(streamRes.status, 200);
+    assert.equal(streamRes.headers.get('access-control-allow-origin'), '*');
+    assert.equal(streamRes.headers.get('cross-origin-resource-policy'), 'cross-origin');
+
+    const fakeRemuxReq = {
+      method: 'GET',
+      url: `/api/files/${item.id}/remux?transcode=1&token=${encodeURIComponent(srv.localPreviewToken)}`,
+      headers: { host: `127.0.0.1:${port}` },
+      socket: { remoteAddress: '127.0.0.1' }
+    };
+    assert.ok(srv.authenticateRequest(fakeRemuxReq));
+
+    const remoteAttempt = { ...fakeRemuxReq, socket: { remoteAddress: '192.168.1.99' } };
+    assert.equal(srv.authenticateRequest(remoteAttempt), null);
+
+    const mainJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
+    const appJs = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8');
+    assert.ok(mainJs.includes("app.on('certificate-error'"));
+    assert.ok(mainJs.includes("ipcMain.handle('app:open-file'"));
+    assert.ok(appJs.includes('remux?transcode=1'));
+    assert.ok(appJs.includes('videoEl.load()'));
+  } finally {
+    await srv.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

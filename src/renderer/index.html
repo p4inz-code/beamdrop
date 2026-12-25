@@ -335,10 +335,12 @@
       <div class="modal-header">
         <strong id="media-title" class="truncate">Preview</strong>
         <div class="btn-row">
+          <button id="btn-media-open-external" class="btn btn-sm">Open in Player</button>
           <button id="btn-media-reveal" class="btn btn-sm">Show in Folder</button>
           <button id="btn-close-media" class="btn btn-sm">Close</button>
         </div>
       </div>
+      <div id="media-status" class="item-sub hidden" style="padding:8px 2px;"></div>
       <video id="pc-video-player" class="hidden" controls playsinline preload="metadata"></video>
       <img id="pc-image-player" class="hidden" alt="Preview" />
       <audio id="pc-audio-player" class="hidden" controls></audio>
