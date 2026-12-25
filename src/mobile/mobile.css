@@ -660,6 +660,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   background: var(--surface-2);
   border: 1px solid var(--accent);
   border-radius: 4px;
@@ -1124,6 +1126,12 @@ input[type="checkbox"]:checked::after {
 .bottom-nav {
   backdrop-filter: saturate(180%) blur(14px);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+.batch-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 .mob-toolbar-meta {
   display: flex;

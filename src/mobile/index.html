@@ -87,6 +87,7 @@
       <div class="mob-toolbar-meta">
         <span id="mob-summary-text" class="mob-summary-text">0 items</span>
         <div class="sort-pills" role="group" aria-label="Sort files">
+          <button type="button" id="btn-top-select-all" class="sort-pill hidden">Select All</button>
           <button type="button" class="sort-pill active" data-sort="default">Recent</button>
           <button type="button" class="sort-pill" data-sort="name">Name</button>
           <button type="button" class="sort-pill" data-sort="size">Size</button>
@@ -143,7 +144,10 @@
         <button id="btn-select-all" class="btn-link">All</button>
         <button id="btn-clear-sel" class="btn-link">Clear</button>
       </div>
-      <button id="btn-download-zip" class="btn btn-primary btn-sm">Download .ZIP</button>
+      <div class="batch-actions">
+        <button id="btn-download-each" class="btn btn-sm">One by One</button>
+        <button id="btn-download-zip" class="btn btn-primary btn-sm">All in 1 .ZIP</button>
+      </div>
     </div>
 
     <div id="mobile-speed-receipt" class="speed-receipt-pill hidden"></div>

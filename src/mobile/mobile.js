@@ -630,17 +630,7 @@ function getFormatLabel(file) {
   return 'FILE';
 }
 
-function renderFiles(files, force = false) {
-  const sig = JSON.stringify(files);
-  if (!force && sig === lastFilesSig) return; // zero-jitter refresh
-  lastFilesSig = sig;
-  filesCache = files;
-  $('files-count').textContent = String(files.length);
-  const dlAllBtn = $('btn-dl-all');
-  if (dlAllBtn) dlAllBtn.classList.toggle('hidden', files.length < 2);
-  const list = $('files-list');
-  list.textContent = '';
-
+function getFilteredFiles(files = filesCache) {
   const filtered = files.filter((file) => {
     const isVideo = !file.isDirectory && file.mimeType.startsWith('video/');
     const isImage = !file.isDirectory && file.mimeType.startsWith('image/');
@@ -660,6 +650,23 @@ function renderFiles(files, force = false) {
   } else if (activeSort === 'size') {
     filtered.sort((a, b) => (b.size || 0) - (a.size || 0));
   }
+  return filtered;
+}
+
+function renderFiles(files, force = false) {
+  const sig = JSON.stringify(files);
+  if (!force && sig === lastFilesSig) return; // zero-jitter refresh
+  lastFilesSig = sig;
+  filesCache = files;
+  $('files-count').textContent = String(files.length);
+  const dlAllBtn = $('btn-dl-all');
+  if (dlAllBtn) dlAllBtn.classList.toggle('hidden', files.length < 2);
+  const list = $('files-list');
+  list.textContent = '';
+
+  const filtered = getFilteredFiles(files);
+  const topSelBtn = $('btn-top-select-all');
+  if (topSelBtn) topSelBtn.classList.toggle('hidden', filtered.length === 0);
 
   const summaryEl = $('mob-summary-text');
   if (summaryEl) {
@@ -912,21 +919,67 @@ function updateBatchBar() {
   }
 }
 
-$('btn-select-all').addEventListener('click', () => {
-  for (const f of filesCache) selectedIds.add(f.id);
+function selectAllFiltered() {
+  for (const f of getFilteredFiles(filesCache)) selectedIds.add(f.id);
   renderFiles(filesCache, true);
-});
+}
+
+$('btn-select-all').addEventListener('click', selectAllFiltered);
+if ($('btn-top-select-all')) {
+  $('btn-top-select-all').addEventListener('click', selectAllFiltered);
+}
 
 $('btn-clear-sel').addEventListener('click', () => {
   selectedIds.clear();
   renderFiles(filesCache, true);
 });
 
+let batchEachCancel = false;
+let batchEachRunning = false;
+
+async function downloadSelectedOneByOne(ids) {
+  const btn = $('btn-download-each');
+  if (batchEachRunning) {
+    batchEachCancel = true;
+    return;
+  }
+  batchEachRunning = true;
+  batchEachCancel = false;
+  const items = ids
+    .map((id) => filesCache.find((f) => f.id === id))
+    .filter(Boolean);
+  for (let i = 0; i < items.length; i++) {
+    if (batchEachCancel) break;
+    const f = items[i];
+    if (btn) btn.textContent = `${i + 1} / ${items.length}...`;
+    const a = document.createElement('a');
+    a.href = `/api/files/${encodeURIComponent(f.id)}/download`;
+    a.setAttribute('download', f.isDirectory ? `${f.name}.zip` : f.name);
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (i < items.length - 1) {
+      await new Promise((r) => setTimeout(r, 450));
+    }
+  }
+  batchEachRunning = false;
+  batchEachCancel = false;
+  if (btn) btn.textContent = 'One by One';
+}
+
 $('btn-download-zip').addEventListener('click', () => {
   if (selectedIds.size === 0) return;
   const ids = Array.from(selectedIds).join(',');
   location.href = `/api/zip?ids=${encodeURIComponent(ids)}`;
 });
+
+if ($('btn-download-each')) {
+  $('btn-download-each').addEventListener('click', () => {
+    if (selectedIds.size === 0) return;
+    downloadSelectedOneByOne(Array.from(selectedIds));
+  });
+}
 
 $('btn-dl-all').addEventListener('click', () => {
   if (filesCache.length === 0) return;

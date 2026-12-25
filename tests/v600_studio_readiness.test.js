@@ -275,3 +275,13 @@ test('StudioAuditLog.exportSignedCheckpoint produces verifiable head hash', () =
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Mobile UI includes Select All and dual download options (All in 1 .ZIP and One by One)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'mobile', 'index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'src', 'mobile', 'mobile.js'), 'utf8');
+  assert.ok(html.includes('id="btn-top-select-all"'));
+  assert.ok(html.includes('id="btn-download-each"'));
+  assert.ok(html.includes('id="btn-download-zip"'));
+  assert.ok(js.includes('function selectAllFiltered'));
+  assert.ok(js.includes('async function downloadSelectedOneByOne'));
+});
