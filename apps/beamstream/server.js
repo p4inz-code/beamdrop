@@ -520,6 +520,9 @@ class BeamStreamServer {
         if (!res.headersSent) sendJsonRes(res, 500, { error: 'Internal error' });
       });
     });
+    this.server.headersTimeout = 10_000;
+    this.server.requestTimeout = 30_000;
+    this.server.keepAliveTimeout = 65_000;
     this.wssStream = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
     this.wssGameSdk = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
@@ -755,6 +758,7 @@ class BeamStreamServer {
         }
       }
     }, 250);
+    this.deadManTimer.unref?.();
 
     await new Promise((resolve) => {
       this.server.listen(this.port, '0.0.0.0', () => {
@@ -784,8 +788,14 @@ class BeamStreamServer {
     }
     this.viewers.clear();
     if (this.wssStream) this.wssStream.close();
-    if (this.wssGameSdk) this.wssGameSdk.close();
+    if (this.wssGameSdk) {
+      for (const c of this.wssGameSdk.clients) {
+        try { c.close(); } catch (_) {}
+      }
+      this.wssGameSdk.close();
+    }
     if (this.server) {
+      this.server.closeAllConnections?.();
       await new Promise((resolve) => this.server.close(resolve));
     }
   }

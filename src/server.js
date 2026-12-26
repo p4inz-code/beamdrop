@@ -2352,6 +2352,7 @@ class BeamDropServer extends EventEmitter {
       await new Promise((r) => this.wss.close(r));
     }
     if (this.httpServer) {
+      this.httpServer.closeAllConnections?.();
       await new Promise((r) => this.httpServer.close(r));
     }
   }

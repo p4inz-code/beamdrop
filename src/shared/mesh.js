@@ -23,6 +23,7 @@ function probeHealth(host, port, timeoutMs = 1200) {
       hostname: host,
       port,
       path: '/api/health',
+      headers: { Connection: 'close' },
       timeout: timeoutMs
     }, (res) => {
       let raw = '';
@@ -158,15 +159,22 @@ class MeshDiscovery {
       byHost.set(d.host, cur);
     }
 
-    for (const m of this.manualPeers.values()) {
-      const cur = byHost.get(m.host) || { host: m.host, label: m.label, dropPort: null, streamPort: null, manual: true, online: false };
-      cur.manual = true;
-      if (probe) {
+    const manualList = [...this.manualPeers.values()];
+    if (probe && manualList.length > 0) {
+      await Promise.all(manualList.map(async (m) => {
+        const cur = byHost.get(m.host) || { host: m.host, label: m.label, dropPort: null, streamPort: null, manual: true, online: false };
+        cur.manual = true;
         const [dRes, sRes] = await Promise.all([probeHealth(m.host, 5050), probeHealth(m.host, 5070)]);
         if (dRes) { cur.dropPort = dRes.port; cur.online = true; }
         if (sRes) { cur.streamPort = sRes.port; cur.online = true; }
+        byHost.set(m.host, cur);
+      }));
+    } else {
+      for (const m of manualList) {
+        const cur = byHost.get(m.host) || { host: m.host, label: m.label, dropPort: null, streamPort: null, manual: true, online: false };
+        cur.manual = true;
+        byHost.set(m.host, cur);
       }
-      byHost.set(m.host, cur);
     }
 
     return [...byHost.values()];

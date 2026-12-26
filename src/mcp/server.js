@@ -69,7 +69,7 @@ function canonicalizeSafePaths(rawPaths) {
 }
 
 class BeamMcpServer {
-  constructor({ version = '4.3.0', token = null, onStagePaths = null, logger = null } = {}) {
+  constructor({ version = '6.0.0', token = null, onStagePaths = null, logger = null } = {}) {
     this.version = version;
     this.token = token || crypto.randomBytes(32).toString('hex');
     this.onStagePaths = onStagePaths;
@@ -242,6 +242,7 @@ class BeamMcpServer {
 
   stop() {
     if (this.httpServer) {
+      this.httpServer.closeAllConnections?.();
       this.httpServer.close();
       this.httpServer = null;
     }
