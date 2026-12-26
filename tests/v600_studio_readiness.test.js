@@ -367,3 +367,14 @@ test('BeamDailies Director Deck, BeamStream Tally Deck, and deploy/pkg real SHA2
     assert.match(content, /[a-f0-9]{64}/, `${rel} must contain 64-char SHA-256`);
   }
 });
+
+test('All 4 extra suite apps use BeamDrop-grade suite-shell rail, Dark/Light themes, and SVG titlebar controls', () => {
+  for (const appName of ['beamlock', 'beamdailies', 'beamkvm', 'beamgate']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'apps', appName, 'renderer', 'index.html'), 'utf8');
+    assert.ok(html.includes('suite-shell.css'), `${appName} missing suite-shell.css`);
+    assert.ok(html.includes('suite-shell.js'), `${appName} missing suite-shell.js`);
+    assert.ok(html.includes('class="nav-rail"'), `${appName} missing 220px left nav-rail`);
+    assert.ok(html.includes('id="btn-shell-theme"'), `${appName} missing Dark/Light theme toggle`);
+    assert.equal(html.includes('>x</button>'), false, `${appName} must use SVG close icon instead of text x`);
+  }
+});

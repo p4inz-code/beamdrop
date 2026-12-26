@@ -13,6 +13,10 @@ function render() {
   document.getElementById('cgnat-badge').textContent = snap.cgnatDetected ? 'CGNAT / Mesh Active' : 'Direct LAN';
   document.getElementById('btn-pol-airgap').textContent = `Airgap Policy: ${snap.policy?.airgapMode ? 'ON' : 'OFF'}`;
   document.getElementById('btn-pol-ro').textContent = `Read-Only Room: ${snap.policy?.readOnlyRoom ? 'ON' : 'OFF'}`;
+  const navNet = document.getElementById('nav-net-count');
+  if (navNet) navNet.textContent = String((snap.ports || []).length + (snap.interfaces || []).length);
+  const navNas = document.getElementById('nav-nas-count');
+  if (navNas) navNas.textContent = String((snap.nasTargets || []).length);
 
   const netEl = document.getElementById('net-list');
   netEl.innerHTML = '';
@@ -78,4 +82,5 @@ document.getElementById('btn-pol-ro').addEventListener('click', async () => {
   if (res.ok) { snap = { ...snap, ...res }; render(); }
 });
 
+window.BeamSuiteShell?.initShell({ defaultView: 'mesh', storageKey: 'beamgate-theme' });
 window.beamgate.getSnapshot().then((s) => { snap = s; render(); });

@@ -14,6 +14,10 @@ function render() {
   document.getElementById('ffmpeg-badge').textContent = state.ffmpegAvailable ? 'FFmpeg: Ready' : 'FFmpeg: Not in PATH';
   document.getElementById('btn-idle').textContent = `Idle-Aware GPU: ${state.idleAware ? 'ON' : 'OFF'}`;
   document.getElementById('btn-pause').textContent = state.pausedByUser ? 'Resume Queue' : 'Pause Queue';
+  const navJobs = document.getElementById('nav-jobs-count');
+  if (navJobs) navJobs.textContent = String((state.jobs || []).length);
+  const navClips = document.getElementById('nav-clips-count');
+  if (navClips) navClips.textContent = String((state.clips || []).length);
 
   const jobsEl = document.getElementById('jobs-list');
   jobsEl.innerHTML = '';
@@ -99,6 +103,7 @@ document.getElementById('btn-pause').addEventListener('click', async () => {
   if (res.ok) { state = { ...state, ...res }; render(); }
 });
 
+window.BeamSuiteShell?.initShell({ defaultView: 'queue', storageKey: 'beamdailies-theme' });
 window.beamdailies.getState().then((s) => { state = s; render(); });
 setInterval(async () => {
   const s = await window.beamdailies.getState();

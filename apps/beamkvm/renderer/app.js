@@ -17,6 +17,10 @@ function render() {
   if (document.getElementById('btn-vban')) {
     document.getElementById('btn-vban').textContent = `LAN PCM Audio: ${state.audioMonitorEnabled ? 'ON' : 'OFF'}`;
   }
+  const navPeers = document.getElementById('nav-peers-count');
+  if (navPeers) navPeers.textContent = String((state.peers || []).length);
+  const navClip = document.getElementById('nav-clip-count');
+  if (navClip) navClip.textContent = String((state.clipboard || []).length + (state.dragQueue || []).length);
 
   const peersEl = document.getElementById('peers-list');
   peersEl.innerHTML = '';
@@ -100,4 +104,5 @@ document.getElementById('btn-queue-file').addEventListener('click', () => {
   });
 });
 
+window.BeamSuiteShell?.initShell({ defaultView: 'peers', storageKey: 'beamkvm-theme' });
 window.beamkvm.getState().then((s) => { state = s; render(); });

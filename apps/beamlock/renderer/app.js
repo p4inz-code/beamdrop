@@ -26,6 +26,10 @@ function render() {
   const files = (state.files || []).filter((f) => !q || f.relPath.toLowerCase().includes(q));
   const lockedCount = Object.keys(state.locks || {}).length;
   document.getElementById('counts-label').textContent = `${files.length} files · ${lockedCount} locked`;
+  const navAssets = document.getElementById('nav-assets-count');
+  if (navAssets) navAssets.textContent = String(files.length);
+  const navHist = document.getElementById('nav-history-count');
+  if (navHist) navHist.textContent = String((state.history || []).length);
 
   const tbody = document.getElementById('asset-tbody');
   tbody.innerHTML = '';
@@ -146,4 +150,5 @@ document.getElementById('filter-input').addEventListener('input', (e) => {
   render();
 });
 
+window.BeamSuiteShell?.initShell({ defaultView: 'assets', storageKey: 'beamlock-theme' });
 window.beamlock.getState().then((s) => { state = s; render(); });
