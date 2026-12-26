@@ -2,6 +2,27 @@
 (function attachCompositor(global) {
   const ALLOWED_SOURCE_TYPES = new Set(['capture', 'webcam', 'text', 'color', 'image']);
   const ALLOWED_TRANSITIONS = new Set(['cut', 'fade', 'slide']);
+  const ALLOWED_MASKS = new Set(['none', 'circle', 'kanvaz']);
+  const ALLOWED_LUTS = new Set(['none', 'film', 'warm', 'noir']);
+  const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+  function defaultFilters() {
+    return {
+      cropTop: 0,
+      cropRight: 0,
+      cropBottom: 0,
+      cropLeft: 0,
+      opacity: 1,
+      mask: 'none',
+      lut: 'none',
+      chromaKey: { enabled: false, color: '#00ff00', tolerance: 35 }
+    };
+  }
+
+  function clampNum(val, min, max, fallback) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  }
 
   class SceneCompositor {
     constructor({ width = 1920, height = 1080 } = {}) {
@@ -108,6 +129,7 @@
         visible: spec.visible !== false,
         locked: Boolean(spec.locked),
         opacity: Math.max(0, Math.min(1, spec.opacity === undefined ? 1 : Number(spec.opacity))),
+        filters: defaultFilters(),
         text: type === 'text' ? String(spec.text || 'BeamStream Overlay').slice(0, 160) : '',
         color: typeof spec.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(spec.color) ? spec.color : '#111114'
       };
@@ -212,6 +234,88 @@
         }
       }
       this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, alpha);
+    }
+
+    setSourceFilters(sceneId, sourceId, patch = {}) {
+      const scene = this.scenes.find((s) => s.id === sceneId);
+      const src = scene?.sources.find((x) => x.id === sourceId);
+      if (!src || src.locked) return null;
+      const cur = src.filters || defaultFilters();
+      const next = {
+        cropTop: clampNum(patch.cropTop, 0, 0.45, cur.cropTop),
+        cropRight: clampNum(patch.cropRight, 0, 0.45, cur.cropRight),
+        cropBottom: clampNum(patch.cropBottom, 0, 0.45, cur.cropBottom),
+        cropLeft: clampNum(patch.cropLeft, 0, 0.45, cur.cropLeft),
+        opacity: clampNum(patch.opacity, 0.05, 1, cur.opacity),
+        mask: ALLOWED_MASKS.has(patch.mask) ? patch.mask : cur.mask,
+        lut: ALLOWED_LUTS.has(patch.lut) ? patch.lut : cur.lut,
+        chromaKey: {
+          enabled: patch.chromaKey?.enabled !== undefined ? Boolean(patch.chromaKey.enabled) : cur.chromaKey.enabled,
+          color: typeof patch.chromaKey?.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.chromaKey.color)
+            ? patch.chromaKey.color
+            : cur.chromaKey.color,
+          tolerance: clampNum(patch.chromaKey?.tolerance, 0, 100, cur.chromaKey.tolerance)
+        }
+      };
+      src.filters = next;
+      src.opacity = next.opacity;
+      return next;
+    }
+
+    exportProfile({ hotkeys = {}, layout = 'Game Caster' } = {}) {
+      return {
+        schema: 'beamstream-profile-v1',
+        exportedAt: new Date().toISOString(),
+        layout: String(layout || 'Game Caster').slice(0, 32),
+        activeSceneId: this.activeSceneId,
+        scenes: JSON.parse(JSON.stringify(this.scenes)),
+        hotkeys: hotkeys && typeof hotkeys === 'object' ? { ...hotkeys } : {}
+      };
+    }
+
+    importProfile(raw) {
+      if (!raw || typeof raw !== 'object' || raw.schema !== 'beamstream-profile-v1') {
+        throw new Error('Invalid .beamprofile.json schema');
+      }
+      if (!Array.isArray(raw.scenes) || raw.scenes.length === 0) {
+        throw new Error('Profile has no scenes');
+      }
+      const cleanScenes = [];
+      for (const sc of raw.scenes.slice(0, 20)) {
+        if (!sc || typeof sc !== 'object') continue;
+        const cleanSources = [];
+        for (const s of (Array.isArray(sc.sources) ? sc.sources : []).slice(0, 40)) {
+          if (!s || typeof s !== 'object') continue;
+          const sanitized = {};
+          for (const [k, v] of Object.entries(s)) {
+            if (!DANGEROUS_KEYS.has(k)) sanitized[k] = v;
+          }
+          cleanSources.push({
+            id: String(sanitized.id || `src-${++this._seq}`).slice(0, 32),
+            type: ALLOWED_SOURCE_TYPES.has(sanitized.type) ? sanitized.type : 'text',
+            label: String(sanitized.label || 'Source').slice(0, 48),
+            x: clampNum(sanitized.x, 0, this.width, 0),
+            y: clampNum(sanitized.y, 0, this.height, 0),
+            w: clampNum(sanitized.w, 32, this.width, 480),
+            h: clampNum(sanitized.h, 32, this.height, 270),
+            visible: sanitized.visible !== false,
+            locked: Boolean(sanitized.locked),
+            opacity: clampNum(sanitized.opacity, 0.05, 1, 1),
+            filters: { ...defaultFilters(), ...(sanitized.filters && typeof sanitized.filters === 'object' ? sanitized.filters : {}) },
+            color: typeof sanitized.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(sanitized.color) ? sanitized.color : '#111114',
+            text: typeof sanitized.text === 'string' ? sanitized.text.slice(0, 160) : ''
+          });
+        }
+        cleanScenes.push({
+          id: String(sc.id || `scene-${++this._seq}`).slice(0, 32),
+          name: String(sc.name || 'Scene').slice(0, 48),
+          sources: cleanSources
+        });
+      }
+      if (!cleanScenes.length) throw new Error('No valid scenes in profile');
+      this.scenes = cleanScenes;
+      this.activeSceneId = cleanScenes.some((s) => s.id === raw.activeSceneId) ? raw.activeSceneId : cleanScenes[0].id;
+      return { scenes: this.scenes.length, layout: String(raw.layout || 'Game Caster') };
     }
   }
 

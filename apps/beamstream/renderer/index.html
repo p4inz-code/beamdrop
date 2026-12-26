@@ -58,6 +58,10 @@
         <button type="button" class="obs-menu-btn" data-menu="view">View</button>
         <div class="obs-menu-drop hidden" id="menu-view">
           <button type="button" class="obs-drop-act" data-act="toggle-dual">Toggle Dual Preview/Program</button>
+          <button type="button" class="obs-drop-act" data-act="ws-game">Workspace: Game Caster</button>
+          <button type="button" class="obs-drop-act" data-act="ws-movie">Workspace: Movie Night</button>
+          <button type="button" class="obs-drop-act" data-act="ws-coop">Workspace: Co-Op Arena</button>
+          <button type="button" class="obs-drop-act" data-act="ws-minimal">Workspace: Minimal Cast</button>
           <button type="button" class="obs-drop-act" data-act="toggle-theme">Switch Dark / Light Theme</button>
         </div>
       </div>
@@ -65,7 +69,9 @@
         <button type="button" class="obs-menu-btn" data-menu="docks">Docks</button>
         <div class="obs-menu-drop hidden" id="menu-docks">
           <button type="button" class="obs-drop-act" data-act="toggle-stats">Toggle Stats Dock</button>
-          <button type="button" class="obs-drop-act" data-act="toggle-dock">Toggle Studio 5-Dock Rack</button>
+          <button type="button" class="obs-drop-act" data-act="toggle-dock">Toggle Studio Dock Rack</button>
+          <button type="button" class="obs-drop-act" data-act="popout-preview">Pop-Out Preview Window</button>
+          <button type="button" class="obs-drop-act" data-act="popout-stats">Pop-Out Stats Window</button>
         </div>
       </div>
       <div class="obs-menu-item">
@@ -380,6 +386,24 @@
               <span>Post-Stream Ended Message</span>
               <input id="input-post-msg" type="text" class="input" style="width:320px;" value="Stream ended. Thanks for joining." />
             </div>
+            <div class="sdk-row">
+              <span>Recording Container</span>
+              <div class="custom-select" id="cs-container">
+                <button type="button" class="custom-select-trigger"><span id="container-label">MKV (Crash-Safe)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                <div class="custom-select-menu">
+                  <button type="button" class="custom-select-opt active" data-val="mkv">MKV (Crash-Safe)</button>
+                  <button type="button" class="custom-select-opt" data-val="webm">WebM (Zero-Remux)</button>
+                </div>
+              </div>
+            </div>
+            <div class="sdk-row">
+              <span>Hardware Encoder &amp; Pre-Flight</span>
+              <code id="preflight-summary" class="mono">Checking GPU encoders...</code>
+            </div>
+            <div class="sdk-row">
+              <span>Redacted Support Bundle (Hardware + Last 100 Logs)</span>
+              <button id="btn-copy-support" type="button" class="btn btn-sm">Copy Support Bundle</button>
+            </div>
           </div>
         </section>
       </main>
@@ -396,6 +420,7 @@
   <script src="../compositor.js"></script>
   <script src="../audio-mixer.js"></script>
   <script src="../recorder.js"></script>
+  <script src="../hotkeys.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

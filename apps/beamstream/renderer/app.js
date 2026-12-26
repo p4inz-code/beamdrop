@@ -806,9 +806,72 @@ window.addEventListener('DOMContentLoaded', async () => {
       else if (a === 'toggle-theme') $('btn-theme')?.click();
       else if (a === 'toggle-stats') $('obs-stats-card')?.classList.toggle('hidden');
       else if (a === 'toggle-dock') $('btn-studio-toggle')?.click();
+      else if (a === 'popout-stats') window.beamstream.popoutDock?.('stats');
+      else if (a === 'popout-preview') window.beamstream.popoutDock?.('preview');
+      else if (a === 'ws-game') applyWorkspacePreset('game');
+      else if (a === 'ws-movie') applyWorkspacePreset('movie');
+      else if (a === 'ws-coop') applyWorkspacePreset('coop');
+      else if (a === 'ws-minimal') applyWorkspacePreset('minimal');
       else if (a === 'coop-arena') window.beamstream.openCoopArena?.();
       else if (a === 'beam-replay') $('btn-beam-replay')?.click();
     });
+  });
+
+  let selectedContainer = 'mkv';
+  const csCont = $('cs-container');
+  if (csCont) {
+    csCont.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      csCont.classList.toggle('open');
+    });
+    csCont.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        csCont.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        selectedContainer = opt.dataset.val === 'webm' ? 'webm' : 'mkv';
+        if ($('container-label')) $('container-label').textContent = opt.textContent;
+        csCont.classList.remove('open');
+      });
+    });
+  }
+
+  function applyWorkspacePreset(preset) {
+    if (preset === 'minimal') {
+      $('obs-stats-card')?.classList.add('hidden');
+      if (dualMode) toggleDualMode();
+    } else if (preset === 'movie') {
+      $('obs-stats-card')?.classList.remove('hidden');
+      document.querySelector('#stream-mode-bar .seg-btn[data-smode="movie"]')?.click();
+    } else if (preset === 'coop') {
+      $('obs-stats-card')?.classList.remove('hidden');
+      document.querySelector('#stream-mode-bar .seg-btn[data-smode="game"]')?.click();
+    } else {
+      $('obs-stats-card')?.classList.remove('hidden');
+    }
+    showToast(`Workspace: ${preset}`);
+  }
+
+  window.beamstream.getPreflight?.().then((pf) => {
+    if ($('preflight-summary') && pf?.ok) {
+      $('preflight-summary').textContent = `${pf.recommended} (${pf.encoders.join(', ')}) · ViGEm: ${pf.vigemDetected ? 'Ready' : 'Optional'}`;
+    }
+  }).catch(() => {});
+
+  $('btn-copy-support')?.addEventListener('click', async () => {
+    const bundle = await window.beamstream.getSupportBundle?.();
+    if (bundle) {
+      await navigator.clipboard?.writeText(JSON.stringify(bundle, null, 2));
+      showToast('Redacted Support Bundle copied');
+    }
+  });
+
+  window.beamstream.onHotkey?.((action) => {
+    if (action === 'toggle_stream') $('btn-toggle-stream')?.click();
+    else if (action === 'toggle_record') $('btn-record')?.click();
+    else if (action === 'save_replay') $('btn-save-replay')?.click();
+    else if (action === 'mute_desktop') $('btn-mute-desktop')?.click();
+    else if (action === 'mute_mic') $('btn-mute-mic')?.click();
+    else if (action === 'dual_mode') toggleDualMode();
   });
   $('btn-mute-desktop')?.addEventListener('click', () => {
     const m = audioMixer?.setMuted('desktop', !audioMixer.tracks.desktop.muted);
@@ -843,7 +906,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       const canvas = $('program-canvas');
       if (!canvas) return;
       const recStream = canvas.captureStream(60);
-      const startRes = await window.beamstream.recStart();
+      const startRes = await window.beamstream.recStart({ container: selectedContainer });
       if (!startRes?.ok) return;
       mediaRecorder = new MediaRecorder(recStream, { mimeType: 'video/webm' });
       mediaRecorder.ondataavailable = async (ev) => {

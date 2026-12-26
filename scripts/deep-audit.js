@@ -251,7 +251,8 @@ async function runPerfAudit() {
     'tests/v430_launcher_cli_mcp.test.js',
     'tests/v500_rust_and_picker.test.js',
     'tests/v510_beamstream_obs.test.js',
-    'tests/v600_studio_readiness.test.js'
+    'tests/v600_studio_readiness.test.js',
+    'tests/v700_beamstream_obs_plus.test.js'
   ];
 
   for (let round = 1; round <= 3; round++) {
