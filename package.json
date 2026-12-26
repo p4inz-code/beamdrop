@@ -24,6 +24,7 @@
     "test:obs": "node --test tests/v510_beamstream_obs.test.js",
     "test:v600": "node --test tests/v600_studio_readiness.test.js",
     "test:v700": "node --test tests/v700_beamstream_obs_plus.test.js",
+    "test:personas": "node --test tests/v700_personas_e2e.test.js",
     "audit:static": "node scripts/deep-audit.js --static-only",
     "audit:deep": "node scripts/deep-audit.js",
     "dist:dir": "electron-builder --dir",

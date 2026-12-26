@@ -41,6 +41,6 @@ English (en), Spanish (es), Hindi (hi), Arabic (ar RTL), French (fr), German (de
 
 ## Beam Launcher, Beam Doctor, CLI & Localhost MCP
 - `Beam Launcher` (`apps/launcher/` or `--launcher`): Unified Studio Hub to launch BeamDrop/BeamStream, run `Beam Doctor`, export zero-secret `beam-studio-profile.json`, and toggle Localhost MCP.
-- `beam` CLI (`bin/beam.js`): `beam launcher`, `beam drop [path]`, `beam stream`, `beam lock [acquire|release]`, `beam dailies`, `beam kvm`, `beam gate`, `beam serve --headless --modules=lock,dailies`, `beam audit verify`, `beam doctor [--json]`, `beam mesh`, `beam mcp`.
+- `beam` CLI (`bin/beam.js`): `beam launcher`, `beam drop [path]`, `beam stream`, `beam serve --headless`, `beam audit verify`, `beam doctor [--json]`, `beam mesh`, `beam mcp`.
 - Localhost MCP Server (`127.0.0.1:5080` or stdio): Bearer-protected, DNS-rebinding & CSRF hardened, least-privilege tools for local studio scripts and AI agents.
 - Package & NAS deployments live under `deploy/pkg/` (Winget, Scoop, Homebrew with v6.0.0 SHA-256 checksums), `deploy/docker/`, `deploy/systemd/`, and `packaging/`.

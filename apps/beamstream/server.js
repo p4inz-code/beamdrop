@@ -362,7 +362,8 @@ class BeamStreamServer {
       const v = this.viewers.get(roleMatch[1]);
       if (!v) return sendJsonRes(res, 404, { error: 'Viewer not found' });
       const b = await readJsonBody(req).catch(() => ({}));
-      const slot = String(b.slot || 'spectator');
+      const rawSlot = String(b.slot || 'spectator').trim();
+      const slot = /^p[1-4]$/i.test(rawSlot) ? rawSlot.toUpperCase() : rawSlot;
       const nextSlot = PLAYER_SLOTS.has(slot) ? slot : 'spectator';
       const canControl = !!b.canControl && PLAYER_SLOTS.has(nextSlot);
       if (PLAYER_SLOTS.has(nextSlot)) {
