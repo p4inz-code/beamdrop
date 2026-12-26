@@ -59,12 +59,18 @@ class OsInputExecutor {
 
   _ensureWorker() {
     if (!this.enabled || this.proc) return;
-    this.proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '-'], {
-      stdio: ['pipe', 'ignore', 'ignore'],
-      windowsHide: true
-    });
-    this.proc.on('exit', () => { this.proc = null; });
-    this.proc.stdin.write(PS_SCRIPT + '\n');
+    try {
+      this.proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '-'], {
+        stdio: ['pipe', 'ignore', 'ignore'],
+        windowsHide: true
+      });
+      this.proc.on('error', () => { this.proc = null; });
+      this.proc.stdin?.on('error', () => { this.proc = null; });
+      this.proc.on('exit', () => { this.proc = null; });
+      this.proc.stdin?.write(PS_SCRIPT + '\n');
+    } catch (_) {
+      this.proc = null;
+    }
   }
 
   execute(payload) {

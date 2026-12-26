@@ -25,6 +25,7 @@
     "test:v600": "node --test tests/v600_studio_readiness.test.js",
     "test:v700": "node --test tests/v700_beamstream_obs_plus.test.js",
     "test:personas": "node --test tests/v700_personas_e2e.test.js",
+    "test:hardening": "node --test tests/v710_hardening_stream_drop.test.js",
     "audit:static": "node scripts/deep-audit.js --static-only",
     "audit:deep": "node scripts/deep-audit.js",
     "dist:dir": "electron-builder --dir",

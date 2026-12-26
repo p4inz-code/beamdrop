@@ -58,13 +58,18 @@ function buildFfmpegArgs({
   multiTrackAudio = true
 } = {}) {
   if (!inputPath || !outputPath) throw new Error('inputPath and outputPath are required');
+  const cleanIn = String(inputPath).trim();
+  const cleanOut = String(outputPath).trim();
+  if (!cleanIn || !cleanOut || cleanIn.startsWith('-') || cleanOut.startsWith('-') || cleanIn.includes('\0') || cleanOut.includes('\0')) {
+    throw new Error('Unsafe FFmpeg file path');
+  }
   const safeEnc = ALLOWED_ENCODERS.has(encoder) ? encoder : 'libx264';
   const safeRc = ALLOWED_RATE_CONTROLS.has(rateControl) ? rateControl : 'VBR';
   const safeContainer = ALLOWED_CONTAINERS.has(container) ? container : 'mkv';
   const safeBitrate = clampInt(bitrateKbps, 500, 100000, 12000);
   const safeCqp = clampInt(cqp, 14, 32, 20);
 
-  const args = ['-y', '-i', String(inputPath)];
+  const args = ['-y', '-i', cleanIn];
   if (safeContainer === 'webm') {
     args.push('-c:v', 'libvpx-vp9', '-b:v', `${safeBitrate}k`, '-c:a', 'libopus', '-b:a', '160k', '-f', 'webm');
   } else {
@@ -87,29 +92,33 @@ function buildFfmpegArgs({
       args.push('-movflags', '+faststart', '-f', 'mp4');
     }
   }
-  args.push(String(outputPath));
+  args.push(cleanOut);
   return args;
 }
 
 function remuxToMp4(inputPath, outDir) {
   return new Promise((resolve) => {
-    const resolvedDir = path.resolve(outDir);
-    const resolvedIn = resolveSafePath(resolvedDir, path.basename(inputPath));
-    const lst = fs.lstatSync(resolvedIn);
-    if (lst.isSymbolicLink() || !lst.isFile()) {
-      return resolve({ ok: false, error: 'Refusing symlink or non-file source' });
-    }
-    const base = sanitizeFilename(path.parse(resolvedIn).name);
-    const outPath = resolveSafePath(resolvedDir, `${base}.mp4`);
-    execFile(
-      'ffmpeg',
-      ['-y', '-i', resolvedIn, '-c', 'copy', '-movflags', '+faststart', outPath],
-      { windowsHide: true, timeout: 120000 },
-      (err) => {
-        if (err) resolve({ ok: false, error: err.message });
-        else resolve({ ok: true, filePath: outPath });
+    try {
+      const resolvedDir = path.resolve(outDir);
+      const resolvedIn = resolveSafePath(resolvedDir, path.basename(String(inputPath || '')));
+      const lst = fs.lstatSync(resolvedIn);
+      if (lst.isSymbolicLink() || !lst.isFile()) {
+        return resolve({ ok: false, error: 'Refusing symlink or non-file source' });
       }
-    );
+      const base = sanitizeFilename(path.parse(resolvedIn).name);
+      const outPath = resolveSafePath(resolvedDir, `${base}.mp4`);
+      execFile(
+        'ffmpeg',
+        ['-y', '-i', resolvedIn, '-c', 'copy', '-movflags', '+faststart', outPath],
+        { windowsHide: true, timeout: 120000 },
+        (err) => {
+          if (err) resolve({ ok: false, error: err.message });
+          else resolve({ ok: true, filePath: outPath });
+        }
+      );
+    } catch (err) {
+      resolve({ ok: false, error: err?.message || 'Remux validation failed' });
+    }
   });
 }
 

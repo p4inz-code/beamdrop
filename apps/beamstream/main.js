@@ -22,6 +22,12 @@ process.on('unhandledRejection', (reason) => {
   streamLogger.log('ERROR', 'beamstream-main', `UnhandledRejection: ${reason?.stack || reason}`);
 });
 
+function lockWindowNavigation(win) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1120,
@@ -39,6 +45,7 @@ function createWindow() {
     }
   });
 
+  lockWindowNavigation(mainWindow);
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.on('closed', () => { mainWindow = null; });
 }
@@ -112,6 +119,7 @@ app.whenReady().then(async () => {
         sandbox: true
       }
     });
+    lockWindowNavigation(arenaWin);
     await arenaWin.loadFile(path.join(__dirname, 'examples', 'coop-arena.html'), {
       query: { port: String(streamServer.port) }
     });
@@ -187,6 +195,7 @@ app.whenReady().then(async () => {
         sandbox: true
       }
     });
+    lockWindowNavigation(win);
     win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: { dock: cleanDock } });
     win.on('closed', () => popoutWindows.delete(cleanDock));
     popoutWindows.set(cleanDock, win);
@@ -214,6 +223,10 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('stream:rec-start', (_e, opts = {}) => {
     const fs = require('fs');
+    if (recStream) {
+      try { recStream.end(); } catch (_) {}
+      recStream = null;
+    }
     fs.mkdirSync(recDir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const ext = opts?.container === 'mkv' ? 'mkv' : 'webm';
@@ -228,11 +241,19 @@ app.whenReady().then(async () => {
   });
 
   ipcMain.handle('stream:rec-chunk', (_e, arrayBuf) => {
-    if (!recStream || !arrayBuf) return { ok: false };
-    const buf = Buffer.from(arrayBuf);
-    if (buf.length > 32 * 1024 * 1024) return { ok: false, error: 'Chunk exceeds 32 MB cap' };
-    recStream.write(buf);
-    return { ok: true };
+    if (!recStream || (!ArrayBuffer.isView(arrayBuf) && !(arrayBuf instanceof ArrayBuffer))) {
+      return { ok: false, error: 'Invalid recording chunk' };
+    }
+    try {
+      const buf = ArrayBuffer.isView(arrayBuf)
+        ? Buffer.from(arrayBuf.buffer, arrayBuf.byteOffset, arrayBuf.byteLength)
+        : Buffer.from(arrayBuf);
+      if (buf.length > 32 * 1024 * 1024) return { ok: false, error: 'Chunk exceeds 32 MB cap' };
+      recStream.write(buf);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Chunk write failed' };
+    }
   });
 
   ipcMain.handle('stream:rec-stop', async () => {
@@ -248,12 +269,22 @@ app.whenReady().then(async () => {
     const fs = require('fs');
     if (!Array.isArray(segments) || !segments.length || segments.length > 200) return { ok: false, error: 'Invalid replay buffer' };
     let totalBytes = 0;
-    const bufs = segments.map((s) => {
-      const b = Buffer.from(s);
-      totalBytes += b.length;
-      return b;
-    });
-    if (totalBytes > 128 * 1024 * 1024) return { ok: false, error: 'Replay exceeds 128 MB cap' };
+    const bufs = [];
+    try {
+      for (const s of segments) {
+        if (!ArrayBuffer.isView(s) && !(s instanceof ArrayBuffer)) {
+          return { ok: false, error: 'Invalid replay segment' };
+        }
+        const b = ArrayBuffer.isView(s)
+          ? Buffer.from(s.buffer, s.byteOffset, s.byteLength)
+          : Buffer.from(s);
+        totalBytes += b.length;
+        if (totalBytes > 128 * 1024 * 1024) return { ok: false, error: 'Replay exceeds 128 MB cap' };
+        bufs.push(b);
+      }
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Replay buffer decode error' };
+    }
     fs.mkdirSync(recDir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const outPath = security.resolveSafePath(recDir, security.sanitizeFilename(`Replay_${stamp}.webm`));
@@ -284,8 +315,14 @@ app.whenReady().then(async () => {
     const resolved = security.resolveSafePath(recDir, path.basename(filePath));
     if (!fs.existsSync(resolved) || fs.lstatSync(resolved).isSymbolicLink()) return { ok: false, error: 'Invalid file' };
     const args = app.isPackaged ? ['--beamdrop', resolved] : [path.join(__dirname, '..', '..', 'src', 'main.js'), '--beamdrop', resolved];
-    spawn(process.execPath, args, { detached: true, stdio: 'ignore' }).unref();
-    return { ok: true, filePath: resolved };
+    try {
+      const child = spawn(process.execPath, args, { detached: true, stdio: 'ignore' });
+      child.on('error', (err) => streamLogger.log('ERROR', 'beamstream-beam', err?.message || 'Spawn error'));
+      child.unref();
+      return { ok: true, filePath: resolved };
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Could not launch BeamDrop' };
+    }
   });
 
   ipcMain.on('win:minimize', () => mainWindow && mainWindow.minimize());

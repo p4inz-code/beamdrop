@@ -79,6 +79,25 @@ function sendJsonRes(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
+function stripProto(val) {
+  if (!val || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map(stripProto);
+  const out = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = stripProto(v);
+  }
+  return out;
+}
+
+function safeJsonParse(raw) {
+  try {
+    return stripProto(JSON.parse(String(raw)));
+  } catch {
+    return null;
+  }
+}
+
 function readJsonBody(req, limitBytes = 64 * 1024) {
   return new Promise((resolve, reject) => {
     let total = 0;
@@ -93,7 +112,7 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
     });
     req.on('end', () => {
       if (!chunks.length) return resolve({});
-      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      try { resolve(stripProto(JSON.parse(Buffer.concat(chunks).toString('utf8')))); }
       catch { resolve({}); }
     });
     req.on('error', reject);
@@ -172,7 +191,12 @@ class BeamStreamServer {
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'self';"
       });
-      return fs.createReadStream(htmlPath).pipe(res);
+      const stream = fs.createReadStream(htmlPath);
+      stream.on('error', () => {
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      });
+      return stream.pipe(res);
     }
 
     if (method === 'GET' && pathname === '/viewer/viewer.js') {
@@ -182,7 +206,12 @@ class BeamStreamServer {
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer'
       });
-      return fs.createReadStream(jsPath).pipe(res);
+      const stream = fs.createReadStream(jsPath);
+      stream.on('error', () => {
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
+      });
+      return stream.pipe(res);
     }
 
     if (method === 'GET' && pathname === '/api/health') {
@@ -199,7 +228,7 @@ class BeamStreamServer {
     if (method === 'POST' && pathname === '/api/auth/pin') {
       const body = await readJsonBody(req).catch(() => null);
       if (!body) return sendJsonRes(res, 413, { error: 'Payload too large' });
-      const ip = req.socket?.remoteAddress || 'unknown';
+      const ip = normalizeIp(req.socket?.remoteAddress) || 'unknown';
       const check = this.rateLimiter.isLocked(ip);
       if (check.locked) {
         return sendJsonRes(res, 429, { error: 'Too many PIN attempts', retryAfterSec: check.retryAfterSec });
@@ -585,6 +614,7 @@ class BeamStreamServer {
     });
 
     this.wssGameSdk.on('connection', (ws) => {
+      ws.on('error', () => {});
       this.gameSdkSockets.add(ws);
       this._sendJson(ws, {
         type: 'sdk_welcome',
@@ -592,54 +622,55 @@ class BeamStreamServer {
         players: [...this.viewers.values()].map((v) => ({ id: v.id, label: v.label, slot: v.slot, canControl: v.canControl }))
       });
       ws.on('message', (buf) => {
-        try {
-          const msg = JSON.parse(String(buf));
-          if (msg.type === 'set_layout' && ALLOWED_LAYOUTS.has(msg.layout)) {
-            this.streamState.controllerLayout = msg.layout;
-            this._broadcastToViewers({ type: 'layout_updated', layout: msg.layout });
-          } else if (msg.type === 'haptic') {
-            this.sendHaptic(msg.slot || 'all', msg.ms);
-          }
-        } catch (_) {}
+        const msg = safeJsonParse(buf);
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'set_layout' && ALLOWED_LAYOUTS.has(msg.layout)) {
+          this.streamState.controllerLayout = msg.layout;
+          this._broadcastToViewers({ type: 'layout_updated', layout: msg.layout });
+        } else if (msg.type === 'haptic') {
+          this.sendHaptic(msg.slot || 'all', msg.ms);
+        }
       });
       ws.on('close', () => this.gameSdkSockets.delete(ws));
     });
 
     this.wssStream.on('connection', (ws, req, ctx) => {
+      ws.on('error', () => {});
+      ws._isAlive = true;
+      ws.on('pong', () => { ws._isAlive = true; });
       if (ctx.role === 'host') {
         this.hostSockets.add(ws);
         ws.on('message', (buf) => {
-          try {
-            const msg = JSON.parse(String(buf));
-            if (msg.type === 'chat') {
-              const text = String(msg.text || '').trim().slice(0, 400);
-              if (!text) return;
-              const entry = { id: crypto.randomBytes(4).toString('hex'), sender: 'Host', role: 'host', text, at: new Date().toISOString() };
-              this.chatHistory.push(entry);
-              if (this.chatHistory.length > 100) this.chatHistory.shift();
-              this._broadcastToViewers({ type: 'chat', entry });
-              for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
-              return;
-            }
-            if (msg.type === 'host_lobby_update') {
-              if (typeof msg.lobbyMessage === 'string') this.streamState.lobbyMessage = msg.lobbyMessage.slice(0, 200);
-              if (typeof msg.postMessage === 'string') this.streamState.postMessage = msg.postMessage.slice(0, 200);
-              if (typeof msg.lowLatency === 'boolean') this.streamState.lowLatency = msg.lowLatency;
-              this._broadcastToViewers({
-                type: 'lobby_update',
-                active: this.streamState.active,
-                lobbyMessage: this.streamState.lobbyMessage,
-                postMessage: this.streamState.postMessage,
-                lowLatency: this.streamState.lowLatency,
-                durationSec: msg.durationSec || 0,
-                peakViewers: this.streamState.peakViewers
-              });
-              return;
-            }
-            if (msg.viewerId && this.viewers.has(msg.viewerId)) {
-              this._sendJson(this.viewers.get(msg.viewerId).ws, msg);
-            }
-          } catch (_) {}
+          const msg = safeJsonParse(buf);
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'chat') {
+            const text = String(msg.text || '').trim().slice(0, 400);
+            if (!text) return;
+            const entry = { id: crypto.randomBytes(4).toString('hex'), sender: 'Host', role: 'host', text, at: new Date().toISOString() };
+            this.chatHistory.push(entry);
+            if (this.chatHistory.length > 100) this.chatHistory.shift();
+            this._broadcastToViewers({ type: 'chat', entry });
+            for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
+            return;
+          }
+          if (msg.type === 'host_lobby_update') {
+            if (typeof msg.lobbyMessage === 'string') this.streamState.lobbyMessage = msg.lobbyMessage.slice(0, 200);
+            if (typeof msg.postMessage === 'string') this.streamState.postMessage = msg.postMessage.slice(0, 200);
+            if (typeof msg.lowLatency === 'boolean') this.streamState.lowLatency = msg.lowLatency;
+            this._broadcastToViewers({
+              type: 'lobby_update',
+              active: this.streamState.active,
+              lobbyMessage: this.streamState.lobbyMessage,
+              postMessage: this.streamState.postMessage,
+              lowLatency: this.streamState.lowLatency,
+              durationSec: msg.durationSec || 0,
+              peakViewers: this.streamState.peakViewers
+            });
+            return;
+          }
+          if (msg.viewerId && this.viewers.has(msg.viewerId)) {
+            this._sendJson(this.viewers.get(msg.viewerId).ws, msg);
+          }
         });
         ws.on('close', () => this.hostSockets.delete(ws));
         return;
@@ -658,6 +689,9 @@ class BeamStreamServer {
         lastHapticAt: 0,
         rttMs: 0,
         lastInputAt: 0,
+        chatTimestamps: [],
+        wsMsgWindowAt: 0,
+        wsMsgCount: 0,
         ws
       };
       this.viewers.set(viewerId, viewer);
@@ -685,58 +719,68 @@ class BeamStreamServer {
       this._broadcastGameSdk({ type: 'player_joined', viewerId, label: viewer.label, slot: viewer.slot });
 
       ws.on('message', (buf) => {
-        try {
-          const msg = JSON.parse(String(buf));
-          if (msg.type === 'input') {
-            viewer.lastInputAt = Date.now();
-            const res = this.inputBridge.processInput(viewer, msg.event);
-            if (res.accepted) {
-              this._broadcastGameSdk({
-                type: 'game_input',
-                viewerId,
-                slot: viewer.slot,
-                event: res.event
-              });
-            }
-            return;
+        const now = Date.now();
+        if (now - viewer.wsMsgWindowAt > 1000) {
+          viewer.wsMsgWindowAt = now;
+          viewer.wsMsgCount = 0;
+        }
+        if (++viewer.wsMsgCount > 240) return;
+        const msg = safeJsonParse(buf);
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'input') {
+          viewer.lastInputAt = now;
+          const res = this.inputBridge.processInput(viewer, msg.event);
+          if (res.accepted) {
+            this._broadcastGameSdk({
+              type: 'game_input',
+              viewerId,
+              slot: viewer.slot,
+              event: res.event
+            });
           }
-          if (msg.type === 'raise_hand') {
-            const now = Date.now();
-            if (now - viewer.lastHandAt < 5000) return;
-            viewer.lastHandAt = now;
-            viewer.handRaised = true;
+          return;
+        }
+        if (msg.type === 'raise_hand') {
+          if (now - viewer.lastHandAt < 5000) return;
+          viewer.lastHandAt = now;
+          viewer.handRaised = true;
+          for (const h of this.hostSockets) {
+            this._sendJson(h, { type: 'hand_raised', viewerId, label: viewer.label });
+          }
+          return;
+        }
+        if (msg.type === 'rtt_report') {
+          const rtt = Math.max(0, Math.min(9999, Number(msg.rttMs) || 0));
+          viewer.rttMs = rtt;
+          if (this.streamState.streamMode === 'game' && rtt > 180) {
+            const targetMbps = Math.max(3, Math.round(this.streamState.bitrateMbps * 0.7));
             for (const h of this.hostSockets) {
-              this._sendJson(h, { type: 'hand_raised', viewerId, label: viewer.label });
-            }
-            return;
-          }
-          if (msg.type === 'rtt_report') {
-            const rtt = Math.max(0, Math.min(9999, Number(msg.rttMs) || 0));
-            viewer.rttMs = rtt;
-            if (this.streamState.streamMode === 'game' && rtt > 180) {
-              const targetMbps = Math.max(3, Math.round(this.streamState.bitrateMbps * 0.7));
-              for (const h of this.hostSockets) {
-                this._sendJson(h, { type: 'bitrate_hint', viewerId, rttMs: rtt, targetMbps });
-              }
-            }
-            return;
-          }
-          if (msg.type === 'chat') {
-            const text = String(msg.text || '').trim().slice(0, 400);
-            if (!text) return;
-            const entry = { id: crypto.randomBytes(4).toString('hex'), sender: viewer.label, role: viewer.slot, text, at: new Date().toISOString() };
-            this.chatHistory.push(entry);
-            if (this.chatHistory.length > 100) this.chatHistory.shift();
-            this._broadcastToViewers({ type: 'chat', entry });
-            for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
-            return;
-          }
-          if (msg.type === 'answer' || msg.type === 'ice') {
-            for (const h of this.hostSockets) {
-              this._sendJson(h, { ...msg, viewerId });
+              this._sendJson(h, { type: 'bitrate_hint', viewerId, rttMs: rtt, targetMbps });
             }
           }
-        } catch (_) {}
+          return;
+        }
+        if (msg.type === 'chat') {
+          viewer.chatTimestamps = viewer.chatTimestamps.filter((t) => now - t < 4000);
+          if (viewer.chatTimestamps.length >= 5) return;
+          const text = String(msg.text || '').trim().slice(0, 400);
+          if (!text) return;
+          viewer.chatTimestamps.push(now);
+          const entry = { id: crypto.randomBytes(4).toString('hex'), sender: viewer.label, role: viewer.slot, text, at: new Date().toISOString() };
+          this.chatHistory.push(entry);
+          if (this.chatHistory.length > 100) this.chatHistory.shift();
+          this._broadcastToViewers({ type: 'chat', entry });
+          for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
+          return;
+        }
+        if (msg.type === 'answer' || msg.type === 'ice') {
+          const safeSignal = msg.type === 'answer'
+            ? { type: 'answer', sdp: msg.sdp, viewerId }
+            : { type: 'ice', candidate: msg.candidate, viewerId };
+          for (const h of this.hostSockets) {
+            this._sendJson(h, safeSignal);
+          }
+        }
       });
 
       ws.on('close', () => {
@@ -760,6 +804,18 @@ class BeamStreamServer {
     }, 250);
     this.deadManTimer.unref?.();
 
+    this.wsHeartbeatTimer = setInterval(() => {
+      for (const v of this.viewers.values()) {
+        if (v.ws._isAlive === false) {
+          try { v.ws.terminate(); } catch (_) {}
+          continue;
+        }
+        v.ws._isAlive = false;
+        try { v.ws.ping(); } catch (_) {}
+      }
+    }, 25_000);
+    this.wsHeartbeatTimer.unref?.();
+
     await new Promise((resolve) => {
       this.server.listen(this.port, '0.0.0.0', () => {
         const addr = this.server.address();
@@ -782,6 +838,7 @@ class BeamStreamServer {
   async stop() {
     this.mesh.stop();
     if (this.deadManTimer) clearInterval(this.deadManTimer);
+    if (this.wsHeartbeatTimer) clearInterval(this.wsHeartbeatTimer);
     this.inputBridge.zeroAllInputs();
     for (const v of this.viewers.values()) {
       try { v.ws.close(); } catch (_) {}

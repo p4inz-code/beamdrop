@@ -253,7 +253,8 @@ async function runPerfAudit() {
     'tests/v510_beamstream_obs.test.js',
     'tests/v600_studio_readiness.test.js',
     'tests/v700_beamstream_obs_plus.test.js',
-    'tests/v700_personas_e2e.test.js'
+    'tests/v700_personas_e2e.test.js',
+    'tests/v710_hardening_stream_drop.test.js'
   ];
 
   for (let round = 1; round <= 3; round++) {
