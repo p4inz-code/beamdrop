@@ -10,36 +10,8 @@ const SUITE_APPS = [
     id: 'beamstream',
     name: 'BeamStream',
     port: 5070,
-    desc: 'Low-latency 1-to-16 WebRTC game, 30-emulator, and screen streaming with P1-P4 phone gamepads and /ws/game-sdk.',
+    desc: 'Low-latency 1-to-16 WebRTC game, 30-emulator, and screen streaming with OBS Studio Mode, P1-P4 phone gamepads, and /ws/game-sdk.',
     svg: '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>'
-  },
-  {
-    id: 'beamlock',
-    name: 'BeamLock',
-    port: 5090,
-    desc: 'Offline binary asset locking (.psd, .blend, .uasset), SHA-256 check-ins, and MHL/CSV proof manifests.',
-    svg: '<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
-  },
-  {
-    id: 'beamdailies',
-    name: 'BeamDailies',
-    port: 5065,
-    desc: 'Idle-aware FFmpeg proxy render queue with LAN iPad frame review and timecoded CSV review notes.',
-    svg: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>'
-  },
-  {
-    id: 'beamkvm',
-    name: 'BeamKVM',
-    port: 5075,
-    desc: 'Multi-PC LAN clipboard ring, Drag-to-Beam transfer queue, and edge-arranged workstation topology.',
-    svg: '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'
-  },
-  {
-    id: 'beamgate',
-    name: 'BeamGate',
-    port: 5085,
-    desc: 'Private network and CGNAT diagnostics, NAS SMB :445 reachability probe, and studio Airgap policy control.',
-    svg: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
   }
 ];
 

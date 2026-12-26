@@ -14,7 +14,27 @@ let cachedSources = [];
 let targetBitrateMbps = 12;
 let lowLatencyMode = true;
 let streamStartMs = 0;
+let replayBuf = null;
+let replayRecorder = null;
 const peerConnections = new Map();
+
+function startBackgroundReplayBuffer() {
+  const canvas = $('program-canvas');
+  if (!canvas || !replayBuf || typeof MediaRecorder === 'undefined') return;
+  if (replayRecorder && replayRecorder.state === 'recording') return;
+  try {
+    const stream = canvas.captureStream(30);
+    replayRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    replayRecorder.ondataavailable = async (ev) => {
+      if (ev.data && ev.data.size > 0) {
+        replayBuf.push(await ev.data.arrayBuffer());
+      }
+    };
+    replayRecorder.start(1000);
+  } catch {
+    replayRecorder = null;
+  }
+}
 
 function appendHostChat(entry) {
   const box = $('host-chat-log');
@@ -152,6 +172,9 @@ async function refreshSources() {
         selectedSourceId = s.id;
         document.querySelectorAll('.source-item').forEach((n) => n.classList.remove('selected'));
         el.classList.add('selected');
+        if (!isStreaming) {
+          previewCaptureSource(s.id);
+        }
         const activeMode = document.querySelector('#stream-mode-bar .seg-btn.active')?.dataset.smode || 'game';
         if (activeMode === 'game' && s.isEmulator) {
           const suggested = /\b(mame|flycast|arcade)\b/i.test(s.name || '') ? 'arcade' : 'gamepad';
@@ -163,6 +186,19 @@ async function refreshSources() {
   if (!selectedSourceId && sources[0]) {
     selectedSourceId = sources[0].id;
     grid.firstElementChild?.classList.add('selected');
+    if (!isStreaming) previewCaptureSource(selectedSourceId);
+  }
+}
+
+async function previewCaptureSource(sourceId) {
+  if (!sourceId || isStreaming) return;
+  try {
+    const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
+    const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
+    if (localStream) localStream.getTracks().forEach((t) => t.stop());
+    localStream = await captureStreamWithFallback(sourceId, maxW, maxH, false);
+  } catch {
+    // Non-fatal if source preview permission isn't granted yet
   }
 }
 
@@ -295,6 +331,10 @@ async function toggleStream() {
     if ($('stream-telemetry')) $('stream-telemetry').textContent = 'Standby · 0ms RTT';
     $('btn-toggle-stream').textContent = 'Start Stream';
     $('btn-toggle-stream').className = 'btn btn-primary';
+    if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Start Stream';
+    if (replayRecorder && replayRecorder.state !== 'inactive') {
+      try { replayRecorder.stop(); } catch {}
+    }
     return;
   }
   if (!selectedSourceId) {
@@ -326,6 +366,8 @@ async function toggleStream() {
     });
     $('btn-toggle-stream').textContent = 'Stop Stream';
     $('btn-toggle-stream').className = 'btn btn-danger';
+    if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Stop Stream';
+    startBackgroundReplayBuffer();
     showToast('Stream is live');
   } catch (err) {
     isStreaming = false;
@@ -540,7 +582,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // OBS Studio Mode: SceneCompositor, AudioMixer, ReplayBuffer & Recorder
   const compositor = window.BeamSceneCompositor ? new window.BeamSceneCompositor({ width: 1280, height: 720 }) : null;
   const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
-  const replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
+  replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
   let studioVisible = true;
   let dualMode = false;
   let stagedSceneId = compositor?.scenes?.[1]?.id || compositor?.activeSceneId || '';
@@ -718,19 +760,27 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btn-ctl-stream')?.addEventListener('click', () => $('btn-toggle-stream')?.click());
   $('btn-ctl-record')?.addEventListener('click', () => $('btn-record')?.click());
   $('btn-ctl-settings')?.addEventListener('click', () => document.querySelector('.nav-item[data-tab="settings"]')?.click());
+  function getEditableScene() {
+    if (!compositor) return null;
+    if (dualMode) {
+      return compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene();
+    }
+    return compositor.getActiveScene();
+  }
+
   $('btn-del-scene')?.addEventListener('click', () => {
     if (compositor && compositor.removeScene(compositor.activeSceneId)) renderObsLists();
   });
   $('btn-src-up')?.addEventListener('click', () => {
-    const active = compositor?.getActiveScene();
+    const active = getEditableScene();
     if (active && selectedSourceIdObs) { compositor.moveSource(active.id, selectedSourceIdObs, -1); renderObsLists(); }
   });
   $('btn-src-dn')?.addEventListener('click', () => {
-    const active = compositor?.getActiveScene();
+    const active = getEditableScene();
     if (active && selectedSourceIdObs) { compositor.moveSource(active.id, selectedSourceIdObs, 1); renderObsLists(); }
   });
   $('btn-del-src')?.addEventListener('click', () => {
-    const active = compositor?.getActiveScene();
+    const active = getEditableScene();
     if (active && selectedSourceIdObs && compositor.removeSource(active.id, selectedSourceIdObs)) {
       selectedSourceIdObs = '';
       renderObsLists();
@@ -775,11 +825,14 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
   $('btn-add-scene')?.addEventListener('click', () => {
     const sc = compositor?.addScene(`Scene ${compositor.scenes.length + 1}`);
-    if (sc) compositor.switchScene(sc.id);
+    if (sc) {
+      if (dualMode) stagedSceneId = sc.id;
+      else compositor.switchScene(sc.id);
+    }
     renderObsLists();
   });
   $('btn-add-text-src')?.addEventListener('click', () => {
-    const active = compositor?.getActiveScene();
+    const active = getEditableScene();
     if (active) {
       compositor.addSource(active.id, { type: 'text', label: 'Overlay Banner', x: 60, y: 600, w: 680, h: 56, text: 'BeamStream Live · LAN 60fps' });
       renderObsLists();

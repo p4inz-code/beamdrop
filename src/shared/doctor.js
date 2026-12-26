@@ -81,7 +81,7 @@ async function runDoctor({ saveDir } = {}) {
       id: 'longpath',
       title: 'Windows LongPathsEnabled (MAX_PATH)',
       status: enabled ? 'pass' : 'info',
-      detail: enabled ? 'Enabled globally; BeamLock also enforces \\\\?\\ extended paths' : 'Registry flag off (BeamLock still uses \\\\?\\ extended-length paths safely)'
+      detail: enabled ? 'Enabled globally; BeamDrop also enforces \\\\?\\ extended paths' : 'Registry flag off (BeamDrop still uses \\\\?\\ extended-length paths safely)'
     });
   } else {
     checks.push({

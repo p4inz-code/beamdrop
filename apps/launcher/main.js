@@ -7,22 +7,16 @@ const { spawn } = require('child_process');
 const { runDoctor } = require('../../src/shared/doctor');
 const { exportFleetProfile, validateFleetProfileImport } = require('../../src/shared/fleet-profile');
 const { BeamMcpServer } = require('../../src/mcp/server');
-const { BeamGateEngine } = require('../beamgate/engine');
 const { DiagnosticsLogger } = require('../../src/logger');
 
 let mainWindow = null;
 let mcpServer = null;
 let mcpToken = null;
-const gateEngine = new BeamGateEngine();
 const launcherLogger = new DiagnosticsLogger(path.join(os.homedir(), '.beamlauncher', 'logs'));
 
 const APP_TARGETS = {
   beamdrop: { flag: '--beamdrop', devEntry: path.join(__dirname, '..', '..', 'src', 'main.js'), devArgs: ['--beamdrop'] },
-  beamstream: { flag: '--beamstream', devEntry: path.join(__dirname, '..', '..', 'apps', 'beamstream', 'main.js'), devArgs: [] },
-  beamlock: { flag: '--beamlock', devEntry: path.join(__dirname, '..', '..', 'apps', 'beamlock', 'main.js'), devArgs: [] },
-  beamdailies: { flag: '--beamdailies', devEntry: path.join(__dirname, '..', '..', 'apps', 'beamdailies', 'main.js'), devArgs: [] },
-  beamkvm: { flag: '--beamkvm', devEntry: path.join(__dirname, '..', '..', 'apps', 'beamkvm', 'main.js'), devArgs: [] },
-  beamgate: { flag: '--beamgate', devEntry: path.join(__dirname, '..', '..', 'apps', 'beamgate', 'main.js'), devArgs: [] }
+  beamstream: { flag: '--beamstream', devEntry: path.join(__dirname, '..', '..', 'apps', 'beamstream', 'main.js'), devArgs: [] }
 };
 
 function createWindow() {

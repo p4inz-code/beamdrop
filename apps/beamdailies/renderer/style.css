@@ -1,7 +1,0 @@
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.card { border-radius: 2px 10px 10px 10px; }
-.note-row { display: flex; gap: 6px; margin-top: 6px; }
-.notes-box { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
-.note-item { font-size: 12px; padding: 6px 10px; border-radius: 2px 6px 6px 6px; background: var(--surface-2); }

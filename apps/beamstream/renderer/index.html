@@ -119,11 +119,8 @@
             </div>
             <div class="btn-row">
               <span id="stream-telemetry" class="status-badge mono" style="font-size:11px;">Standby · 0ms RTT</span>
-              <button id="btn-studio-toggle" type="button" class="btn btn-sm">Studio Mode</button>
-              <button id="btn-save-replay" type="button" class="btn btn-sm">Save Replay</button>
-              <button id="btn-beam-replay" type="button" class="btn btn-sm">Beam Replay</button>
-              <button id="btn-record" type="button" class="btn btn-sm">Record</button>
-              <button id="btn-copy-url" type="button" class="btn">Copy Viewer URL</button>
+              <button id="btn-studio-toggle" type="button" class="btn btn-sm">Simple Mode</button>
+              <button id="btn-copy-url" type="button" class="btn btn-sm">Copy Viewer URL</button>
               <button id="btn-toggle-stream" type="button" class="btn btn-primary">Start Stream</button>
             </div>
           </div>
@@ -154,14 +151,23 @@
                 </div>
               </aside>
             </div>
-            <div class="obs-bottom-grid obs-five-docks">
+            <div class="obs-bottom-grid obs-three-docks">
               <section class="p4-card obs-col">
-                <div class="obs-head"><span>Scenes</span><div class="obs-head-btns"><button id="btn-add-scene" type="button" class="p4-btn sm">+</button><button id="btn-del-scene" type="button" class="p4-btn sm">-</button></div></div>
-                <div id="obs-scenes-list" class="obs-col-body"></div>
-              </section>
-              <section class="p4-card obs-col">
-                <div class="obs-head"><span>Sources</span><div class="obs-head-btns"><button id="btn-add-text-src" type="button" class="p4-btn sm">+Txt</button><button id="btn-src-up" type="button" class="p4-btn sm">Up</button><button id="btn-src-dn" type="button" class="p4-btn sm">Dn</button><button id="btn-del-src" type="button" class="p4-btn sm">-</button></div></div>
-                <div id="obs-sources-list" class="obs-col-body"></div>
+                <div class="obs-head">
+                  <span>Scenes &amp; Sources</span>
+                  <div class="obs-head-btns">
+                    <button id="btn-add-scene" type="button" class="p4-btn sm" data-tip="Add Scene">+Sc</button>
+                    <button id="btn-del-scene" type="button" class="p4-btn sm" data-tip="Remove Scene">-Sc</button>
+                    <button id="btn-add-text-src" type="button" class="p4-btn sm" data-tip="Add Text Overlay">+Txt</button>
+                    <button id="btn-src-up" type="button" class="p4-btn sm">Up</button>
+                    <button id="btn-src-dn" type="button" class="p4-btn sm">Dn</button>
+                    <button id="btn-del-src" type="button" class="p4-btn sm">-</button>
+                  </div>
+                </div>
+                <div class="obs-split-lists">
+                  <div id="obs-scenes-list" class="obs-col-body"></div>
+                  <div id="obs-sources-list" class="obs-col-body"></div>
+                </div>
               </section>
               <section class="p4-card obs-col">
                 <div class="obs-head"><span>Audio Mixer</span><span class="mono muted" style="font-size:11px;">-1 dBFS</span></div>
@@ -181,27 +187,28 @@
                 </div>
               </section>
               <section class="p4-card obs-col">
-                <div class="obs-head"><span>Transitions</span></div>
-                <div class="obs-col-body">
-                  <div class="custom-select" id="cs-transition">
-                    <button type="button" class="custom-select-trigger"><span id="trans-label">Fade</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-                    <div class="custom-select-menu">
-                      <button type="button" class="custom-select-opt" data-val="cut">Cut</button>
-                      <button type="button" class="custom-select-opt active" data-val="fade">Fade</button>
-                      <button type="button" class="custom-select-opt" data-val="slide">Slide</button>
-                    </div>
-                  </div>
-                  <div class="obs-mixer-lbl" style="margin-top:6px;"><span>Duration</span><span class="mono muted" id="trans-ms-lbl">250 ms</span></div>
-                  <div class="p4-fader" id="fader-trans-ms"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">250ms</span></div>
-                </div>
-              </section>
-              <section class="p4-card obs-col">
-                <div class="obs-head"><span>Controls</span></div>
+                <div class="obs-head"><span>Transitions &amp; Controls</span></div>
                 <div class="obs-col-body obs-controls-stack">
-                  <button id="btn-ctl-stream" type="button" class="p4-btn sm pri">Start Streaming</button>
-                  <button id="btn-ctl-record" type="button" class="p4-btn sm">Start Recording</button>
-                  <button id="btn-ctl-dual" type="button" class="p4-btn sm">Dual Studio Mode</button>
-                  <button id="btn-ctl-settings" type="button" class="p4-btn sm">Settings</button>
+                  <div class="obs-trans-row">
+                    <div class="custom-select" id="cs-transition" style="flex:1;">
+                      <button type="button" class="custom-select-trigger"><span id="trans-label">Fade</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                      <div class="custom-select-menu">
+                        <button type="button" class="custom-select-opt" data-val="cut">Cut</button>
+                        <button type="button" class="custom-select-opt active" data-val="fade">Fade</button>
+                        <button type="button" class="custom-select-opt" data-val="slide">Slide</button>
+                      </div>
+                    </div>
+                    <span class="mono muted" id="trans-ms-lbl">250 ms</span>
+                  </div>
+                  <div class="p4-fader" id="fader-trans-ms"><div class="p4-fader-track"><div class="p4-fader-fill"></div><div class="p4-fader-thumb"></div></div><span class="p4-fader-val">250ms</span></div>
+                  <div class="obs-ctl-grid">
+                    <button id="btn-ctl-stream" type="button" class="p4-btn sm pri">Start Stream</button>
+                    <button id="btn-record" type="button" class="p4-btn sm">Record</button>
+                    <button id="btn-save-replay" type="button" class="p4-btn sm">Save Replay</button>
+                    <button id="btn-beam-replay" type="button" class="p4-btn sm">Beam Replay</button>
+                    <button id="btn-ctl-dual" type="button" class="p4-btn sm">Dual Preview</button>
+                    <button id="btn-ctl-settings" type="button" class="p4-btn sm">Settings</button>
+                  </div>
                 </div>
               </section>
             </div>

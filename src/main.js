@@ -6,22 +6,6 @@ if (process.argv.includes('--beamstream') && !process.argv.includes('--installer
   require(path.join(__dirname, '..', 'apps', 'beamstream', 'main.js'));
   return;
 }
-if (process.argv.includes('--beamlock') && !process.argv.includes('--installer-mode')) {
-  require(path.join(__dirname, '..', 'apps', 'beamlock', 'main.js'));
-  return;
-}
-if (process.argv.includes('--beamdailies') && !process.argv.includes('--installer-mode')) {
-  require(path.join(__dirname, '..', 'apps', 'beamdailies', 'main.js'));
-  return;
-}
-if (process.argv.includes('--beamkvm') && !process.argv.includes('--installer-mode')) {
-  require(path.join(__dirname, '..', 'apps', 'beamkvm', 'main.js'));
-  return;
-}
-if (process.argv.includes('--beamgate') && !process.argv.includes('--installer-mode')) {
-  require(path.join(__dirname, '..', 'apps', 'beamgate', 'main.js'));
-  return;
-}
 if (process.argv.includes('--launcher') && !process.argv.includes('--installer-mode')) {
   require(path.join(__dirname, '..', 'apps', 'launcher', 'main.js'));
   return;

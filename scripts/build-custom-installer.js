@@ -94,11 +94,7 @@ try {
 
 // Refresh SHA256SUMS-windows-latest.txt
 const STANDALONE_APPS = [
-  { name: 'BeamStream', flag: '--beamstream', icon: path.join(root, 'build', 'beamstream-icon.ico') },
-  { name: 'BeamLock', flag: '--beamlock', icon: iconPath },
-  { name: 'BeamDailies', flag: '--beamdailies', icon: iconPath },
-  { name: 'BeamKVM', flag: '--beamkvm', icon: iconPath },
-  { name: 'BeamGate', flag: '--beamgate', icon: iconPath }
+  { name: 'BeamStream', flag: '--beamstream', icon: path.join(root, 'build', 'beamstream-icon.ico') }
 ];
 
 const generatedFiles = [

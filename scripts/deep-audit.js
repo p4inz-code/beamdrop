@@ -104,10 +104,6 @@ const cssTargets = [
   'apps/beamstream/renderer/style.css',
   'src/mobile/mobile.css',
   'apps/launcher/renderer/style.css',
-  'apps/beamlock/renderer/style.css',
-  'apps/beamdailies/renderer/style.css',
-  'apps/beamkvm/renderer/style.css',
-  'apps/beamgate/renderer/style.css',
   'docs/assets/css/site.css'
 ];
 for (const relCss of cssTargets) {
@@ -140,10 +136,6 @@ function verifyPreloadContracts(rendererPath, preloadPath, apiName) {
 verifyPreloadContracts('src/renderer/app.js', 'src/preload.js', 'beamdrop');
 verifyPreloadContracts('apps/beamstream/renderer/app.js', 'apps/beamstream/preload.js', 'beamstream');
 verifyPreloadContracts('apps/launcher/renderer/app.js', 'apps/launcher/preload.js', 'beamlauncher');
-verifyPreloadContracts('apps/beamlock/renderer/app.js', 'apps/beamlock/preload.js', 'beamlock');
-verifyPreloadContracts('apps/beamdailies/renderer/app.js', 'apps/beamdailies/preload.js', 'beamdailies');
-verifyPreloadContracts('apps/beamkvm/renderer/app.js', 'apps/beamkvm/preload.js', 'beamkvm');
-verifyPreloadContracts('apps/beamgate/renderer/app.js', 'apps/beamgate/preload.js', 'beamgate');
 
 // 17. Unique RCA Static Audits (CSP inline handlers, Resource/Timer Hygiene, Duplicate DOM IDs, eval/Function)
 for (const base of ['src', 'apps']) {
@@ -258,9 +250,8 @@ async function runPerfAudit() {
     'tests/v330_creator.test.js',
     'tests/v430_launcher_cli_mcp.test.js',
     'tests/v500_rust_and_picker.test.js',
-    'tests/v500_suite_apps.test.js',
     'tests/v510_beamstream_obs.test.js',
-    'tests/v520_v530_pro.test.js'
+    'tests/v600_studio_readiness.test.js'
   ];
 
   for (let round = 1; round <= 3; round++) {

@@ -800,3 +800,67 @@ test('v4.0.2 Gate: Accent swatches render under CSP and active transfer ETA/byte
     await browser.close();
   }
 });
+
+test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandbox', async () => {
+  const electronPath = require('electron');
+  const sandboxHome = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamstream-e2e-'));
+  const appInstance = await electron.launch({
+    executablePath: electronPath,
+    args: ['.', '--beamstream', `--user-data-dir=${sandboxHome}`],
+    cwd: path.resolve(__dirname, '..')
+  });
+  const errors = [];
+  try {
+    const win = await appInstance.firstWindow();
+    win.on('pageerror', (err) => errors.push(err.message));
+    await win.waitForSelector('#obs-studio-dock');
+    await win.waitForSelector('#program-canvas');
+    await win.waitForSelector('#obs-scenes-list .obs-item');
+
+    const layoutAudit = await win.evaluate(() => {
+      const overflowX = document.documentElement.scrollWidth > window.innerWidth;
+      const canvasRect = document.getElementById('program-canvas').getBoundingClientRect();
+      const dockCols = Array.from(document.querySelectorAll('.obs-three-docks .obs-col')).map((el) => {
+        const r = el.getBoundingClientRect();
+        return { width: r.width, height: r.height, left: r.left, right: r.right };
+      });
+      const overlaps = [];
+      for (let i = 0; i < dockCols.length - 1; i++) {
+        if (dockCols[i].right > dockCols[i + 1].left + 1) {
+          overlaps.push([i, i + 1]);
+        }
+      }
+      return { overflowX, canvasW: canvasRect.width, canvasH: canvasRect.height, dockCount: dockCols.length, dockCols, overlaps };
+    });
+
+    assert.equal(layoutAudit.overflowX, false, 'BeamStream has horizontal overflow');
+    assert.ok(layoutAudit.canvasW >= 300 && layoutAudit.canvasH >= 180, `Program canvas too small: ${layoutAudit.canvasW}x${layoutAudit.canvasH}`);
+    assert.equal(layoutAudit.dockCount, 3, 'Expected 3 roomy bottom OBS docks');
+    assert.equal(layoutAudit.overlaps.length, 0, `Dock columns overlap: ${JSON.stringify(layoutAudit.overlaps)}`);
+
+    // Interactive controls: Dual Preview toggle, Add Scene, Add Text Overlay, Mute Desktop, and Tab Switching
+    await win.click('#btn-ctl-dual');
+    assert.equal(await win.evaluate(() => !document.getElementById('obs-preview-wrap').classList.contains('hidden')), true);
+
+    const beforeScenes = await win.locator('#obs-scenes-list .obs-item').count();
+    await win.click('#btn-add-scene');
+    assert.equal(await win.locator('#obs-scenes-list .obs-item').count(), beforeScenes + 1);
+
+    const beforeSources = await win.locator('#obs-sources-list .obs-item').count();
+    await win.click('#btn-add-text-src');
+    assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeSources + 1);
+
+    await win.click('#btn-mute-desktop');
+    assert.equal(await win.textContent('#btn-mute-desktop'), 'Muted');
+
+    for (const tab of ['viewers', 'sdk', 'settings', 'stream']) {
+      await win.click(`.nav-item[data-tab="${tab}"]`);
+      assert.equal(await win.evaluate((t) => document.getElementById(`tab-${t}`).classList.contains('active'), tab), true);
+    }
+
+    assert.equal(errors.length, 0, `Unexpected page errors: ${errors.join('; ')}`);
+  } finally {
+    await appInstance.close().catch(() => {});
+    await fsp.rm(sandboxHome, { recursive: true, force: true }).catch(() => {});
+  }
+});
