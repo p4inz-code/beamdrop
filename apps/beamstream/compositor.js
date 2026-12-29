@@ -1,7 +1,8 @@
 // BeamStream OBS-Level Scene & Source Compositor (Node-testable + 60fps Canvas Renderer)
 (function attachCompositor(global) {
   const ALLOWED_SOURCE_TYPES = new Set(['capture', 'webcam', 'text', 'color', 'image']);
-  const ALLOWED_TRANSITIONS = new Set(['cut', 'fade', 'slide']);
+  const ALLOWED_TRANSITIONS = new Set(['cut', 'fade', 'slide', 'wipe', 'zoom']);
+  const ALLOWED_WATERMARK_POS = new Set(['bottom-right', 'bottom-left', 'top-right', 'top-left']);
   const ALLOWED_MASKS = new Set(['none', 'circle', 'kanvaz']);
   const ALLOWED_LUTS = new Set(['none', 'film', 'warm', 'noir']);
   const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -66,6 +67,14 @@
       ];
       this.activeSceneId = 'scene-main';
       this.transition = { type: 'fade', durationMs: 250, startedAt: 0, fromSceneId: null };
+      this.watermark = {
+        enabled: true,
+        position: 'bottom-right',
+        text: 'Powered by BeamStream',
+        opacity: 0.72,
+        scale: 1,
+        accent: '#3b82f6'
+      };
       this._seq = 10;
     }
 
@@ -107,7 +116,29 @@
       if (patch.opacity !== undefined) src.opacity = Math.max(0, Math.min(1, Number(patch.opacity)));
       if (typeof patch.text === 'string') src.text = patch.text.slice(0, 160);
       if (typeof patch.label === 'string' && patch.label.trim()) src.label = patch.label.trim().slice(0, 48);
+      if (typeof patch.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.color)) src.color = patch.color;
+      if (typeof patch.textColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.textColor)) src.textColor = patch.textColor;
+      if (typeof patch.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.bgColor)) src.bgColor = patch.bgColor;
+      if (patch.fontSize !== undefined) src.fontSize = Math.round(clampNum(patch.fontSize, 12, 144, 32));
       return src;
+    }
+
+    setWatermark(patch = {}) {
+      if (!patch || typeof patch !== 'object') return this.watermark;
+      if (patch.enabled !== undefined) this.watermark.enabled = Boolean(patch.enabled);
+      if (typeof patch.position === 'string' && ALLOWED_WATERMARK_POS.has(patch.position)) {
+        this.watermark.position = patch.position;
+      }
+      if (typeof patch.text === 'string') {
+        const clean = patch.text.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 48);
+        this.watermark.text = clean || 'Powered by BeamStream';
+      }
+      if (patch.opacity !== undefined) this.watermark.opacity = clampNum(patch.opacity, 0.1, 1, this.watermark.opacity);
+      if (patch.scale !== undefined) this.watermark.scale = clampNum(patch.scale, 0.6, 2, this.watermark.scale);
+      if (typeof patch.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.accent)) {
+        this.watermark.accent = patch.accent;
+      }
+      return { ...this.watermark };
     }
 
     switchScene(sceneId, { transition = 'fade', durationMs = 250, nowMs = Date.now() } = {}) {
@@ -202,10 +233,11 @@
           ctx.fillStyle = src.color || '#09090b';
           ctx.fillRect(src.x, src.y, src.w, src.h);
         } else if (src.type === 'text') {
-          ctx.fillStyle = 'rgba(9, 9, 11, 0.78)';
+          ctx.fillStyle = src.bgColor || 'rgba(9, 9, 11, 0.78)';
           ctx.fillRect(src.x, src.y, src.w, src.h);
-          ctx.fillStyle = '#f4f4f5';
-          ctx.font = '600 32px Inter, system-ui, sans-serif';
+          ctx.fillStyle = src.textColor || '#f4f4f5';
+          const fSize = Number.isFinite(src.fontSize) ? src.fontSize : 32;
+          ctx.font = `600 ${fSize}px Inter, system-ui, sans-serif`;
           ctx.textBaseline = 'middle';
           ctx.fillText(src.text || '', src.x + 24, src.y + src.h / 2, Math.max(40, src.w - 48));
         } else if ((src.type === 'capture' || src.type === 'webcam') && mediaMap[src.type]) {
@@ -218,12 +250,64 @@
       ctx.restore();
     }
 
+    renderWatermark(ctx) {
+      if (!ctx || !this.watermark || !this.watermark.enabled) return;
+      const wm = this.watermark;
+      const sc = wm.scale || 1;
+      const fontSize = Math.round(13 * sc);
+      const padX = Math.round(10 * sc);
+      const padY = Math.round(6 * sc);
+      const iconSize = Math.round(14 * sc);
+      const gap = Math.round(7 * sc);
+      const margin = Math.round(18 * sc);
+      ctx.save();
+      ctx.globalAlpha = wm.opacity;
+      ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+      const textWidth = ctx.measureText ? Math.ceil(ctx.measureText(wm.text).width) : wm.text.length * fontSize * 0.55;
+      const boxW = padX * 2 + iconSize + gap + textWidth;
+      const boxH = padY * 2 + iconSize;
+      let bx = this.width - boxW - margin;
+      let by = this.height - boxH - margin;
+      if (wm.position === 'bottom-left') { bx = margin; by = this.height - boxH - margin; }
+      else if (wm.position === 'top-right') { bx = this.width - boxW - margin; by = margin; }
+      else if (wm.position === 'top-left') { bx = margin; by = margin; }
+
+      ctx.fillStyle = 'rgba(9, 9, 11, 0.72)';
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, Math.round(7 * sc));
+        ctx.fill();
+      } else {
+        ctx.fillRect(bx, by, boxW, boxH);
+      }
+
+      // BeamStream vector logo mark (bolt / beam prism)
+      const ix = bx + padX;
+      const iy = by + padY;
+      ctx.fillStyle = wm.accent || '#3b82f6';
+      ctx.beginPath();
+      ctx.moveTo(ix + iconSize * 0.58, iy);
+      ctx.lineTo(ix + iconSize * 0.12, iy + iconSize * 0.58);
+      ctx.lineTo(ix + iconSize * 0.48, iy + iconSize * 0.58);
+      ctx.lineTo(ix + iconSize * 0.36, iy + iconSize);
+      ctx.lineTo(ix + iconSize * 0.88, iy + iconSize * 0.4);
+      ctx.lineTo(ix + iconSize * 0.52, iy + iconSize * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f4f4f5';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(wm.text, ix + iconSize + gap, by + boxH / 2 + 0.5);
+      ctx.restore();
+    }
+
     renderFrame(ctx, mediaMap = {}, nowMs = Date.now(), overrideScene = null) {
       if (!ctx) return;
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, this.width, this.height);
       if (overrideScene) {
         this.renderSceneToContext(ctx, overrideScene, mediaMap, 1);
+        this.renderWatermark(ctx);
         return;
       }
       const alpha = this.getTransitionAlpha(nowMs);
@@ -239,12 +323,36 @@
             ctx.translate(Math.round(this.width * (1 - alpha)), 0);
             this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, 1);
             ctx.restore();
+            this.renderWatermark(ctx);
+            return;
+          }
+          if (this.transition.type === 'wipe') {
+            this.renderSceneToContext(ctx, prev, mediaMap, 1);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, Math.round(this.width * alpha), this.height);
+            ctx.clip();
+            this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, 1);
+            ctx.restore();
+            this.renderWatermark(ctx);
+            return;
+          }
+          if (this.transition.type === 'zoom') {
+            this.renderSceneToContext(ctx, prev, mediaMap, 1 - alpha);
+            ctx.save();
+            const scale = 0.92 + 0.08 * alpha;
+            ctx.translate((this.width * (1 - scale)) / 2, (this.height * (1 - scale)) / 2);
+            ctx.scale(scale, scale);
+            this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, alpha);
+            ctx.restore();
+            this.renderWatermark(ctx);
             return;
           }
           this.renderSceneToContext(ctx, prev, mediaMap, 1 - alpha);
         }
       }
       this.renderSceneToContext(ctx, this.getActiveScene(), mediaMap, alpha);
+      this.renderWatermark(ctx);
     }
 
     setSourceFilters(sceneId, sourceId, patch = {}) {
@@ -352,6 +460,7 @@
         exportedAt: new Date().toISOString(),
         layout: String(layout || 'Game Caster').slice(0, 32),
         activeSceneId: this.activeSceneId,
+        watermark: { ...this.watermark },
         scenes: JSON.parse(JSON.stringify(this.scenes)),
         hotkeys: hotkeys && typeof hotkeys === 'object' ? { ...hotkeys } : {}
       };
@@ -399,6 +508,9 @@
       if (!cleanScenes.length) throw new Error('No valid scenes in profile');
       this.scenes = cleanScenes;
       this.activeSceneId = cleanScenes.some((s) => s.id === raw.activeSceneId) ? raw.activeSceneId : cleanScenes[0].id;
+      if (raw.watermark && typeof raw.watermark === 'object') {
+        this.setWatermark(raw.watermark);
+      }
       return { scenes: this.scenes.length, layout: String(raw.layout || 'Game Caster') };
     }
   }

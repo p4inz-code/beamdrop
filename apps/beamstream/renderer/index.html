@@ -224,6 +224,8 @@
                         <button type="button" class="custom-select-opt" data-val="cut">Cut</button>
                         <button type="button" class="custom-select-opt active" data-val="fade">Fade</button>
                         <button type="button" class="custom-select-opt" data-val="slide">Slide</button>
+                        <button type="button" class="custom-select-opt" data-val="wipe">Wipe</button>
+                        <button type="button" class="custom-select-opt" data-val="zoom">Zoom</button>
                       </div>
                     </div>
                     <span class="mono muted" id="trans-ms-lbl">250 ms</span>
@@ -454,6 +456,25 @@
                       <button type="button" class="custom-select-opt active" data-val="mkv">MKV (Crash-Safe)</button>
                       <button type="button" class="custom-select-opt" data-val="webm">WebM (Zero-Remux)</button>
                     </div>
+                  </div>
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Corner Watermark ("Powered by BeamStream")</div>
+                    <div class="settings-row-sub">Customizable logo badge on stream corner (toggle, position &amp; fine print)</div>
+                  </div>
+                  <div class="btn-row" style="gap:8px;align-items:center;flex-wrap:wrap;">
+                    <label class="toggle-lbl"><input id="chk-watermark" type="checkbox" class="switch" checked /> Show</label>
+                    <div class="custom-select" id="cs-watermark-pos">
+                      <button type="button" class="custom-select-trigger"><span id="watermark-pos-label">Bottom Right</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                      <div class="custom-select-menu">
+                        <button type="button" class="custom-select-opt active" data-val="bottom-right">Bottom Right</button>
+                        <button type="button" class="custom-select-opt" data-val="bottom-left">Bottom Left</button>
+                        <button type="button" class="custom-select-opt" data-val="top-right">Top Right</button>
+                        <button type="button" class="custom-select-opt" data-val="top-left">Top Left</button>
+                      </div>
+                    </div>
+                    <input id="input-watermark-text" type="text" class="p4-input" value="Powered by BeamStream" maxlength="48" style="width:190px;" aria-label="Watermark text" />
                   </div>
                 </div>
                 <div class="sdk-row">

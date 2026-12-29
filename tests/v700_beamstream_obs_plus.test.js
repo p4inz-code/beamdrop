@@ -185,3 +185,31 @@ test('BeamStream /api/stream/health and /api/stream/markers enforce host auth an
     await srv.stop();
   }
 });
+
+test('BeamStream SceneCompositor supports wipe/zoom transitions, custom source styling, and customizable corner watermark', () => {
+  const comp = new SceneCompositor({ width: 1920, height: 1080 });
+  assert.equal(comp.watermark.enabled, true);
+  assert.equal(comp.watermark.text, 'Powered by BeamStream');
+
+  const wm = comp.setWatermark({ position: 'top-left', text: 'Powered by Studio\n', opacity: 0.5, scale: 1.2 });
+  assert.equal(wm.position, 'top-left');
+  assert.equal(wm.text, 'Powered by Studio');
+  assert.equal(wm.opacity, 0.5);
+
+  const sc = comp.addScene('Custom Overlay');
+  const txt = comp.addSource(sc.id, { type: 'text', label: 'Badge', text: 'Live', x: 40, y: 40, w: 300, h: 80 });
+  const updated = comp.updateSource(sc.id, txt.id, { textColor: '#22c55e', bgColor: '#111114', fontSize: 48 });
+  assert.equal(updated.textColor, '#22c55e');
+  assert.equal(updated.fontSize, 48);
+
+  comp.switchScene(sc.id, { transition: 'wipe', durationMs: 300 });
+  assert.equal(comp.transition.type, 'wipe');
+  comp.switchScene('scene-main', { transition: 'zoom', durationMs: 250 });
+  assert.equal(comp.transition.type, 'zoom');
+
+  const exported = comp.exportProfile();
+  assert.equal(exported.watermark.position, 'top-left');
+  const comp2 = new SceneCompositor();
+  comp2.importProfile(exported);
+  assert.equal(comp2.watermark.text, 'Powered by Studio');
+});

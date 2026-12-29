@@ -1207,6 +1207,33 @@ window.addEventListener('DOMContentLoaded', async () => {
       });
     });
   }
+  const applyWatermark = () => {
+    if (!compositor?.setWatermark) return;
+    const activePos = $('cs-watermark-pos')?.querySelector('.custom-select-opt.active')?.dataset?.val || 'bottom-right';
+    compositor.setWatermark({
+      enabled: Boolean($('chk-watermark')?.checked ?? true),
+      position: activePos,
+      text: $('input-watermark-text')?.value || 'Powered by BeamStream'
+    });
+  };
+  $('chk-watermark')?.addEventListener('change', applyWatermark);
+  $('input-watermark-text')?.addEventListener('input', applyWatermark);
+  const csWmPos = $('cs-watermark-pos');
+  if (csWmPos) {
+    csWmPos.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      csWmPos.classList.toggle('open');
+    });
+    csWmPos.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        csWmPos.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        if ($('watermark-pos-label')) $('watermark-pos-label').textContent = opt.textContent;
+        csWmPos.classList.remove('open');
+        applyWatermark();
+      });
+    });
+  }
   if ($('btn-save-stream-settings')) {
     $('btn-save-stream-settings').onclick = async () => {
       lowLatencyMode = Boolean($('chk-low-latency')?.checked);
