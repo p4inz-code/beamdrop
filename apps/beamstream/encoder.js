@@ -66,7 +66,7 @@ function buildFfmpegArgs({
   const safeEnc = ALLOWED_ENCODERS.has(encoder) ? encoder : 'libx264';
   const safeRc = ALLOWED_RATE_CONTROLS.has(rateControl) ? rateControl : 'VBR';
   const safeContainer = ALLOWED_CONTAINERS.has(container) ? container : 'mkv';
-  const safeBitrate = clampInt(bitrateKbps, 500, 100000, 12000);
+  const safeBitrate = clampInt(bitrateKbps, 500, 250000, 12000);
   const safeCqp = clampInt(cqp, 14, 32, 20);
 
   const args = ['-y', '-i', cleanIn];

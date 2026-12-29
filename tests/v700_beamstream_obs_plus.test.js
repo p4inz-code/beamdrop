@@ -35,7 +35,7 @@ test('BeamStream encoder builds safe MKV, WebM, and MP4 FFmpeg args with allowli
   });
   assert.equal(evil.some((a) => a.includes('rm -rf')), false);
   assert.ok(evil.includes('libvpx-vp9'));
-  assert.ok(evil.includes('100000k'));
+  assert.ok(evil.includes('250000k'));
 
   const info = detectHardwareEncoders();
   assert.ok(Array.isArray(info.encoders));

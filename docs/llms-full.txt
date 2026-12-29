@@ -35,7 +35,7 @@ English (en), Spanish (es), Hindi (hi), Arabic (ar RTL), French (fr), German (de
 
 ## BeamStream (Companion Live Streaming App in Same Repo)
 - Launches via Suite Installer (BeamDrop.Setup.6.0.0.exe -> BeamStream or Both) or `npm run stream` (`apps/beamstream/main.js`).
-- Streams PC games, 24 auto-detected emulators, movies, or full desktop to up to 16 browser viewers via WebRTC + 3-tier automatic fallback.
+- Streams PC games, 24 auto-detected emulators, movies, or full desktop to up to 128 browser viewers (up to 100 Mbps LAN bitrate, 512 MB Replay Buffer) via WebRTC + 3-tier automatic fallback.
 - Wireless P1–P4 phone controllers in Safari/Chrome with Haptic Rumble, Pass-the-Controller, `/stream?hud=0` chromeless TV/OBS mode, and `ws://127.0.0.1:5070/ws/game-sdk` for local multiplayer game developers.
 - Shared Network Mesh (mDNS + UDP LAN beacons + Tailscale/ZeroTier/WireGuard peer list) across BeamDrop and BeamStream.
 

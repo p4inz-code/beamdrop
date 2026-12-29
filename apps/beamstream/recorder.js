@@ -1,9 +1,9 @@
 // BeamStream Bounded-RAM Instant Replay Buffer & Crash-Safe Recording Helpers
 (function attachRecorder(global) {
   class ReplayBuffer {
-    constructor({ maxChunks = 60, maxBytes = 64 * 1024 * 1024 } = {}) {
-      this.maxChunks = Math.max(5, Number(maxChunks) || 60);
-      this.maxBytes = Math.max(512, Number(maxBytes) || 64 * 1024 * 1024);
+    constructor({ maxChunks = 300, maxBytes = 512 * 1024 * 1024 } = {}) {
+      this.maxChunks = Math.max(5, Number(maxChunks) || 300);
+      this.maxBytes = Math.max(512, Number(maxBytes) || 512 * 1024 * 1024);
       this.initChunk = null;
       this.chunks = [];
       this.totalBytes = 0;

@@ -284,7 +284,7 @@ app.whenReady().then(async () => {
       const buf = ArrayBuffer.isView(arrayBuf)
         ? Buffer.from(arrayBuf.buffer, arrayBuf.byteOffset, arrayBuf.byteLength)
         : Buffer.from(arrayBuf);
-      if (buf.length > 32 * 1024 * 1024) return { ok: false, error: 'Chunk exceeds 32 MB cap' };
+      if (buf.length > 128 * 1024 * 1024) return { ok: false, error: 'Chunk exceeds 128 MB cap' };
       recStream.write(buf);
       return { ok: true };
     } catch (err) {
@@ -303,7 +303,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('stream:save-replay', (_e, segments) => {
     const fs = require('fs');
-    if (!Array.isArray(segments) || !segments.length || segments.length > 200) return { ok: false, error: 'Invalid replay buffer' };
+    if (!Array.isArray(segments) || !segments.length || segments.length > 600) return { ok: false, error: 'Invalid replay buffer' };
     let totalBytes = 0;
     const bufs = [];
     try {
@@ -315,7 +315,7 @@ app.whenReady().then(async () => {
           ? Buffer.from(s.buffer, s.byteOffset, s.byteLength)
           : Buffer.from(s);
         totalBytes += b.length;
-        if (totalBytes > 128 * 1024 * 1024) return { ok: false, error: 'Replay exceeds 128 MB cap' };
+        if (totalBytes > 512 * 1024 * 1024) return { ok: false, error: 'Replay exceeds 512 MB cap' };
         bufs.push(b);
       }
     } catch (err) {

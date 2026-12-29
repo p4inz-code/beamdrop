@@ -10,7 +10,7 @@ const QRCode = require('qrcode');
 const { security, mesh } = require('../../src/shared');
 const { InputBridge, ALLOWED_LAYOUTS, PLAYER_SLOTS } = require('./input-bridge');
 
-const MAX_SPECTATORS_HARD_CAP = 16;
+const MAX_SPECTATORS_HARD_CAP = 128;
 
 function isValidIceUrl(urlStr) {
   const s = String(urlStr || '').trim();
@@ -49,7 +49,7 @@ function sanitizeIceServers(rawList, airgapMode) {
 }
 
 const TOKEN_TTL_MS = 10 * 60 * 1000;
-const MAX_ACTIVE_TOKENS = 500;
+const MAX_ACTIVE_TOKENS = 2000;
 const STREAM_MODES = new Set(['game', 'movie', 'cast']);
 
 function isAllowedWsOrigin(req) {
@@ -125,7 +125,7 @@ class BeamStreamServer {
     this.pin = String(options.pin || String(crypto.randomInt(1000, 9999)));
     this.requirePin = options.requirePin !== false;
     this.airgapMode = !!options.airgapMode;
-    this.maxSpectators = Math.min(MAX_SPECTATORS_HARD_CAP, Math.max(1, Number(options.maxSpectators) || 16));
+    this.maxSpectators = Math.min(MAX_SPECTATORS_HARD_CAP, Math.max(1, Number(options.maxSpectators) || 128));
     this.customIceServers = options.iceServers || [];
     this.hostSecret = crypto.randomBytes(24).toString('hex');
     this.rateLimiter = new security.PinRateLimiter({ maxAttempts: 5, windowMs: 60000 });
@@ -368,7 +368,7 @@ class BeamStreamServer {
       if (typeof b.sourceName === 'string') this.streamState.sourceName = b.sourceName.slice(0, 80);
       if (typeof b.quality === 'string') this.streamState.quality = b.quality.slice(0, 24);
       if (Number.isFinite(Number(b.bitrateMbps))) {
-        this.streamState.bitrateMbps = Math.min(25, Math.max(2, Number(b.bitrateMbps)));
+        this.streamState.bitrateMbps = Math.min(100, Math.max(2, Number(b.bitrateMbps)));
       }
       if (typeof b.audioEnabled === 'boolean') this.streamState.audioEnabled = b.audioEnabled;
       if (typeof b.allowRemoteInput === 'boolean') this.inputBridge.setAllowRemoteInput(b.allowRemoteInput);
@@ -648,7 +648,7 @@ class BeamStreamServer {
             if (!text) return;
             const entry = { id: crypto.randomBytes(4).toString('hex'), sender: 'Host', role: 'host', text, at: new Date().toISOString() };
             this.chatHistory.push(entry);
-            if (this.chatHistory.length > 100) this.chatHistory.shift();
+            if (this.chatHistory.length > 500) this.chatHistory.shift();
             this._broadcastToViewers({ type: 'chat', entry });
             for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
             return;
@@ -768,7 +768,7 @@ class BeamStreamServer {
           viewer.chatTimestamps.push(now);
           const entry = { id: crypto.randomBytes(4).toString('hex'), sender: viewer.label, role: viewer.slot, text, at: new Date().toISOString() };
           this.chatHistory.push(entry);
-          if (this.chatHistory.length > 100) this.chatHistory.shift();
+          if (this.chatHistory.length > 500) this.chatHistory.shift();
           this._broadcastToViewers({ type: 'chat', entry });
           for (const h of this.hostSockets) this._sendJson(h, { type: 'chat', entry });
           return;
@@ -849,16 +849,26 @@ class BeamStreamServer {
     if (this.wsHeartbeatTimer) clearInterval(this.wsHeartbeatTimer);
     this.inputBridge.zeroAllInputs();
     for (const v of this.viewers.values()) {
-      try { v.ws.close(); } catch (_) {}
+      try { v.ws.terminate(); } catch (_) {}
     }
     this.viewers.clear();
-    if (this.wssStream) this.wssStream.close();
+    for (const h of this.hostSockets) {
+      try { h.terminate(); } catch (_) {}
+    }
+    this.hostSockets.clear();
+    if (this.wssStream) {
+      for (const c of this.wssStream.clients) {
+        try { c.terminate(); } catch (_) {}
+      }
+      this.wssStream.close();
+    }
     if (this.wssGameSdk) {
       for (const c of this.wssGameSdk.clients) {
-        try { c.close(); } catch (_) {}
+        try { c.terminate(); } catch (_) {}
       }
       this.wssGameSdk.close();
     }
+    this.gameSdkSockets.clear();
     if (this.server) {
       this.server.closeAllConnections?.();
       await new Promise((resolve) => this.server.close(resolve));

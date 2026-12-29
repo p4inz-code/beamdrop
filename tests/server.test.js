@@ -518,9 +518,9 @@ test('v1.3.0: SettingsStore, DiagnosticsLogger, HTTPS TLS, and Upload SHA-256 ve
   });
   assert.equal(zRange.status, 416);
 
-  // Concurrent upload cap (32) -> 33rd returns 429
+  // Concurrent upload cap (64) -> 65th returns 429
   const createdIds = [];
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 64; i++) {
     const r = await fetch(`${base}/api/upload/init`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
@@ -787,7 +787,7 @@ test('v1.5.0: Room Mode auto-approve, SRT-to-VTT subtitle endpoint, and USB teth
   assert.equal(wb.server.port, port);
   assert.equal(wb.server.maxSessions, 128);
   assert.equal(wb.storage.writable, true);
-  assert.equal(wb.uploads.max, 32);
+  assert.equal(wb.uploads.max, 64);
   assert.ok(wb.memory.rssMb > 0);
 
   // 4. One-Time Share auto-removal after download

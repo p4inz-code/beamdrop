@@ -31,7 +31,7 @@ BeamDrop runs a small transfer server right on your computer. Drop files or fold
 | App | Role | Status |
 | :--- | :--- | :--- |
 | **BeamDrop** | 1 TB local Wi-Fi & USB file/media transfer, ZIP64, Select-All (`All in 1 .ZIP` or `One by One`), PC media player + transcode fallback, Capture Shield | Shipped (`v6.0.0`) |
-| **BeamStream** | OBS++ 3-dock studio (Scenes, Sources, Transitions, Audio Mixer, 60s Replay Buffer, Workspace Presets, Hardware NVENC/QSV/AMF/VAAPI & MKV/MP4/WebM remux, Pop-Out Docks, 30+ emulators, P1–P4 gamepads, Tally Deck, Redacted Support Bundle) | Shipped (`v6.0.0`) |
+| **BeamStream** | OBS++ 3-dock studio (up to 128 viewers, up to 100 Mbps LAN bitrate, 5-min / 512 MB Replay Buffer, Scenes, Sources, Drag-to-Move, OBS `.json` import, Remux browser, 30+ emulators, P1–P4 gamepads, Tally Deck, Redacted Support Bundle) | Shipped (`v6.0.0`) |
 | **Beam Launcher** | Unified studio hub, 5-point Beam Doctor diagnostics, Shared Network Mesh, and Localhost MCP Server (`127.0.0.1:5080`) | Shipped (`v6.0.0`) |
 | **BeamComms** | Private-network Discord-style voice, video & text channels | Planned Idea (Not Built) |
 
@@ -66,7 +66,7 @@ Pick your system from the [latest release](https://github.com/p4inz-code/beamdro
 
 Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can verify that your download matches what was built.
 
-> **Need custom limits, tailored features, or a branded studio build?** Paid custom builds (pre-configured defaults, higher limits, custom branding, or specific OS/arch targets) are available on request via [GitHub Issues](https://github.com/p4inz-code/beamdrop/issues) or [atharvapatil.tech](https://atharvapatil.tech).
+> **Want more features, custom limits, or a branded studio build?** DM on [Discord](https://discord.gg/8UKt8s5FbW), email [atharva.patil.cg@gmail.com](mailto:atharva.patil.cg@gmail.com), or request via [GitHub Issues](https://github.com/p4inz-code/beamdrop/issues) / [atharvapatil.tech](https://atharvapatil.tech) for paid custom builds.
 
 <p align="center"><img src="docs/assets/media/divider.svg" alt="" width="100%"></p>
 
@@ -80,7 +80,7 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 
 ## Built for real-world files
 
-- **Large files without choking RAM**: Zero-copy 8 MB / 16 MB chunks, `1 MB` disk streams, ZIP64 folder streaming, and up to **32** concurrent upload streams handle files up to **1 TB** while keeping memory around 40 to 60 MB.
+- **Large files without choking RAM**: Zero-copy 8 MB / 16 MB chunks, `1 MB` disk streams, ZIP64 folder streaming, and up to **64** concurrent upload streams handle files up to **1 TB** while keeping memory around 40 to 60 MB.
 - **Play, transcode, and read inside the app**: Stream videos on phone or PC (MP4, MOV, WebM with automatic `.srt`/`.vtt` subtitles, loopback HTTPS cert trust, automatic FFmpeg `/remux` transcode fallback for HEVC/MKV, `Open in Player` / `Open in VLC`), pinch/tap-zoom photos, play continuous audio playlists (`Prev`/`Next`), and read text/code/logs (up to **2 MB** preview cap).
 - **One-to-many, Read-Only Room, QR-Only & Dual Batch Download**: Flip on **Room Mode** under **Connect** for up to **128** devices, lock rooms with **Read-Only Room**, switch to **QR-Only Mode**, share a **Wi-Fi Join QR**, enable **One-Time Share** or **Share Expiry** (`15m`/`60m`), or tap **Select All** on mobile for any media type and choose **All in 1 .ZIP** or **One by One** sequential downloads.
 - **Studio Persistence, Roles, Audit Log & Headless NAS**: Crash-safe `StudioStore` (atomic `fsync` JSON + optional `node:sqlite` WAL), Ed25519 studio roles (`Admin`, `Lead`, `Artist`, `Guest`), SHA-256 hash-chained `audit.jsonl`, headless NAS mode (`beam serve --headless`), Docker/systemd recipes, and Winget/Scoop/Homebrew manifests in `deploy/pkg/`.
@@ -88,7 +88,7 @@ Every release includes `SHA256SUMS-*.txt` so you (and the built-in updater) can 
 - **Watch Sync, `Ctrl+V` & CLI QR**: Sync uploads into your **Two-Way Watch Folder**, press `Ctrl+V` to beam clipboard screenshots as PNG, or run `node src/cli.js send <path>` for a terminal ASCII QR code.
 - **Mobile quick camera & folder upload**: Snap a photo or video, upload an entire folder (`webkitdirectory`), and filter shared items by **Videos**, **Images**, **Audio**, **Text**, or **Folders** on both PC and phone.
 - **Privacy, Personalization & 12 Languages**: Toggle **Hide IP**, **Capture Shield** (with **Allow OBS / Screenshots** option), **Offline Airgap Mode**, **Low-Memory Mode**, **5 Accent Colors**, **Comfortable / Compact Density**, searchable **Settings Categories**, and **12 UI languages** (`EN`, `ES`, `HI`, `AR` RTL, `FR`, `DE`, `PT`, `JA`, `KO`, `ZH`, `RU`, `ID`).
-- **Companion App (BeamStream)**: Included in the same repository (`apps/beamstream/`) for self-hosted local game and screen streaming (1-to-16 WebRTC + P1-P4 phone controllers + `/ws/game-sdk`). See [docs/beamstream.html](docs/beamstream.html).
+- **Companion App (BeamStream)**: Included in the same repository (`apps/beamstream/`) for self-hosted local game and screen streaming (up to 128 WebRTC viewers + up to 100 Mbps LAN bitrate + P1-P4 phone controllers + `/ws/game-sdk`). See [docs/beamstream.html](docs/beamstream.html).
 - **Strict Wi-Fi, USB tethering & Linux firewall hints**: Automatically prioritizes Android/iPhone USB tethering adapters for wired Gigabit speeds, advertises `beamdrop.local` via mDNS, and surfaces Windows **Fix Firewall** / **Hotspot** or Linux `ufw`/`firewalld` commands.
 - **Two-way text & links**: Press `Enter` on your PC or phone to send links, snippets, or notes back and forth immediately.
 

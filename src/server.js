@@ -153,7 +153,7 @@ function computeFileSha256(filePath) {
   });
 }
 
-const MAX_CONCURRENT_UPLOADS = 32;
+const MAX_CONCURRENT_UPLOADS = 64;
 const MAX_PENDING_CHALLENGES = 50;
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const MAX_ACTIVE_SESSIONS = 128;
