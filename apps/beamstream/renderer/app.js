@@ -804,7 +804,13 @@ window.addEventListener('DOMContentLoaded', async () => {
       else if (a === 'quit') window.beamstream.close();
       else if (a === 'toggle-dual') toggleDualMode();
       else if (a === 'toggle-theme') $('btn-theme')?.click();
-      else if (a === 'toggle-stats') $('obs-stats-card')?.classList.toggle('hidden');
+      else if (a === 'toggle-stats') {
+        const stats = $('obs-stats-card');
+        if (stats) {
+          const isHidden = stats.classList.toggle('hidden');
+          $('obs-top-row')?.classList.toggle('no-stats', isHidden);
+        }
+      }
       else if (a === 'toggle-dock') $('btn-studio-toggle')?.click();
       else if (a === 'popout-stats') window.beamstream.popoutDock?.('stats');
       else if (a === 'popout-preview') window.beamstream.popoutDock?.('preview');
@@ -838,15 +844,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   function applyWorkspacePreset(preset) {
     if (preset === 'minimal') {
       $('obs-stats-card')?.classList.add('hidden');
+      $('obs-top-row')?.classList.add('no-stats');
       if (dualMode) toggleDualMode();
     } else if (preset === 'movie') {
       $('obs-stats-card')?.classList.remove('hidden');
+      $('obs-top-row')?.classList.remove('no-stats');
       document.querySelector('#stream-mode-bar .seg-btn[data-smode="movie"]')?.click();
     } else if (preset === 'coop') {
       $('obs-stats-card')?.classList.remove('hidden');
+      $('obs-top-row')?.classList.remove('no-stats');
       document.querySelector('#stream-mode-bar .seg-btn[data-smode="game"]')?.click();
     } else {
       $('obs-stats-card')?.classList.remove('hidden');
+      $('obs-top-row')?.classList.remove('no-stats');
     }
     showToast(`Workspace: ${preset}`);
   }

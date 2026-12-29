@@ -56,12 +56,23 @@ if (process.platform === 'win32') app.setAppUserModelId('com.p4inzcode.beamstrea
 app.whenReady().then(async () => {
   await streamLogger.init();
   osInput = new OsInputExecutor({ enabled: process.platform === 'win32' });
-  streamServer = new BeamStreamServer({
-    port: 5070,
-    logger: streamLogger,
-    onInputExecute: (payload) => osInput.execute(payload)
-  });
-  await streamServer.start();
+  let bound = false;
+  for (let p = 5070; p <= 5079; p++) {
+    streamServer = new BeamStreamServer({
+      port: p,
+      logger: streamLogger,
+      onInputExecute: (payload) => osInput.execute(payload)
+    });
+    try {
+      await streamServer.start();
+      bound = true;
+      break;
+    } catch (err) {
+      if (err?.code !== 'EADDRINUSE' || p === 5079) throw err;
+      await streamServer.stop().catch(() => {});
+    }
+  }
+  if (!bound) throw new Error('No free BeamStream port in 5070..5079');
   streamLogger.log('INFO', 'beamstream-main', `Server started on port ${streamServer.port}`);
   createWindow();
 

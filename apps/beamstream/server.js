@@ -816,13 +816,21 @@ class BeamStreamServer {
     }, 25_000);
     this.wsHeartbeatTimer.unref?.();
 
-    await new Promise((resolve) => {
-      this.server.listen(this.port, '0.0.0.0', () => {
+    await new Promise((resolve, reject) => {
+      const onErr = (err) => {
+        this.server.removeListener('listening', onListen);
+        reject(err);
+      };
+      const onListen = () => {
+        this.server.removeListener('error', onErr);
         const addr = this.server.address();
         this.port = addr && typeof addr === 'object' ? addr.port : this.port;
         this.mesh.port = this.port;
         resolve();
-      });
+      };
+      this.server.once('error', onErr);
+      this.server.once('listening', onListen);
+      this.server.listen(this.port, '0.0.0.0');
     });
     await this.mesh.loadManualPeers();
     if (!this.airgapMode && this.port !== 0) {

@@ -38,6 +38,25 @@ test('Persona 1 (Live Streamer): BeamStream OBS++ presets, containers, preflight
     const win = await appInstance.firstWindow();
     await win.waitForSelector('#obs-scenes-list .obs-item');
 
+    const layoutMetrics = await win.evaluate(() => {
+      const vpH = window.innerHeight;
+      const prevDisplay = getComputedStyle(document.getElementById('obs-preview-wrap')).display;
+      const tbarDisplay = getComputedStyle(document.getElementById('obs-tbar-col')).display;
+      const prog = document.getElementById('program-canvas').getBoundingClientRect();
+      const docks = [...document.querySelectorAll('.obs-bottom-grid .obs-col')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) };
+      });
+      const status = document.querySelector('.obs-statusbar').getBoundingClientRect();
+      return { vpH, prevDisplay, tbarDisplay, progH: Math.round(prog.height), progW: Math.round(prog.width), docks, statusBottom: Math.round(status.bottom) };
+    });
+    assert.equal(layoutMetrics.prevDisplay, 'none', 'Preview pane must stay hidden outside Studio Mode');
+    assert.equal(layoutMetrics.tbarDisplay, 'none', 'Transition column must stay hidden outside Studio Mode');
+    assert.ok(layoutMetrics.progH >= 200 && layoutMetrics.progW >= 400, `Program canvas too small: ${JSON.stringify(layoutMetrics)}`);
+    assert.equal(layoutMetrics.docks.length, 3, 'All 3 OBS docks must render');
+    assert.ok(layoutMetrics.docks.every((d) => d.height > 150 && d.bottom <= layoutMetrics.vpH), `Bottom docks overflow viewport: ${JSON.stringify(layoutMetrics)}`);
+    assert.ok(layoutMetrics.statusBottom <= layoutMetrics.vpH, `Status bar overflows viewport: ${JSON.stringify(layoutMetrics)}`);
+
     // Switch to Settings tab and verify hardware encoder preflight + container selector + support bundle
     await win.click('.nav-item[data-tab="settings"]');
     await win.waitForSelector('#tab-settings.active');
@@ -109,6 +128,7 @@ test('Persona 2 (Teacher): Read-Only Classroom, Video Filter Select-All & Dual D
 
     // Read-Only Classroom blocks guest clipboard / uploads
     await page.click('.nav-btn[data-tab="send"]');
+    await page.waitForSelector('#readonly-banner:not(.hidden)');
     assert.equal(await page.isVisible('#readonly-banner'), true);
   } finally {
     await browser?.close().catch(() => {});
