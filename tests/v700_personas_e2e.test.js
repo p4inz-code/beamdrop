@@ -57,6 +57,19 @@ test('Persona 1 (Live Streamer): BeamStream OBS++ presets, containers, preflight
     assert.ok(layoutMetrics.docks.every((d) => d.height > 150 && d.bottom <= layoutMetrics.vpH), `Bottom docks overflow viewport: ${JSON.stringify(layoutMetrics)}`);
     assert.ok(layoutMetrics.statusBottom <= layoutMetrics.vpH, `Status bar overflows viewport: ${JSON.stringify(layoutMetrics)}`);
 
+    // Verify single visible Start Stream CTA + enlarged QR modal
+    const visibleStreamBtns = await win.evaluate(() => {
+      return ['btn-toggle-stream', 'btn-ctl-stream'].filter((id) => {
+        const el = document.getElementById(id);
+        return el && getComputedStyle(el).display !== 'none';
+      }).length;
+    });
+    assert.equal(visibleStreamBtns, 1, 'Studio Mode must show exactly 1 primary Start Stream button');
+    await win.click('#btn-open-qr-modal');
+    assert.equal(await win.isVisible('#bs-qr-modal'), true);
+    await win.click('#btn-close-qr-modal');
+    assert.equal(await win.isVisible('#bs-qr-modal'), false);
+
     // Switch to Settings tab and verify OBS-style sidebar categories, search filter, encoder preflight, container selector & support bundle
     await win.click('.nav-item[data-tab="settings"]');
     await win.waitForSelector('#tab-settings.active');

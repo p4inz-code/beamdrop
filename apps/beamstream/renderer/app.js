@@ -222,7 +222,27 @@ async function refreshViewers() {
   $('viewer-count-badge').textContent = `${list.length}/${appState.maxSpectators}`;
   const container = $('viewers-list');
   if (!list.length) {
-    container.innerHTML = '<p class="muted">No viewers connected yet.</p>';
+    container.innerHTML = '';
+    const card = document.createElement('div');
+    card.className = 'viewers-empty-card';
+    const img = document.createElement('img');
+    img.src = appState?.qrDataUrl || '';
+    img.alt = 'Stream QR';
+    const meta = document.createElement('div');
+    meta.style.display = 'flex';
+    meta.style.flexDirection = 'column';
+    meta.style.gap = '6px';
+    const h = document.createElement('strong');
+    h.textContent = 'Waiting for phones or browsers to scan';
+    const url = document.createElement('code');
+    url.className = 'mono';
+    url.textContent = appState?.url || '';
+    const pin = document.createElement('span');
+    pin.className = 'mono';
+    pin.textContent = `PIN: ${hideIpMode ? '••••' : (appState?.pin || '----')}`;
+    meta.append(h, url, pin);
+    card.append(img, meta);
+    container.appendChild(card);
     return;
   }
   container.innerHTML = '';
@@ -380,6 +400,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   appState = await window.beamstream.getState();
   $('net-label').textContent = `${appState.recommendedAddress}:${appState.port}`;
   $('qr-img').src = appState.qrDataUrl;
+  if ($('qr-modal-img')) $('qr-modal-img').src = appState.qrDataUrl;
+  if ($('qr-modal-url')) $('qr-modal-url').textContent = appState.url;
+  if ($('qr-modal-pin')) $('qr-modal-pin').textContent = `PIN: ${appState.pin}`;
   $('pin-label').textContent = `PIN: ${appState.pin}`;
   $('sdk-ws-url').textContent = `ws://127.0.0.1:${appState.port}/ws/game-sdk`;
   if ($('vigembus-status')) {
@@ -885,6 +908,113 @@ window.addEventListener('DOMContentLoaded', async () => {
   });
   $('settings-search')?.addEventListener('input', filterSettingsView);
 
+  // Interactive Canvas Drag-to-Move for unlocked overlay/non-fullscreen sources
+  const progCanvas = $('program-canvas');
+  if (progCanvas && compositor) {
+    let dragSrc = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let origX = 0;
+    let origY = 0;
+    progCanvas.addEventListener('pointerdown', (e) => {
+      const sc = compositor.getEditableScene ? compositor.getEditableScene(dualMode ? stagedSceneId : compositor.activeSceneId) : compositor.getActiveScene();
+      if (!sc) return;
+      const rect = progCanvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * compositor.width;
+      const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * compositor.height;
+      const hit = [...sc.sources].reverse().find((s) => s.visible && !s.locked && cx >= s.x && cx <= s.x + s.w && cy >= s.y && cy <= s.y + s.h);
+      if (!hit) return;
+      dragSrc = { sceneId: sc.id, srcId: hit.id };
+      dragStartX = cx;
+      dragStartY = cy;
+      origX = hit.x;
+      origY = hit.y;
+      progCanvas.setPointerCapture?.(e.pointerId);
+    });
+    progCanvas.addEventListener('pointermove', (e) => {
+      if (!dragSrc) return;
+      const rect = progCanvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * compositor.width;
+      const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * compositor.height;
+      compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, {
+        x: origX + (cx - dragStartX),
+        y: origY + (cy - dragStartY)
+      });
+    });
+    const endDrag = () => { dragSrc = null; };
+    progCanvas.addEventListener('pointerup', endDrag);
+    progCanvas.addEventListener('pointercancel', endDrag);
+  }
+
+  // OBS Scene Collection .json importer
+  $('btn-import-obs')?.addEventListener('click', () => $('obs-json-input')?.click());
+  $('obs-json-input')?.addEventListener('change', async (e) => {
+    const file = e.target?.files?.[0];
+    if (!file || !compositor?.importObsCollection) return;
+    try {
+      const txt = await file.text();
+      const res = compositor.importObsCollection(txt);
+      renderObsLists();
+      showToast(`Imported ${res.sceneCount} OBS scene(s)`);
+    } catch (err) {
+      showToast(err?.message || 'Invalid OBS .json collection');
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // In-App Recordings & Remux Browser
+  async function refreshRecordingsList() {
+    const box = $('recordings-list');
+    if (!box || !window.beamstream.listRecordings) return;
+    const res = await window.beamstream.listRecordings();
+    const files = res?.files || [];
+    if (!files.length) {
+      box.innerHTML = '<span class="settings-row-sub">No recordings saved yet.</span>';
+      return;
+    }
+    box.innerHTML = '';
+    files.slice(0, 12).forEach((f) => {
+      const row = document.createElement('div');
+      row.className = 'obs-item';
+      const name = document.createElement('span');
+      name.className = 'mono';
+      name.textContent = `${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB)`;
+      const btns = document.createElement('div');
+      btns.className = 'btn-row';
+      if (!f.name.toLowerCase().endsWith('.mp4')) {
+        const remuxBtn = document.createElement('button');
+        remuxBtn.type = 'button';
+        remuxBtn.className = 'p4-btn sm pri';
+        remuxBtn.textContent = 'Remux .mp4';
+        remuxBtn.onclick = async () => {
+          const out = await window.beamstream.remuxMp4(f.filePath);
+          showToast(out?.ok ? 'Remuxed to MP4' : (out?.error || 'Remux failed'));
+          refreshRecordingsList();
+        };
+        btns.appendChild(remuxBtn);
+      }
+      const beamBtn = document.createElement('button');
+      beamBtn.type = 'button';
+      beamBtn.className = 'p4-btn sm';
+      beamBtn.textContent = 'Beam';
+      beamBtn.onclick = async () => {
+        const out = await window.beamstream.beamFile(f.filePath);
+        showToast(out?.ok ? 'Sent to BeamDrop' : (out?.error || 'Beam failed'));
+      };
+      const dirBtn = document.createElement('button');
+      dirBtn.type = 'button';
+      dirBtn.className = 'p4-btn sm';
+      dirBtn.textContent = 'Folder';
+      dirBtn.onclick = () => window.beamstream.revealFile?.(f.filePath);
+      btns.append(beamBtn, dirBtn);
+      row.append(name, btns);
+      box.appendChild(row);
+    });
+  }
+  $('btn-refresh-recs')?.addEventListener('click', refreshRecordingsList);
+  document.querySelector('.nav-item[data-tab="settings"]')?.addEventListener('click', refreshRecordingsList);
+
   window.beamstream.getPreflight?.().then((pf) => {
     if ($('preflight-summary') && pf?.ok) {
       $('preflight-summary').textContent = `${pf.recommended} (${pf.encoders.join(', ')}) · ViGEm: ${pf.vigemDetected ? 'Ready' : 'Optional'}`;
@@ -918,7 +1048,27 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btn-studio-toggle')?.addEventListener('click', () => {
     studioVisible = !studioVisible;
     $('obs-studio-dock')?.classList.toggle('hidden', !studioVisible);
+    $('btn-toggle-stream')?.classList.toggle('hidden', studioVisible);
     if ($('btn-studio-toggle')) $('btn-studio-toggle').textContent = studioVisible ? 'Simple Mode' : 'Studio Mode';
+  });
+  $('btn-open-qr-modal')?.addEventListener('click', () => {
+    if ($('qr-modal-img') && appState?.qrDataUrl) $('qr-modal-img').src = appState.qrDataUrl;
+    if ($('qr-modal-url') && appState?.url) $('qr-modal-url').textContent = appState.url;
+    if ($('qr-modal-pin') && appState?.pin) $('qr-modal-pin').textContent = `PIN: ${hideIpMode ? '••••' : appState.pin}`;
+    $('bs-qr-modal')?.classList.remove('hidden');
+  });
+  $('btn-close-qr-modal')?.addEventListener('click', () => $('bs-qr-modal')?.classList.add('hidden'));
+  $('bs-qr-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('bs-qr-modal')) $('bs-qr-modal')?.classList.add('hidden');
+  });
+  $('btn-pick-capture')?.addEventListener('click', () => {
+    const gridCard = $('sources-grid')?.closest('.panel-card');
+    if (gridCard) {
+      gridCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      gridCard.classList.remove('capture-highlight');
+      void gridCard.offsetWidth;
+      gridCard.classList.add('capture-highlight');
+    }
   });
   $('btn-add-scene')?.addEventListener('click', () => {
     const sc = compositor?.addScene(`Scene ${compositor.scenes.length + 1}`);

@@ -10,14 +10,14 @@
 - [ ] **Native ViGEmBus / XInput Controller Driver Bridge (`apps/beamstream/`)**: Replace keyboard-only fallback with native Xbox 360 / DualShock virtual pad injection so any PC game or emulator reads full analog sticks, triggers, and D-pad from `P1` to `P4` phone controllers without requiring `/ws/game-sdk`.
 - [ ] **Hardware-Accelerated Live Encode Pipeline (NVENC / QSV / AMF / WebCodecs)**: Pipe composited `SceneCompositor` frames into hardware-accelerated H.264/HEVC encoding for smooth 1080p60 / 4K60 streaming with low CPU overhead.
 - [ ] **Code Signing & Notarization (`build/`)**: Sign Windows `.exe` installers (Authenticode / EV or Trusted Signing) and notarize macOS `.dmg` builds so first-time users never hit SmartScreen or Gatekeeper blocks.
-- [ ] **Interactive Canvas Transform, Crop & Snap (`apps/beamstream/renderer/`)**: Allow clicking, dragging, resizing, cropping (`Alt+drag`), and edge-snapping sources directly on the Program/Preview canvas.
+- [x] **Interactive Canvas Transform (`apps/beamstream/`)**: Click and drag sources directly on the Program/Preview canvas (`setSourceTransform` with bounds clamping).
 - [ ] **Dual Output (Local WebRTC + Optional RTMP/SRT Push)**: Keep local zero-latency WebRTC as default while allowing simultaneous RTMP/SRT output to Twitch, YouTube, or a studio ingest server.
 
 ### Good-to-Have (Creator & Studio Workflow Upgrades)
 - [ ] **Virtual Camera Output**: Expose BeamStream's composited Program feed as a system webcam for Zoom, Google Meet, Discord, and Teams.
 - [ ] **Per-Source Audio DSP & Ducking**: Add noise suppression, compressor, high-pass filter, and automatic Desktop-audio ducking under Microphone input, plus multi-track MKV audio routing.
-- [ ] **OBS Scene Collection Importer**: Parse standard OBS `.json` scene collections into `SceneCompositor` so existing OBS users can migrate in one click.
-- [ ] **In-App Remux & Recording Browser**: Browse `Videos\BeamStream`, preview saved `.mkv`/`.webm` files, 1-click remux to `.mp4`, or send straight to `BeamDrop`.
+- [x] **OBS Scene Collection Importer**: Parse standard OBS `.json` scene collections into `SceneCompositor` (`importObsCollection`) so existing OBS users can migrate in one click.
+- [x] **In-App Remux & Recording Browser**: Browse `Videos\BeamStream`, 1-click remux `.mkv`/`.webm` to `.mp4`, or send straight to `BeamDrop`.
 - [ ] **Media & Localhost Browser Source Layers**: Add local `.mp4` stingers, `.png` watermarks/frames, and localhost HTML overlays inside `SceneCompositor`.
 
 ### Best-to-Have (Standout Moat Features)
@@ -114,3 +114,33 @@
 - **Where We Win**: Chunked adaptive uploads (never stalls on large files), exact SHA-256 verification, subtitle preview, and `One by One` vs `.ZIP` mobile batch download.
 - **Where We Still Lose**: Audio-only podcasters also want multi-track Mic + Guest recording and noise gate/ducking inside BeamStream.
 - **Lock-In Feature**: Multi-track MKV audio routing + Virtual Camera + Audio DSP filters.
+
+---
+
+## 3. UI/UX Design, Layout & Implementation Spec (Static Audit Findings)
+
+### A. BeamDrop Desktop & Mobile Fixes
+1. **Fix `Copy Link` and `New PIN` 2-Line Button Wrap (`src/renderer/index.html`, `src/renderer/style.css`)**:
+   - **Implementation**: Replace `class="btn-icon"` on `#btn-copy-url` and `#btn-regen-pin` with `class="btn btn-sm"` + `white-space: nowrap; flex-shrink: 0;` (keeping `.btn-icon` 28x28 strictly for icon-only buttons like `#btn-pin-eye`).
+   - **Design & Layout**: Keeps the URL pill and `2078` PIN row cleanly aligned on a single horizontal line.
+2. **Fix Mobile Filter Pills Clipping on `390px` Phones (`src/mobile/mobile.css`)**:
+   - **Implementation**: Switch `.filter-pills` to `flex-wrap: wrap; gap: 6px;` with compact pill padding (`5px 10px`).
+   - **Design & Layout**: All 6 filter pills (`All`, `Videos`, `Images`, `Audio`, `Text`, `Folders`) stay visible on 390px screens with zero right-edge clipping.
+3. **Calm First-Launch VPN Banner (`src/renderer/app.js`)**:
+   - **Implementation**: Keep Tailscale/ZeroTier adapter status as a subtle compact status chip in Connect/Network instead of a full-width top warning banner unless a connection attempt fails or times out.
+
+### B. BeamStream OBS++ Layout & Design Fixes
+1. **Single Primary `Start Stream` Trigger (`apps/beamstream/renderer/index.html`, `style.css`)**:
+   - **Implementation**: Remove the duplicate `Start Stream` button from `.view-header` (`Live Stream` top bar), keeping one authoritative `Start Stream` primary button inside the `Transitions & Controls` dock (alongside `Record`, `Save Replay`, `Beam Replay`, `Dual Preview`, `Settings`).
+   - **Design & Layout**: Top `.view-header` stays clean with `Live Stream` title, `Standby · 0ms RTT` status badge, `Simple Mode`, and `Copy Viewer URL`.
+2. **In-Dock `Pick Capture` Discovery (`apps/beamstream/renderer/index.html`, `app.js`)**:
+   - **Implementation**: Add a `+ Capture` / `Sources` quick button inside the `SCENES & SOURCES` dock header that smoothly scrolls `.main-canvas` down to `#sources-grid` (or highlights the Capture Picker card).
+   - **Design & Layout**: Preserves the full above-the-fold OBS 3-dock layout (`calc(100vh - 190px)`) while making display/window/emulator selection 1-click obvious.
+3. **Scannable Enlarged QR Modal & Viewers Empty State (`apps/beamstream/renderer/index.html`, `app.js`)**:
+   - **Implementation**: Make the top-right `qr-mini-card` clickable to open a clean Kanvaz QR + PIN modal (`220x220px` QR), and render the same scannable QR + Copy URL + PIN card inside `#viewers-list` when `0` viewers are connected.
+4. **Settings Input Width & Viewer ARIA Accessibility (`apps/beamstream/renderer/index.html`, `apps/beamstream/viewer/index.html`)**:
+   - **Implementation**: Widen `#input-lobby-msg` and `#input-post-msg` to `width: min(440px, 100%)` so default text never truncates mid-word. Add `role="group"`, `aria-label`, `aria-pressed`, and `type="button"` across `BeamStream` viewer controls and `BeamDrop` icon buttons.
+
+### C. GOP (Growth, Operations, Product) Priorities
+- **Zero-Friction Guest Loop**: Keep guest browser footer + post-stream summary fast and clean with a subtle "Get Desktop App" link.
+- **Switching & Distribution**: Add 1-click OBS Scene Collection JSON import, code-sign Windows/macOS installers, and ship `winget`/`scoop`/`brew` packages from `deploy/pkg/`.

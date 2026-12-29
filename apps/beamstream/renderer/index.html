@@ -106,13 +106,13 @@
         </nav>
 
         <div class="rail-footer">
-          <div class="qr-mini-card">
+          <button type="button" id="btn-open-qr-modal" class="qr-mini-card" data-tip="Click to enlarge QR &amp; PIN" aria-label="Show Scannable QR Code">
             <img id="qr-img" alt="Stream QR" />
             <div class="qr-meta">
               <span class="qr-caption">Scan to Watch</span>
               <span class="mono" id="pin-label">PIN: ----</span>
             </div>
-          </div>
+          </button>
         </div>
       </aside>
 
@@ -127,7 +127,7 @@
               <span id="stream-telemetry" class="status-badge mono" style="font-size:11px;">Standby · 0ms RTT</span>
               <button id="btn-studio-toggle" type="button" class="btn btn-sm">Simple Mode</button>
               <button id="btn-copy-url" type="button" class="btn btn-sm">Copy Viewer URL</button>
-              <button id="btn-toggle-stream" type="button" class="btn btn-primary">Start Stream</button>
+              <button id="btn-toggle-stream" type="button" class="btn btn-primary hidden">Start Stream</button>
             </div>
           </div>
 
@@ -162,6 +162,7 @@
                 <div class="obs-head">
                   <span>Scenes &amp; Sources</span>
                   <div class="obs-head-btns">
+                    <button id="btn-pick-capture" type="button" class="p4-btn sm pri" data-tip="Choose Display / Game / Window">+ Cap</button>
                     <button id="btn-add-scene" type="button" class="p4-btn sm" data-tip="Add Scene">+Sc</button>
                     <button id="btn-del-scene" type="button" class="p4-btn sm" data-tip="Remove Scene">-Sc</button>
                     <button id="btn-add-text-src" type="button" class="p4-btn sm" data-tip="Add Text Overlay">+Txt</button>
@@ -386,14 +387,14 @@
                     <div>Pre-Stream Lobby Message</div>
                     <div class="settings-row-sub">Shown to waiting viewers before you start broadcasting</div>
                   </div>
-                  <input id="input-lobby-msg" type="text" class="input" style="width:min(320px, 100%);" value="Waiting for host to start stream. Check your audio and controller slot." />
+                  <input id="input-lobby-msg" type="text" class="input" style="width:min(440px, 100%);" value="Waiting for host to start stream. Check your audio and controller slot." />
                 </div>
                 <div class="sdk-row">
                   <div>
                     <div>Post-Stream Ended Message</div>
                     <div class="settings-row-sub">Shown in viewer room summary when the broadcast stops</div>
                   </div>
-                  <input id="input-post-msg" type="text" class="input" style="width:min(320px, 100%);" value="Stream ended. Thanks for joining." />
+                  <input id="input-post-msg" type="text" class="input" style="width:min(440px, 100%);" value="Stream ended. Thanks for joining." />
                 </div>
               </div>
 
@@ -427,6 +428,28 @@
                     </div>
                   </div>
                 </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>OBS Scene Collection Import</div>
+                    <div class="settings-row-sub">Import scenes and sources from an exported OBS .json collection</div>
+                  </div>
+                  <div class="btn-row">
+                    <input id="obs-json-input" type="file" accept=".json,application/json" class="hidden" />
+                    <button id="btn-import-obs" type="button" class="btn btn-sm">Import OBS .json</button>
+                  </div>
+                </div>
+                <div class="sdk-row" style="align-items:flex-start;flex-direction:column;gap:8px;">
+                  <div style="display:flex;width:100%;justify-content:space-between;align-items:center;">
+                    <div>
+                      <div>Saved Recordings &amp; Replays</div>
+                      <div class="settings-row-sub">1-click remux .mkv/.webm to .mp4 or send directly to BeamDrop</div>
+                    </div>
+                    <button id="btn-refresh-recs" type="button" class="btn btn-sm">Refresh</button>
+                  </div>
+                  <div id="recordings-list" style="width:100%;display:flex;flex-direction:column;gap:6px;">
+                    <span class="settings-row-sub">No recordings saved yet.</span>
+                  </div>
+                </div>
               </div>
 
               <div class="panel-card sdk-card settings-section" data-cat="support">
@@ -457,6 +480,19 @@
       <span id="sb-fps">60.0 fps · 0% dropped</span>
       <span id="sb-kb">0 kb/s</span>
     </footer>
+  </div>
+  <div id="bs-qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Scan to Watch Stream">
+    <div class="modal-card">
+      <div class="obs-head" style="border-bottom:1px solid var(--border);">
+        <span>Scan to Watch or Join P1–P4</span>
+        <button id="btn-close-qr-modal" type="button" class="p4-btn sm">Close</button>
+      </div>
+      <div style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;">
+        <img id="qr-modal-img" alt="Large Stream QR" style="width:220px;height:220px;background:#fff;padding:8px;border-radius:6px;" />
+        <code id="qr-modal-url" class="mono">http://127.0.0.1:5070/stream</code>
+        <div class="mono" id="qr-modal-pin" style="font-size:18px;font-weight:700;">PIN: ----</div>
+      </div>
+    </div>
   </div>
   <div id="toast-host" class="toast-host" aria-live="polite"></div>
   <script src="../../../src/shared/ui-kit/ui-kit.js"></script>

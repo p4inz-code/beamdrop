@@ -150,3 +150,28 @@ test('BeamDrop Upload & API Fuzzing: rejects bad sizes, traversal names, and inv
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
+
+test('SceneCompositor v7.1: clamped setSourceTransform and safe importObsCollection with proto strip', () => {
+  const { SceneCompositor } = require('../apps/beamstream/compositor');
+  const comp = new SceneCompositor({ width: 1280, height: 720 });
+  const sc = comp.getActiveScene();
+  const textSrc = comp.addSource(sc.id, { type: 'text', name: 'Label', x: 40, y: 40, w: 300, h: 80 });
+  const moved = comp.setSourceTransform(sc.id, textSrc.id, { x: 9999, y: -50, w: 300, h: 80 });
+  assert.equal(moved.x, 980);
+  assert.equal(moved.y, 0);
+
+  const res = comp.importObsCollection(JSON.stringify({
+    __proto__: { polluted: true },
+    scene_order: [{ name: 'Game' }, { name: 'BRB' }],
+    sources: [
+      { id: 'scene', name: 'Game', settings: { items: [{ name: 'OverlayTxt', bounds: { x: 400, y: 100 }, pos: { x: 20, y: 30 } }] } },
+      { id: 'text_gdiplus', name: 'OverlayTxt', settings: { text: 'Live Now' } },
+      { id: 'scene', name: 'BRB', settings: { items: [] } }
+    ]
+  }));
+  assert.equal(res.ok, true);
+  assert.equal(res.sceneCount, 2);
+  assert.equal(({}).polluted, undefined);
+  assert.equal(comp.scenes[0].sources[0].type, 'text');
+  assert.equal(comp.scenes[0].sources[0].text, 'Live Now');
+});

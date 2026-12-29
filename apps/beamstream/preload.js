@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('beamstream', {
   recStart: (opts) => ipcRenderer.invoke('stream:rec-start', opts),
   recChunk: (buf) => ipcRenderer.invoke('stream:rec-chunk', buf),
   recStop: () => ipcRenderer.invoke('stream:rec-stop'),
+  listRecordings: () => ipcRenderer.invoke('stream:list-recordings'),
   remuxMp4: (filePath) => ipcRenderer.invoke('stream:remux-mp4', filePath),
   getPreflight: () => ipcRenderer.invoke('stream:get-preflight'),
   getSupportBundle: () => ipcRenderer.invoke('stream:get-support-bundle'),

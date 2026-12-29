@@ -286,21 +286,19 @@ body {
 
 .filter-pills {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
-.filter-pills::-webkit-scrollbar {
-  display: none;
-}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
 .pill {
   background: var(--surface);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   font-size: 12px;
   white-space: nowrap;
   touch-action: manipulation;

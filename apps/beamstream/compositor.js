@@ -6,6 +6,17 @@
   const ALLOWED_LUTS = new Set(['none', 'film', 'warm', 'noir']);
   const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
+  function stripDangerKeys(val) {
+    if (!val || typeof val !== 'object') return val;
+    if (Array.isArray(val)) return val.map(stripDangerKeys);
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (DANGEROUS_KEYS.has(k)) continue;
+      out[k] = stripDangerKeys(v);
+    }
+    return out;
+  }
+
   function defaultFilters() {
     return {
       cropTop: 0,
@@ -260,6 +271,79 @@
       src.filters = next;
       src.opacity = next.opacity;
       return next;
+    }
+
+    setSourceTransform(sceneId, sourceId, patch = {}) {
+      const scene = this.scenes.find((s) => s.id === sceneId);
+      const src = scene?.sources.find((x) => x.id === sourceId);
+      if (!src || src.locked) return null;
+      const w = clampNum(patch.w, 32, this.width, src.w);
+      const h = clampNum(patch.h, 32, this.height, src.h);
+      const x = clampNum(patch.x, 0, Math.max(0, this.width - w), src.x);
+      const y = clampNum(patch.y, 0, Math.max(0, this.height - h), src.y);
+      src.w = Math.round(w);
+      src.h = Math.round(h);
+      src.x = Math.round(x);
+      src.y = Math.round(y);
+      return { x: src.x, y: src.y, w: src.w, h: src.h };
+    }
+
+    importObsCollection(raw) {
+      const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      const clean = stripDangerKeys(data);
+      if (!clean || typeof clean !== 'object') throw new Error('Invalid OBS collection JSON');
+      const allSources = Array.isArray(clean.sources) ? clean.sources : [];
+      const order = Array.isArray(clean.scene_order) && clean.scene_order.length
+        ? clean.scene_order.map((o) => String(o?.name || '')).filter(Boolean)
+        : allSources.filter((s) => s && s.id === 'scene').map((s) => String(s.name || ''));
+      if (!order.length) throw new Error('No scenes found in OBS collection');
+
+      const obsSrcMap = new Map();
+      for (const s of allSources) {
+        if (s && typeof s.name === 'string') obsSrcMap.set(s.name, s);
+      }
+
+      const imported = [];
+      for (const sceneName of order.slice(0, 16)) {
+        const obsScene = obsSrcMap.get(sceneName);
+        const items = Array.isArray(obsScene?.settings?.items) ? obsScene.settings.items : [];
+        const sources = [];
+        for (const it of items.slice(0, 16)) {
+          const ref = obsSrcMap.get(it?.name);
+          const obsId = String(ref?.id || '').toLowerCase();
+          const type = obsId.includes('text') ? 'text' : obsId.includes('color') ? 'color' : 'capture';
+          const bounds = it?.bounds || {};
+          const pos = it?.pos || {};
+          sources.push({
+            id: `src_${Math.random().toString(36).slice(2, 8)}`,
+            name: String(it?.name || ref?.name || 'Source').slice(0, 48),
+            type,
+            x: clampNum(pos.x, 0, this.width, 0),
+            y: clampNum(pos.y, 0, this.height, 0),
+            w: clampNum(bounds.x || this.width, 32, this.width, this.width),
+            h: clampNum(bounds.y || this.height, 32, this.height, this.height),
+            visible: it?.visible !== false,
+            locked: Boolean(it?.locked),
+            opacity: 1,
+            filters: defaultFilters(),
+            text: type === 'text' ? String(ref?.settings?.text || it?.name || 'Overlay').slice(0, 160) : '',
+            color: '#111114'
+          });
+        }
+        if (!sources.length) {
+          sources.push({
+            id: `src_${Math.random().toString(36).slice(2, 8)}`,
+            name: 'Primary Capture',
+            type: 'capture',
+            x: 0, y: 0, w: this.width, h: this.height,
+            visible: true, locked: false, opacity: 1, filters: defaultFilters(), text: '', color: '#111114'
+          });
+        }
+        imported.push({ id: `sc_${Math.random().toString(36).slice(2, 8)}`, name: sceneName.slice(0, 40), sources });
+      }
+      this.scenes = imported;
+      this.activeSceneId = imported[0].id;
+      return { ok: true, sceneCount: imported.length };
     }
 
     exportProfile({ hotkeys = {}, layout = 'Game Caster' } = {}) {

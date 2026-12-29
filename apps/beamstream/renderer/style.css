@@ -174,7 +174,16 @@ body {
   flex-direction: row;
   align-items: center;
   gap: 8px;
+  cursor: pointer;
+  color: var(--text);
 }
+.qr-mini-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); display: grid; place-items: center; z-index: 200; }
+.modal-card { width: min(360px, 92vw); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 2px 10px 10px 10px; overflow: hidden; }
+.viewers-empty-card { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.viewers-empty-card img { width: 112px; height: 112px; background: #fff; padding: 6px; border-radius: 6px; }
+@keyframes flashBorder { 0%, 100% { border-color: var(--border); } 50% { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59,130,246,0.28); } }
+.capture-highlight { animation: flashBorder 900ms ease 2; }
 .qr-mini-card img { width: 24px; height: 24px; border-radius: 3px; background: #fff; padding: 2px; }
 .qr-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; }
 .qr-caption { color: var(--muted); }

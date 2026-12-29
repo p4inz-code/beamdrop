@@ -180,6 +180,27 @@ app.whenReady().then(async () => {
     });
   });
 
+  ipcMain.handle('stream:list-recordings', () => {
+    const fs = require('fs');
+    try {
+      fs.mkdirSync(recDir, { recursive: true });
+      const entries = fs.readdirSync(recDir, { withFileTypes: true });
+      const files = [];
+      for (const ent of entries) {
+        if (!ent.isFile() || ent.isSymbolicLink()) continue;
+        if (!/\.(mkv|webm|mp4)$/i.test(ent.name)) continue;
+        const full = security.resolveSafePath(recDir, ent.name);
+        const st = fs.lstatSync(full);
+        if (st.isSymbolicLink() || !st.isFile()) continue;
+        files.push({ name: ent.name, filePath: full, size: st.size, mtimeMs: st.mtimeMs });
+      }
+      files.sort((a, b) => b.mtimeMs - a.mtimeMs);
+      return { ok: true, dir: recDir, files: files.slice(0, 50) };
+    } catch (err) {
+      return { ok: false, files: [], error: err?.message || 'Failed to list recordings' };
+    }
+  });
+
   ipcMain.handle('stream:remux-mp4', async (_e, filePath) => {
     if (!filePath || typeof filePath !== 'string') return { ok: false, error: 'Invalid filePath' };
     return await remuxToMp4(filePath, recDir);

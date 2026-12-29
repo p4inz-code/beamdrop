@@ -79,22 +79,22 @@
       </div>
     </div>
     <div class="hud-top">
-      <div class="hud-tag"><span class="dot"></span><span id="hud-status">LIVE · SPEC</span><span id="hud-stats" style="color:var(--muted);"></span></div>
+      <div class="hud-tag" role="status" aria-live="polite"><span class="dot"></span><span id="hud-status">LIVE · SPEC</span><span id="hud-stats" style="color:var(--muted);"></span></div>
       <div id="spec-hint" class="hud-tag">View-Only · Ask host for P1-P4</div>
-      <div id="layout-bar" class="layout-bar hidden">
-        <button type="button" class="btn active" data-layout="gamepad">Gamepad</button>
-        <button type="button" class="btn" data-layout="arcade">Arcade</button>
-        <button type="button" class="btn" data-layout="racing">Racing</button>
-        <button type="button" class="btn" data-layout="touchpad">Touchpad</button>
-        <button type="button" class="btn" data-layout="buzzer">Buzzer</button>
+      <div id="layout-bar" class="layout-bar hidden" role="group" aria-label="Controller layout">
+        <button type="button" class="btn active" data-layout="gamepad" aria-label="Gamepad layout">Gamepad</button>
+        <button type="button" class="btn" data-layout="arcade" aria-label="Arcade layout">Arcade</button>
+        <button type="button" class="btn" data-layout="racing" aria-label="Racing layout">Racing</button>
+        <button type="button" class="btn" data-layout="touchpad" aria-label="Touchpad layout">Touchpad</button>
+        <button type="button" class="btn" data-layout="buzzer" aria-label="Buzzer layout">Buzzer</button>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button id="btn-raise-hand" type="button" class="btn">Request Turn</button>
-        <button id="btn-chat" type="button" class="btn">Chat</button>
-        <button id="btn-haptics" type="button" class="btn hidden active">Haptics: On</button>
-        <button id="btn-snapshot" type="button" class="btn">Snapshot</button>
-        <button id="btn-unmute" type="button" class="btn">Unmute</button>
-        <button id="btn-fullscreen" type="button" class="btn">Fullscreen</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" role="group" aria-label="Stream actions">
+        <button id="btn-raise-hand" type="button" class="btn" aria-label="Request controller turn">Request Turn</button>
+        <button id="btn-chat" type="button" class="btn" aria-label="Toggle room chat">Chat</button>
+        <button id="btn-haptics" type="button" class="btn hidden active" aria-label="Toggle haptic feedback" aria-pressed="true">Haptics: On</button>
+        <button id="btn-snapshot" type="button" class="btn" aria-label="Take stream snapshot">Snapshot</button>
+        <button id="btn-unmute" type="button" class="btn" aria-label="Unmute stream audio">Unmute</button>
+        <button id="btn-fullscreen" type="button" class="btn" aria-label="Toggle fullscreen">Fullscreen</button>
       </div>
     </div>
 

@@ -427,7 +427,7 @@ function renderNetworkBanner(state) {
   const altIface = Array.isArray(state.interfaces)
     ? state.interfaces.find((i) => i.address !== state.selectedAddress && i.score > 0)
     : null;
-  const vpnWarn = Boolean(state.vpnDetected);
+  const vpnWarn = Boolean(state.vpnDetected && /vpn|tailscale|zerotier|wireguard/i.test(state.selectedName || ''));
   if ((state.lanReachable && !vpnWarn) || networkBannerDismissed) {
     banner.classList.add('hidden');
     banner.textContent = '';
