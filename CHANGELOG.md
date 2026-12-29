@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to **Beam Suite** (`BeamDrop`, `BeamStream`, `BeamLock`, `BeamDailies`, `BeamKVM`, `BeamGate`) are documented in this file.
+All notable changes to **Beam Suite** (`BeamDrop`, `BeamStream`, `Beam Launcher`) are documented in this file.
+
+## [Unreleased] - BeamStream OBS++ & Hardening Refinement
+
+### Added & Improved
+- **BeamStream OBS++ Categorized Settings & Responsive UI (`apps/beamstream/renderer/`)**: Added an OBS-style left category sidebar (`All Categories`, `General & Lobby`, `Output & Recording`, `Preflight & Support`), live search filter, `.hidden` grid fix so all 3 bottom docks (`Scenes & Sources`, `Audio Mixer`, `Transitions & Controls`) + Status Bar fit above the fold on launch, and responsive breakpoints (`<= 1020px` width / `<= 680px` height).
+- **BeamStream & BeamDrop Security + Error Hardening (`apps/beamstream/`, `src/`)**: Added per-viewer WebSocket message (`240/s`) and chat (`5/4s`) rate limiting, `__proto__` sanitization on JSON & WebRTC signaling, 25s WS heartbeat to reclaim dropped viewer slots, FFmpeg `-` argument-smuggling guards, Electron `will-navigate`/`window-open` locking, `5070..5079` sequential port fallback, and parallel Mesh peer health probing.
+- **5-Persona E2E & Adversarial Proof Suites (`tests/v700_personas_e2e.test.js`, `tests/v710_hardening_stream_drop.test.js`)**: Verified Live Streamer, Teacher, Co-Op Gamer, Video Editor, and Airgap Privacy workflows plus WS flood, prototype pollution, PIN lockout, and upload fuzzing tests.
 
 ## [6.0.0] - 2026-12-25
 
