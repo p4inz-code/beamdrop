@@ -148,6 +148,7 @@ class BeamStreamServer {
     };
 
     this.chatHistory = [];
+    this.streamMarkers = [];
     this.tokens = new Map();
     this.viewers = new Map();
     this.hostSockets = new Set();
@@ -464,6 +465,56 @@ class BeamStreamServer {
         recentLines: this.logger ? this.logger.recentLines.slice(-40) : [],
         recentErrors: this.logger ? this.logger.recentErrors.slice(-20) : []
       });
+    }
+
+    if (method === 'GET' && pathname === '/api/stream/health') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const rtts = [];
+      const slotsUsed = [];
+      for (const v of this.viewers.values()) {
+        if (typeof v.rttMs === 'number' && Number.isFinite(v.rttMs)) rtts.push(v.rttMs);
+        if (v.slot) slotsUsed.push(v.slot);
+      }
+      const avgRttMs = rtts.length ? Math.round(rtts.reduce((a, b) => a + b, 0) / rtts.length) : 0;
+      const maxRttMs = rtts.length ? Math.max(...rtts) : 0;
+      return sendJsonRes(res, 200, {
+        active: this.streamState.active,
+        streamMode: this.streamState.streamMode,
+        quality: this.streamState.quality,
+        bitrateMbps: this.streamState.bitrateMbps,
+        activeViewers: this.viewers.size,
+        maxSpectators: this.maxSpectators,
+        peakViewers: this.streamState.peakViewers,
+        avgRttMs,
+        maxRttMs,
+        slotsUsed,
+        panicLocked: this.inputBridge.panicLocked,
+        markerCount: this.streamMarkers.length
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/stream/markers') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      return sendJsonRes(res, 200, { markers: this.streamMarkers });
+    }
+
+    if (method === 'POST' && pathname === '/api/stream/markers') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const b = await readJsonBody(req).catch(() => ({}));
+      const label = String(b.label || 'Highlight').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 120) || 'Highlight';
+      const category = String(b.category || 'highlight').replace(/[^a-z0-9_-]/gi, '').slice(0, 24) || 'highlight';
+      const now = Date.now();
+      const offsetMs = this.streamState.startedAt ? Math.max(0, now - this.streamState.startedAt) : 0;
+      const marker = {
+        id: this.streamMarkers.length ? this.streamMarkers[this.streamMarkers.length - 1].id + 1 : 1,
+        offsetMs,
+        timestamp: new Date(now).toISOString(),
+        label,
+        category
+      };
+      this.streamMarkers.push(marker);
+      if (this.streamMarkers.length > 500) this.streamMarkers.splice(0, this.streamMarkers.length - 500);
+      return sendJsonRes(res, 200, { ok: true, marker });
     }
 
     if (method === 'GET' && pathname === '/api/mesh/peers') {

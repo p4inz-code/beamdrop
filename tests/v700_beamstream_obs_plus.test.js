@@ -5,10 +5,13 @@ const path = require('path');
 
 const {
   buildFfmpegArgs,
+  selectFallbackEncoder,
   detectHardwareEncoders,
   redactSupportText,
   buildSupportBundle
 } = require('../apps/beamstream/encoder');
+const { ReplayBuffer } = require('../apps/beamstream/recorder');
+const { BeamStreamServer } = require('../apps/beamstream/server');
 const { SceneCompositor } = require('../apps/beamstream/compositor');
 const { HotkeyRegistry } = require('../apps/beamstream/hotkeys');
 
@@ -108,4 +111,65 @@ test('BeamStream renderer includes v7.0 workspace presets, container selector, p
   assert.ok(html.includes('id="cs-container"'));
   assert.ok(html.includes('id="btn-copy-support"'));
   assert.ok(html.includes('../hotkeys.js'));
+});
+
+test('BeamStream encoder fallback chain, preset tuning, and audio bitrate clamping', () => {
+  assert.equal(selectFallbackEncoder('h264_nvenc', ['h264_amf', 'libx264']), 'h264_amf');
+  assert.equal(selectFallbackEncoder('h264_nvenc', ['libx264']), 'libx264');
+  assert.equal(selectFallbackEncoder('h264_qsv', ['h264_qsv', 'libx264']), 'h264_qsv');
+
+  const zl = buildFfmpegArgs({
+    inputPath: 'in.mkv',
+    outputPath: 'out.mp4',
+    encoder: 'libx264',
+    preset: 'zerolatency',
+    audioBitrateKbps: 9999,
+    container: 'mp4'
+  });
+  assert.ok(zl.includes('-tune') && zl.includes('zerolatency'));
+  assert.ok(zl.includes('512k'));
+});
+
+test('BeamStream ReplayBuffer chapter/highlight markers sanitize, cap, and clear cleanly', () => {
+  const rb = new ReplayBuffer({ maxMarkers: 10 });
+  const m1 = rb.addMarker('Boss\nDefeated\t!', 'boss$kill');
+  assert.equal(m1.label, 'Boss Defeated !');
+  assert.equal(m1.category, 'bosskill');
+  for (let i = 0; i < 15; i += 1) rb.addMarker(`Mark ${i}`, 'clip');
+  assert.equal(rb.getMarkers().length, 10);
+  const manifest = rb.exportMarkersManifest();
+  assert.equal(manifest.schema, 'beamstream-markers-v1');
+  assert.equal(manifest.markers.length, 10);
+  rb.clear();
+  assert.equal(rb.getMarkers().length, 0);
+});
+
+test('BeamStream /api/stream/health and /api/stream/markers enforce host auth and return telemetry', async () => {
+  const srv = new BeamStreamServer({ port: 0, airgapMode: true });
+  await srv.start();
+  const port = srv.port;
+  try {
+    const unauth = await fetch(`http://127.0.0.1:${port}/api/stream/health`);
+    assert.equal(unauth.status, 403);
+
+    const headers = { 'x-beamstream-host': srv.hostSecret, 'content-type': 'application/json' };
+    const postRes = await fetch(`http://127.0.0.1:${port}/api/stream/markers`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ label: 'Clutch Play\nRound 4', category: 'clutch!' })
+    });
+    assert.equal(postRes.status, 200);
+    const postJson = await postRes.json();
+    assert.equal(postJson.ok, true);
+    assert.equal(postJson.marker.label, 'Clutch Play Round 4');
+    assert.equal(postJson.marker.category, 'clutch');
+
+    const healthRes = await fetch(`http://127.0.0.1:${port}/api/stream/health`, { headers });
+    assert.equal(healthRes.status, 200);
+    const health = await healthRes.json();
+    assert.equal(health.maxSpectators, 128);
+    assert.equal(health.markerCount, 1);
+  } finally {
+    await srv.stop();
+  }
 });
