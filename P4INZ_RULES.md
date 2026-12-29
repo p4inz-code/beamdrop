@@ -154,6 +154,7 @@ downloaded for one use, and build output that is not part of the repo. Never com
   owner asked for), and where it is.
 - Clear the temp files at the end of every job, every time, without being asked. That includes what the job left in the
   system temp folder, the scratch folder of the agent and the test profiles. The job is not done before this is done.
+- **Never pile up trash files anywhere**: delete scratch screenshots, one-off capture scripts, test profiles, and temporary build artifacts (`*.blockmap`, `*__uninstaller.exe`, `Temp` sandboxes) immediately after verification, and confirm `git status --short` has zero untracked junk before reporting done.
 
 ## 15. When the owner says AFK
 
