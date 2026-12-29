@@ -351,7 +351,8 @@ async function toggleStream() {
     if ($('stream-telemetry')) $('stream-telemetry').textContent = 'Standby · 0ms RTT';
     $('btn-toggle-stream').textContent = 'Start Stream';
     $('btn-toggle-stream').className = 'btn btn-primary';
-    if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Start Stream';
+    if ($('btn-ctl-stream-lbl')) $('btn-ctl-stream-lbl').textContent = 'Start Stream';
+    else if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Start Stream';
     if (replayRecorder && replayRecorder.state !== 'inactive') {
       try { replayRecorder.stop(); } catch {}
     }
@@ -386,7 +387,8 @@ async function toggleStream() {
     });
     $('btn-toggle-stream').textContent = 'Stop Stream';
     $('btn-toggle-stream').className = 'btn btn-danger';
-    if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Stop Stream';
+    if ($('btn-ctl-stream-lbl')) $('btn-ctl-stream-lbl').textContent = 'Stop Stream';
+    else if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Stop Stream';
     startBackgroundReplayBuffer();
     showToast('Stream is live');
   } catch (err) {
@@ -671,17 +673,42 @@ window.addEventListener('DOMContentLoaded', async () => {
         row.className = `obs-item${src.id === selectedSourceIdObs ? ' active' : ''}`;
         row.onclick = () => { selectedSourceIdObs = src.id; renderObsLists(); };
         const name = document.createElement('span');
-        name.textContent = src.label;
+        name.textContent = src.label || src.name;
+        name.style.overflow = 'hidden';
+        name.style.textOverflow = 'ellipsis';
+        name.style.whiteSpace = 'nowrap';
+        const acts = document.createElement('div');
+        acts.className = 'obs-src-acts';
+
+        const lockBtn = document.createElement('button');
+        lockBtn.type = 'button';
+        lockBtn.className = `obs-tool-btn${src.locked ? ' pri' : ''}`;
+        lockBtn.setAttribute('aria-label', src.locked ? 'Unlock Source' : 'Lock Source');
+        lockBtn.setAttribute('data-tip', src.locked ? 'Unlock Layer' : 'Lock Layer');
+        lockBtn.innerHTML = src.locked
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
+        lockBtn.onclick = (e) => {
+          e.stopPropagation();
+          compositor.toggleSourceLock(active.id, src.id);
+          renderObsLists();
+        };
+
         const vis = document.createElement('button');
         vis.type = 'button';
-        vis.className = 'p4-btn sm';
-        vis.textContent = src.visible ? 'ON' : 'OFF';
+        vis.className = `obs-tool-btn${src.visible ? ' pri' : ''}`;
+        vis.setAttribute('aria-label', src.visible ? 'Hide Source' : 'Show Source');
+        vis.setAttribute('data-tip', src.visible ? 'Hide Layer' : 'Show Layer');
+        vis.innerHTML = src.visible
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
         vis.onclick = (e) => {
           e.stopPropagation();
           compositor.toggleSourceVisible(active.id, src.id);
           renderObsLists();
         };
-        row.append(name, vis);
+        acts.append(lockBtn, vis);
+        row.append(name, acts);
         srcList.appendChild(row);
       });
     }

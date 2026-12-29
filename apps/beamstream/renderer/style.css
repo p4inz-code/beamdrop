@@ -383,7 +383,19 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
 .obs-transition-col { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; }
 .obs-three-docks { grid-template-columns: 1.15fr 1fr 0.95fr; }
 .obs-split-lists { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
-.obs-split-lists > .obs-col-body:first-child { border-right: 1px solid var(--border); }
+.obs-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.obs-split-lists > .obs-pane:first-child { border-right: 1px solid var(--border); }
+.obs-pane-bar { height: 28px; flex-shrink: 0; border-top: 1px solid var(--border); background: rgba(255,255,255,0.02); padding: 0 6px; display: flex; align-items: center; gap: 4px; }
+.obs-tool-btn { width: 24px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; transition: background 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out); }
+.obs-tool-btn svg { width: 13px; height: 13px; }
+.obs-tool-btn:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.obs-tool-btn.pri { color: var(--accent); background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.35); }
+.obs-tool-btn.pri:hover { background: var(--accent); color: #fff; }
+.obs-src-acts { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.obs-icon-lbl { display: inline-flex; align-items: center; gap: 5px; }
+.obs-icon-lbl svg { width: 13px; height: 13px; color: var(--muted); }
+.obs-ctl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.obs-ctl-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
 .obs-trans-row { display: flex; align-items: center; gap: 8px; }
 .obs-ctl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 4px; }
 .obs-head-btns { display: flex; gap: 3px; }

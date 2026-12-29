@@ -67,7 +67,7 @@ jobs:
       - run: npm run test:hardgate
       - name: Run Playwright & Electron E2E Suite
         if: matrix.os == 'windows-latest'
-        run: npm run test:e2e && npm run test:personas
+        run: npm run test:e2e && npm run test:personas && npm run test:10personas
 
   verify-macos:
     if: github.event_name == 'workflow_dispatch'
