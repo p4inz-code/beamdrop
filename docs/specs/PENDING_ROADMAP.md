@@ -11,6 +11,8 @@
 - [ ] **Hardware-Accelerated Live Encode Pipeline (NVENC / QSV / AMF / WebCodecs)**: Pipe composited `SceneCompositor` frames into hardware-accelerated H.264/HEVC encoding for smooth 1080p60 / 4K60 streaming with low CPU overhead.
 - [ ] **Code Signing & Notarization (`build/`)**: Sign Windows `.exe` installers (Authenticode / EV or Trusted Signing) and notarize macOS `.dmg` builds so first-time users never hit SmartScreen or Gatekeeper blocks.
 - [x] **Interactive Canvas Transform (`apps/beamstream/`)**: Click and drag sources directly on the Program/Preview canvas (`setSourceTransform` with bounds clamping).
+- [x] **Uncapped Raw LAN & Hardware Encoder Fallback (`apps/beamstream/`)**: `Native / Raw (7680x4320 @ 240fps)`, `4K120`, `Uncapped (Raw LAN)` / `1000 Mbps` LAN bitrate, `1 Gbps` (`CQP-0` lossless) FFmpeg pipeline, and `selectFallbackEncoder` (`nvenc` -> `qsv` -> `amf` -> `videotoolbox` -> `libx264`).
+- [x] **Customizable Corner Watermark & Wipe/Zoom Transitions (`apps/beamstream/`)**: Toggleable corner logo badge (`Powered by BeamStream`), 4 corner positions, custom text/opacity/scale, plus `Cut`, `Fade`, `Slide`, `Wipe`, and `Zoom` transitions.
 - [ ] **Dual Output (Local WebRTC + Optional RTMP/SRT Push)**: Keep local zero-latency WebRTC as default while allowing simultaneous RTMP/SRT output to Twitch, YouTube, or a studio ingest server.
 
 ### Good-to-Have (Creator & Studio Workflow Upgrades)
@@ -23,7 +25,7 @@
 ### Best-to-Have (Standout Moat Features)
 - [ ] **Instant Highlight Clip + Auto-Beam to Phone**: One hotkey saves the 60s Replay Buffer, trims/crops to `9:16` vertical or `16:9` MP4, and pushes it straight to connected phones via `BeamDrop`.
 - [ ] **LAN NDI-Style Multi-PC Receiver**: Pull another PC's `BeamStream` feed over local gigabit LAN as a source inside your compositor for 2-PC streaming without a capture card.
-- [ ] **Encrypted Portable Studio Profiles (`.beamprofile`)**: Export scenes, audio levels, encoder settings, and mesh peers into one portable file for moving across studio PCs or USB drives.
+- [x] **Portable Studio Profiles (`.beamprofile.json`)**: Export/import scenes, sources, watermark settings, hotkeys, and layout presets across PCs (`exportProfile` / `importProfile`).
 
 ### Security & Auth Checklist (Applies to All Pending Items)
 - Keep all host control, MCP (`:5080`), and Game SDK (`/ws/game-sdk`) endpoints bound to `127.0.0.1` with Bearer/secret header auth.
@@ -144,3 +146,39 @@
 ### C. GOP (Growth, Operations, Product) Priorities
 - **Zero-Friction Guest Loop**: Keep guest browser footer + post-stream summary fast and clean with a subtle "Get Desktop App" link.
 - **Switching & Distribution**: Add 1-click OBS Scene Collection JSON import, code-sign Windows/macOS installers, and ship `winget`/`scoop`/`brew` packages from `deploy/pkg/`.
+
+---
+
+## 4. BeamStream OBS Studio Parity & #2 Free Competitor Master Plan (Pending)
+
+> Goal: Match or exceed OBS Studio across compositing, overlays, audio DSP, plugins, UI ergonomics, and outputs while keeping BeamStream's zero-cloud LAN/P1-P4/128-viewer moat.
+
+### A. Compositor, Filters & Live Source Parity
+- [ ] **Live Webcam, Image, Media Loop & Browser Source Layers**: Capture live `webcam` (`getUserMedia`), `image` (`.png`/`.jpg`/`.webp`/`.gif`), `media` (`.mp4`/`.webm` stingers/loops), and sandboxed **Localhost/CEF Browser Sources** directly inside `SceneCompositor.renderSceneToContext()`.
+- [ ] **Real-Time Canvas Filter Execution**: Wire `setSourceFilters()` into live canvas rendering — pixel **Chroma Key** (green/blue screen + spill suppression), **Color LUTs** (`film`, `warm`, `noir`, custom `.cube`), **Crop Rectangles**, and **Vector Masks** (`circle`, `kanvaz`, `rounded`).
+- [ ] **Canvas Resize Handles, Rotation & Snap Guides**: Add 8-point resize/rotate handles, `Shift` aspect-ratio lock, smart snap-to-grid/center/edge guides, and a live **Source Inspector Drawer** (edit text, font, colors, opacity, shadow, border radius directly on select).
+- [ ] **Nested Scenes & Source Groups**: Embed any Scene inside another Scene as a reusable source, plus collapsible Layer Groups with shared visibility, lock, and transform.
+- [ ] **Custom Video Stinger Transitions**: Alpha-channel `.webm`/`.mov` stinger transition files with configurable matte/transition-point timing.
+
+### B. Overlays, Alerts & Creator Widgets (Built-In)
+- [ ] **Native Overlay Pack (Zero External Websites Required)**: Built-in draggable widgets for **Now Playing** (Windows SMTC / MPRIS), **Live Viewer Counter**, **LAN RTT / FPS Ticker**, **P1–P4 Controller HUD**, **Live Chat Ticker**, **BRB / Stream Countdown Timer**, and custom `.png`/`.svg` corner watermark/frame uploads.
+- [ ] **Local Alert Box & Hotkey Soundboard**: Animated on-screen alert overlays + instant SFX soundboard triggered by hotkeys, viewer events, or `ws://127.0.0.1:5070/ws/game-sdk`.
+- [ ] **Dual `16:9` + `9:16` Vertical Canvas**: Simultaneous landscape broadcast + vertical portrait output for instant Reels/Shorts/TikTok clips without re-editing.
+
+### C. UI/UX Design & Studio Ergonomics
+- [ ] **Multiview Grid (2×2 / 3×3 / 4×4)**: Dedicated full-window live scene preview wall for instant 1-click switching during broadcasts.
+- [ ] **Right-Click Canvas & Layer Context Menu**: `Transform -> Fit to Screen / Center / Flip`, `Filters`, `Copy/Paste Filters`, `Duplicate`, `Order`, and `Save Source Screenshot`.
+- [ ] **Modular Dock Grid & Theme Engine**: Collapsible/reorderable docks and customizable accent tokens matching BeamDrop's Kanvaz palette.
+
+### D. Audio DSP & Multi-Track Engine
+- [ ] **Per-Source DSP Filter Chain**: RNNoise AI Noise Suppression, Compressor, Limiter, Noise Gate, 3-Band EQ, `+20 dB` Gain Boost, and **Auto-Ducking** (lower Desktop/Game audio automatically when Mic is active).
+- [ ] **Audio Monitoring & 6-Track MKV Isolation**: Per-source `Monitor Off / Monitor Only / Monitor & Output` plus separate isolated audio tracks (`Mic`, `Game`, `Music`, `Voice`, `SFX`, `Master`).
+
+### E. Outputs, Virtual Camera & Multi-PC LAN
+- [ ] **Virtual Camera Driver**: Expose BeamStream's Program canvas as a system webcam (`BeamStream Virtual Camera`) for Zoom, Discord, Meet, and Teams.
+- [ ] **LAN NDI-Style Receiver (`BeamLink`)**: Pull another PC's BeamStream feed over Gigabit/2.5GbE/Tailscale as a native `SceneCompositor` source for capture-card-free 2-PC streaming.
+- [ ] **Instant Highlight Auto-Clip (`9:16`) + Auto-Beam**: One hotkey trims `ReplayBuffer` around `/api/stream/markers`, exports vertical/horizontal MP4, and pushes straight to connected phones via BeamDrop.
+
+### F. Plugins, Scripting & Stream Deck Ecosystem
+- [ ] **Sandboxed JS Plugin & Overlay SDK (`apps/beamstream/plugins/`)**: Manifest-based local plugins (`plugin.json` with strict CSP + capability permissions) for custom sources, filters, transitions, and docks.
+- [ ] **OBS WebSocket v5 Compatibility Bridge**: Expose standard OBS-WS v5 endpoints (`GetSceneList`, `SetCurrentProgramScene`, `ToggleRecord`, `SaveReplayBuffer`) alongside `Beam MCP (:5080)` so Elgato Stream Deck, Touch Portal, and Streamer.bot work out of the box.
