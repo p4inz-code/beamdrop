@@ -1,7 +1,7 @@
 // BeamStream — Copyright (C) 2026 Atharva Patil (p4inz-code) | https://github.com/p4inz-code/beamdrop
 // Licensed under GNU GPL-3.0-or-later. See LICENSE and NOTICE for details.
 
-const { app, BrowserWindow, ipcMain, desktopCapturer, shell, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, desktopCapturer, shell, globalShortcut, screen } = require('electron');
 const path = require('path');
 const os = require('os');
 const { network, logger } = require('../../src/shared');
@@ -29,11 +29,15 @@ function lockWindowNavigation(win) {
 }
 
 function createWindow() {
+  const work = screen.getPrimaryDisplay()?.workAreaSize || { width: 1440, height: 900 };
+  const width = Math.min(1440, Math.max(1024, work.width - 48));
+  const height = Math.min(860, Math.max(660, work.height - 48));
   mainWindow = new BrowserWindow({
-    width: 1120,
-    height: 760,
-    minWidth: 900,
-    minHeight: 620,
+    width,
+    height,
+    minWidth: 1024,
+    minHeight: 660,
+    center: true,
     backgroundColor: '#09090b',
     icon: path.join(__dirname, '..', '..', 'build', 'beamstream-icon.png'),
     frame: false,
