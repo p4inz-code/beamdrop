@@ -57,9 +57,14 @@ test('Persona 1 (Live Streamer): BeamStream OBS++ presets, containers, preflight
     assert.ok(layoutMetrics.docks.every((d) => d.height > 150 && d.bottom <= layoutMetrics.vpH), `Bottom docks overflow viewport: ${JSON.stringify(layoutMetrics)}`);
     assert.ok(layoutMetrics.statusBottom <= layoutMetrics.vpH, `Status bar overflows viewport: ${JSON.stringify(layoutMetrics)}`);
 
-    // Switch to Settings tab and verify hardware encoder preflight + container selector + support bundle
+    // Switch to Settings tab and verify OBS-style sidebar categories, search filter, encoder preflight, container selector & support bundle
     await win.click('.nav-item[data-tab="settings"]');
     await win.waitForSelector('#tab-settings.active');
+    await win.click('#obs-settings-nav .obs-settings-cat[data-cat="output"]');
+    assert.equal(await win.isVisible('.settings-section[data-cat="general"]'), false);
+    assert.equal(await win.isVisible('.settings-section[data-cat="output"]'), true);
+    await win.click('#obs-settings-nav .obs-settings-cat[data-cat="all"]');
+    assert.equal(await win.isVisible('.settings-section[data-cat="general"]'), true);
     const preflightText = await win.textContent('#preflight-summary');
     assert.ok(preflightText.includes('libx264') || preflightText.includes('nvenc') || preflightText.includes('qsv') || preflightText.includes('amf'), `Preflight summary missing encoder: ${preflightText}`);
 

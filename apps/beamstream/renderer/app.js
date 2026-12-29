@@ -861,6 +861,30 @@ window.addEventListener('DOMContentLoaded', async () => {
     showToast(`Workspace: ${preset}`);
   }
 
+  // OBS-style Settings category sidebar & live search filter
+  let activeSettingsCat = 'all';
+  function filterSettingsView() {
+    const q = String($('settings-search')?.value || '').trim().toLowerCase();
+    document.querySelectorAll('.settings-section').forEach((sec) => {
+      const catMatch = activeSettingsCat === 'all' || sec.dataset.cat === activeSettingsCat;
+      let anyRowMatch = false;
+      sec.querySelectorAll('.sdk-row').forEach((row) => {
+        const hit = !q || row.textContent.toLowerCase().includes(q);
+        row.classList.toggle('hidden', !hit);
+        if (hit) anyRowMatch = true;
+      });
+      sec.classList.toggle('hidden', !catMatch || !anyRowMatch);
+    });
+  }
+  document.querySelectorAll('#obs-settings-nav .obs-settings-cat').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeSettingsCat = btn.dataset.cat || 'all';
+      document.querySelectorAll('#obs-settings-nav .obs-settings-cat').forEach((b) => b.classList.toggle('active', b === btn));
+      filterSettingsView();
+    });
+  });
+  $('settings-search')?.addEventListener('input', filterSettingsView);
+
   window.beamstream.getPreflight?.().then((pf) => {
     if ($('preflight-summary') && pf?.ok) {
       $('preflight-summary').textContent = `${pf.recommended} (${pf.encoders.join(', ')}) · ViGEm: ${pf.vigemDetected ? 'Ready' : 'Optional'}`;

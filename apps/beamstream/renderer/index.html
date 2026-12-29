@@ -357,52 +357,95 @@
           <div class="view-header">
             <div>
               <h2>BeamStream Settings</h2>
-              <p class="view-sub">Tune WebRTC latency, bitrate, and pre-stream / post-stream lobby messages</p>
+              <p class="view-sub">OBS-style categorized tuning for WebRTC latency, hardware encoding, recording, and diagnostics</p>
             </div>
-            <button id="btn-save-stream-settings" type="button" class="btn btn-primary">Apply Settings</button>
+            <div class="btn-row">
+              <input id="settings-search" type="search" class="input" style="width:190px;" placeholder="Filter settings..." aria-label="Filter settings" />
+              <button id="btn-save-stream-settings" type="button" class="btn btn-primary">Apply Settings</button>
+            </div>
           </div>
-          <div class="panel-card sdk-card">
-            <div class="sdk-row">
-              <span>Zero-Jitter Low-Latency Mode (Maintain 60fps &amp; 0ms Playout Delay)</span>
-              <input id="chk-low-latency" type="checkbox" class="switch" checked />
-            </div>
-            <div class="sdk-row">
-              <span>Target Max Bitrate</span>
-              <div class="custom-select" id="cs-bitrate">
-                <button type="button" class="custom-select-trigger"><span id="bitrate-label">12 Mbps</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-                <div class="custom-select-menu">
-                  <button type="button" class="custom-select-opt" data-val="6">6 Mbps (Wi-Fi Safe)</button>
-                  <button type="button" class="custom-select-opt active" data-val="12">12 Mbps (Balanced)</button>
-                  <button type="button" class="custom-select-opt" data-val="24">24 Mbps (LAN High)</button>
-                  <button type="button" class="custom-select-opt" data-val="35">35 Mbps (USB / 1Gbps)</button>
+          <div class="obs-settings-shell">
+            <aside class="obs-settings-nav" id="obs-settings-nav" role="tablist" aria-label="Settings categories">
+              <button type="button" class="obs-settings-cat active" data-cat="all">All Categories</button>
+              <button type="button" class="obs-settings-cat" data-cat="general">General &amp; Lobby</button>
+              <button type="button" class="obs-settings-cat" data-cat="output">Output &amp; Recording</button>
+              <button type="button" class="obs-settings-cat" data-cat="support">Preflight &amp; Support</button>
+            </aside>
+            <div class="obs-settings-pane" id="obs-settings-pane">
+              <div class="panel-card sdk-card settings-section" data-cat="general">
+                <div class="settings-group-label">General &amp; Stream Playout</div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Zero-Jitter Low-Latency Mode</div>
+                    <div class="settings-row-sub">Maintain 60fps &amp; 0ms WebRTC playout delay for local Wi-Fi/USB</div>
+                  </div>
+                  <input id="chk-low-latency" type="checkbox" class="switch" checked />
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Pre-Stream Lobby Message</div>
+                    <div class="settings-row-sub">Shown to waiting viewers before you start broadcasting</div>
+                  </div>
+                  <input id="input-lobby-msg" type="text" class="input" style="width:min(320px, 100%);" value="Waiting for host to start stream. Check your audio and controller slot." />
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Post-Stream Ended Message</div>
+                    <div class="settings-row-sub">Shown in viewer room summary when the broadcast stops</div>
+                  </div>
+                  <input id="input-post-msg" type="text" class="input" style="width:min(320px, 100%);" value="Stream ended. Thanks for joining." />
                 </div>
               </div>
-            </div>
-            <div class="sdk-row">
-              <span>Pre-Stream Lobby Message</span>
-              <input id="input-lobby-msg" type="text" class="input" style="width:320px;" value="Waiting for host to start stream. Check your audio and controller slot." />
-            </div>
-            <div class="sdk-row">
-              <span>Post-Stream Ended Message</span>
-              <input id="input-post-msg" type="text" class="input" style="width:320px;" value="Stream ended. Thanks for joining." />
-            </div>
-            <div class="sdk-row">
-              <span>Recording Container</span>
-              <div class="custom-select" id="cs-container">
-                <button type="button" class="custom-select-trigger"><span id="container-label">MKV (Crash-Safe)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-                <div class="custom-select-menu">
-                  <button type="button" class="custom-select-opt active" data-val="mkv">MKV (Crash-Safe)</button>
-                  <button type="button" class="custom-select-opt" data-val="webm">WebM (Zero-Remux)</button>
+
+              <div class="panel-card sdk-card settings-section" data-cat="output">
+                <div class="settings-group-label">Output, Bitrate &amp; Recording</div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Target Max Bitrate</div>
+                    <div class="settings-row-sub">Adaptive LAN/USB ceiling before auto-stepping down on high RTT</div>
+                  </div>
+                  <div class="custom-select" id="cs-bitrate">
+                    <button type="button" class="custom-select-trigger"><span id="bitrate-label">12 Mbps</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                    <div class="custom-select-menu">
+                      <button type="button" class="custom-select-opt" data-val="6">6 Mbps (Wi-Fi Safe)</button>
+                      <button type="button" class="custom-select-opt active" data-val="12">12 Mbps (Balanced)</button>
+                      <button type="button" class="custom-select-opt" data-val="24">24 Mbps (LAN High)</button>
+                      <button type="button" class="custom-select-opt" data-val="35">35 Mbps (USB / 1Gbps)</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Recording Container</div>
+                    <div class="settings-row-sub">MKV prevents file loss on crash; WebM writes directly with zero remux</div>
+                  </div>
+                  <div class="custom-select" id="cs-container">
+                    <button type="button" class="custom-select-trigger"><span id="container-label">MKV (Crash-Safe)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                    <div class="custom-select-menu">
+                      <button type="button" class="custom-select-opt active" data-val="mkv">MKV (Crash-Safe)</button>
+                      <button type="button" class="custom-select-opt" data-val="webm">WebM (Zero-Remux)</button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="sdk-row">
-              <span>Hardware Encoder &amp; Pre-Flight</span>
-              <code id="preflight-summary" class="mono">Checking GPU encoders...</code>
-            </div>
-            <div class="sdk-row">
-              <span>Redacted Support Bundle (Hardware + Last 100 Logs)</span>
-              <button id="btn-copy-support" type="button" class="btn btn-sm">Copy Support Bundle</button>
+
+              <div class="panel-card sdk-card settings-section" data-cat="support">
+                <div class="settings-group-label">Hardware Preflight &amp; Support Bundle</div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Hardware Encoder &amp; Pre-Flight</div>
+                    <div class="settings-row-sub">Detected NVENC / QSV / AMF / libx264 &amp; ViGEmBus driver status</div>
+                  </div>
+                  <code id="preflight-summary" class="mono">Checking GPU encoders...</code>
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Redacted Support Bundle</div>
+                    <div class="settings-row-sub">Copies hardware preflight + last 100 logs with PINs &amp; paths redacted</div>
+                  </div>
+                  <button id="btn-copy-support" type="button" class="btn btn-sm">Copy Support Bundle</button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
