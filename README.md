@@ -31,7 +31,7 @@ BeamDrop runs a small transfer server right on your computer. Drop files or fold
 | App | Role | Status |
 | :--- | :--- | :--- |
 | **BeamDrop** | 1 TB local Wi-Fi & USB file/media transfer, ZIP64, Select-All (`All in 1 .ZIP` or `One by One`), PC media player + transcode fallback, Capture Shield | Shipped (`v6.0.0`) |
-| **BeamStream** | OBS++ 3-dock studio (up to 128 viewers, up to 100 Mbps LAN bitrate, 5-min / 512 MB Replay Buffer, Scenes, Sources, Drag-to-Move, OBS `.json` import, Remux browser, 30+ emulators, P1–P4 gamepads, Tally Deck, Redacted Support Bundle) | Shipped (`v6.0.0`) |
+| **BeamStream** | OBS++ 3-dock studio (up to 128 viewers, Uncapped Raw LAN / 4K120 / up to 1000 Mbps LAN & 1 Gbps CQP-0 lossless encoder, 5-min / 512 MB Replay Buffer + highlight markers, Scenes, Sources, Drag-to-Move, OBS `.json` import, Remux browser, 30+ emulators, P1–P4 gamepads, Tally Deck, Redacted Support Bundle) | Shipped (`v6.0.0`) |
 | **Beam Launcher** | Unified studio hub, 5-point Beam Doctor diagnostics, Shared Network Mesh, and Localhost MCP Server (`127.0.0.1:5080`) | Shipped (`v6.0.0`) |
 | **BeamComms** | Private-network Discord-style voice, video & text channels | Planned Idea (Not Built) |
 

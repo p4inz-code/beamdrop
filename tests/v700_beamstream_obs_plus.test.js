@@ -38,7 +38,7 @@ test('BeamStream encoder builds safe MKV, WebM, and MP4 FFmpeg args with allowli
   });
   assert.equal(evil.some((a) => a.includes('rm -rf')), false);
   assert.ok(evil.includes('libvpx-vp9'));
-  assert.ok(evil.includes('250000k'));
+  assert.ok(evil.includes('1000000k'));
 
   const info = detectHardwareEncoders();
   assert.ok(Array.isArray(info.encoders));
@@ -122,11 +122,14 @@ test('BeamStream encoder fallback chain, preset tuning, and audio bitrate clampi
     inputPath: 'in.mkv',
     outputPath: 'out.mp4',
     encoder: 'libx264',
+    rateControl: 'CQP',
+    cqp: 0,
     preset: 'zerolatency',
     audioBitrateKbps: 9999,
     container: 'mp4'
   });
   assert.ok(zl.includes('-tune') && zl.includes('zerolatency'));
+  assert.ok(zl.includes('-crf') && zl.includes('0'));
   assert.ok(zl.includes('512k'));
 });
 
@@ -164,10 +167,19 @@ test('BeamStream /api/stream/health and /api/stream/markers enforce host auth an
     assert.equal(postJson.marker.label, 'Clutch Play Round 4');
     assert.equal(postJson.marker.category, 'clutch');
 
+    const stateRes = await fetch(`http://127.0.0.1:${port}/api/host/state`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ bitrateMbps: 0, quality: '4k120' })
+    });
+    assert.equal(stateRes.status, 200);
+
     const healthRes = await fetch(`http://127.0.0.1:${port}/api/stream/health`, { headers });
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.maxSpectators, 128);
+    assert.equal(health.bitrateMbps, 0);
+    assert.equal(health.quality, '4k120');
     assert.equal(health.markerCount, 1);
   } finally {
     await srv.stop();

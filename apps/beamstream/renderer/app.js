@@ -4,14 +4,28 @@ const $ = (id) => document.getElementById(id);
 
 let appState = null;
 let selectedSourceId = '';
-let selectedQuality = '1080p60';
+let selectedQuality = 'native';
 let isStreaming = false;
 let localStream = null;
 let hostWs = null;
 let hideIpMode = false;
 let fallbackFrameTimer = null;
 let cachedSources = [];
-let targetBitrateMbps = 12;
+let targetBitrateMbps = 0;
+
+function getQualityProfile(quality) {
+  switch (quality) {
+    case '480p30': return { maxW: 854, maxH: 480, maxFps: 30 };
+    case '720p60': return { maxW: 1280, maxH: 720, maxFps: 60 };
+    case '1080p60': return { maxW: 1920, maxH: 1080, maxFps: 60 };
+    case '1440p120': return { maxW: 2560, maxH: 1440, maxFps: 120 };
+    case '4k60': return { maxW: 3840, maxH: 2160, maxFps: 60 };
+    case '4k120': return { maxW: 3840, maxH: 2160, maxFps: 120 };
+    case 'native':
+    case 'auto':
+    default: return { maxW: 7680, maxH: 4320, maxFps: 240 };
+  }
+}
 let lowLatencyMode = true;
 let streamStartMs = 0;
 let replayBuf = null;
@@ -102,8 +116,11 @@ async function handleViewerJoin(viewerId) {
     const sender = pc.addTrack(track, localStream);
     if (track.kind === 'video') {
       const p = sender.getParameters();
+      const prof = getQualityProfile(selectedQuality);
       p.degradationPreference = 'maintain-framerate';
-      p.encodings = [{ maxBitrate: targetBitrateMbps * 1000000, maxFramerate: 60 }];
+      const enc = { maxFramerate: prof.maxFps };
+      if (targetBitrateMbps > 0) enc.maxBitrate = targetBitrateMbps * 1000000;
+      p.encodings = [enc];
       sender.setParameters(p).catch(() => {});
     }
   });
@@ -136,16 +153,24 @@ setInterval(async () => {
       if (sender) {
         const params = sender.getParameters();
         if (params.encodings && params.encodings[0]) {
-          const maxBps = targetBitrateMbps * 1000000;
-          const targetBitrate = (lost > 15 || rtt > 0.12) ? Math.min(3000000, maxBps) : maxBps;
-          if (params.encodings[0].maxBitrate !== targetBitrate) {
-            params.encodings[0].maxBitrate = targetBitrate;
-            await sender.setParameters(params).catch(() => {});
+          if (targetBitrateMbps === 0) {
+            if (params.encodings[0].maxBitrate !== undefined) {
+              delete params.encodings[0].maxBitrate;
+              await sender.setParameters(params).catch(() => {});
+            }
+          } else {
+            const maxBps = targetBitrateMbps * 1000000;
+            const targetBitrate = (lost > 15 || rtt > 0.12) ? Math.min(3000000, maxBps) : maxBps;
+            if (params.encodings[0].maxBitrate !== targetBitrate) {
+              params.encodings[0].maxBitrate = targetBitrate;
+              await sender.setParameters(params).catch(() => {});
+            }
           }
         }
       }
       if ($('stream-telemetry')) {
-        $('stream-telemetry').textContent = `Live · ${Math.round(rtt * 1000)}ms RTT · ${targetBitrateMbps} Mbps`;
+        const rateLabel = targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`;
+        $('stream-telemetry').textContent = `Live · ${Math.round(rtt * 1000)}ms RTT · ${rateLabel}`;
       }
     } catch (_) {}
   }
@@ -193,10 +218,9 @@ async function refreshSources() {
 async function previewCaptureSource(sourceId) {
   if (!sourceId || isStreaming) return;
   try {
-    const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
-    const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
+    const { maxW, maxH, maxFps } = getQualityProfile(selectedQuality);
     if (localStream) localStream.getTracks().forEach((t) => t.stop());
-    localStream = await captureStreamWithFallback(sourceId, maxW, maxH, false);
+    localStream = await captureStreamWithFallback(sourceId, maxW, maxH, false, maxFps);
   } catch {
     // Non-fatal if source preview permission isn't granted yet
   }
@@ -271,10 +295,10 @@ async function refreshViewers() {
   });
 }
 
-async function captureStreamWithFallback(sourceId, maxW, maxH, wantAudio) {
+async function captureStreamWithFallback(sourceId, maxW, maxH, wantAudio, maxFps = 240) {
   const tryGrab = async (id, audioOn) => navigator.mediaDevices.getUserMedia({
     audio: audioOn ? { mandatory: { chromeMediaSource: 'desktop' } } : false,
-    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: maxW, maxHeight: maxH } }
+    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: maxW, maxHeight: maxH, maxFrameRate: maxFps } }
   });
   let stream;
   try {
@@ -363,9 +387,8 @@ async function toggleStream() {
     return;
   }
   try {
-    const maxW = selectedQuality === '480p30' ? 854 : selectedQuality === '720p60' ? 1280 : 1920;
-    const maxH = selectedQuality === '480p30' ? 480 : selectedQuality === '720p60' ? 720 : 1080;
-    localStream = await captureStreamWithFallback(selectedSourceId, maxW, maxH, $('chk-audio').checked);
+    const { maxW, maxH, maxFps } = getQualityProfile(selectedQuality);
+    localStream = await captureStreamWithFallback(selectedSourceId, maxW, maxH, $('chk-audio').checked, maxFps);
     isStreaming = true;
     streamStartMs = Date.now();
     startFallbackFramePump(localStream);
@@ -739,10 +762,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         const fpsStr = (frameCount * 1000 / (now - lastFpsAt)).toFixed(1);
         if ($('stat-fps')) $('stat-fps').textContent = fpsStr;
         if ($('stat-enc')) $('stat-enc').textContent = `${encMs.toFixed(1)} ms`;
-        if ($('stat-bps')) $('stat-bps').textContent = `${targetBitrateMbps} Mbps`;
+        if ($('stat-bps')) $('stat-bps').textContent = targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`;
         if ($('stat-rep') && replayBuf) $('stat-rep').textContent = `${replayBuf.getStats().seconds}s`;
         if ($('sb-fps')) $('sb-fps').textContent = `${fpsStr} fps · 0% dropped`;
-        if ($('sb-kb')) $('sb-kb').textContent = isStreaming ? `${targetBitrateMbps * 1000} kb/s` : '0 kb/s';
+        if ($('sb-kb')) $('sb-kb').textContent = isStreaming ? (targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps * 1000} kb/s`) : '0 kb/s';
         if ($('sb-live')) $('sb-live').textContent = `LIVE: ${isStreaming && streamStartMs ? fmtTimer(Date.now() - streamStartMs) : '00:00:00'}`;
         if ($('sb-rec')) $('sb-rec').textContent = `REC: ${isRecording && recStartedAt ? fmtTimer(Date.now() - recStartedAt) : '00:00:00'}`;
         frameCount = 0;
@@ -1177,8 +1200,9 @@ window.addEventListener('DOMContentLoaded', async () => {
       opt.addEventListener('click', () => {
         csBitrate.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
         opt.classList.add('active');
-        targetBitrateMbps = Number(opt.dataset.val) || 12;
-        if ($('bitrate-label')) $('bitrate-label').textContent = `${targetBitrateMbps} Mbps`;
+        const parsedVal = Number(opt.dataset.val);
+        targetBitrateMbps = Number.isFinite(parsedVal) ? parsedVal : 0;
+        if ($('bitrate-label')) $('bitrate-label').textContent = targetBitrateMbps === 0 ? 'Uncapped (Raw LAN)' : `${targetBitrateMbps} Mbps`;
         csBitrate.classList.remove('open');
       });
     });

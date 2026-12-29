@@ -266,10 +266,13 @@
                 <div class="custom-select-menu" id="adapter-menu"></div>
               </div>
               <div class="custom-select" id="cs-quality">
-                <button type="button" class="custom-select-trigger"><span id="quality-label">1080p60</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                <button type="button" class="custom-select-trigger"><span id="quality-label">Native / Raw</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
                 <div class="custom-select-menu">
-                  <button type="button" class="custom-select-opt" data-val="auto">Auto (Adaptive)</button>
-                  <button type="button" class="custom-select-opt active" data-val="1080p60">1080p60</button>
+                  <button type="button" class="custom-select-opt active" data-val="native">Native / Raw (Uncapped)</button>
+                  <button type="button" class="custom-select-opt" data-val="4k120">4K 120fps</button>
+                  <button type="button" class="custom-select-opt" data-val="4k60">4K 60fps</button>
+                  <button type="button" class="custom-select-opt" data-val="1440p120">1440p 120fps</button>
+                  <button type="button" class="custom-select-opt" data-val="1080p60">1080p60</button>
                   <button type="button" class="custom-select-opt" data-val="720p60">720p60</button>
                   <button type="button" class="custom-select-opt" data-val="480p30">480p30</button>
                 </div>
@@ -427,13 +430,16 @@
                     <div class="settings-row-sub">Adaptive LAN/USB ceiling before auto-stepping down on high RTT</div>
                   </div>
                   <div class="custom-select" id="cs-bitrate">
-                    <button type="button" class="custom-select-trigger"><span id="bitrate-label">12 Mbps</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                    <button type="button" class="custom-select-trigger"><span id="bitrate-label">Uncapped (Raw LAN)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
                     <div class="custom-select-menu">
-                      <button type="button" class="custom-select-opt" data-val="6">6 Mbps (Wi-Fi Safe)</button>
-                      <button type="button" class="custom-select-opt active" data-val="12">12 Mbps (Balanced)</button>
-                      <button type="button" class="custom-select-opt" data-val="24">24 Mbps (LAN High)</button>
+                      <button type="button" class="custom-select-opt active" data-val="0">Uncapped (Raw LAN)</button>
+                      <button type="button" class="custom-select-opt" data-val="1000">1000 Mbps (1 Gbps LAN)</button>
+                      <button type="button" class="custom-select-opt" data-val="250">250 Mbps (Studio Master)</button>
+                      <button type="button" class="custom-select-opt" data-val="100">100 Mbps (4K120)</button>
                       <button type="button" class="custom-select-opt" data-val="50">50 Mbps (Studio 4K)</button>
-                      <button type="button" class="custom-select-opt" data-val="100">100 Mbps (LAN Max)</button>
+                      <button type="button" class="custom-select-opt" data-val="24">24 Mbps (LAN High)</button>
+                      <button type="button" class="custom-select-opt" data-val="12">12 Mbps (Balanced)</button>
+                      <button type="button" class="custom-select-opt" data-val="6">6 Mbps (Wi-Fi Safe)</button>
                     </div>
                   </div>
                 </div>

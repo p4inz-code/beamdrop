@@ -369,7 +369,8 @@ class BeamStreamServer {
       if (typeof b.sourceName === 'string') this.streamState.sourceName = b.sourceName.slice(0, 80);
       if (typeof b.quality === 'string') this.streamState.quality = b.quality.slice(0, 24);
       if (Number.isFinite(Number(b.bitrateMbps))) {
-        this.streamState.bitrateMbps = Math.min(100, Math.max(2, Number(b.bitrateMbps)));
+        const val = Number(b.bitrateMbps);
+        this.streamState.bitrateMbps = val === 0 ? 0 : Math.min(1000, Math.max(2, val));
       }
       if (typeof b.audioEnabled === 'boolean') this.streamState.audioEnabled = b.audioEnabled;
       if (typeof b.allowRemoteInput === 'boolean') this.inputBridge.setAllowRemoteInput(b.allowRemoteInput);
