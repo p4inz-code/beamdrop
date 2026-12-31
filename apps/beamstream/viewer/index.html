@@ -37,7 +37,7 @@
     .dpad-grid { display:grid; grid-template-columns:repeat(3,38px); gap:4px; }
     .pad-btn { min-width:38px; height:38px; border-radius:6px; border:1px solid rgba(255,255,255,0.26); background:rgba(9,9,11,0.78); color:#fff; font-family:var(--mono); font-size:11.5px; font-weight:700; touch-action:none; cursor:pointer; }
     .pad-btn:active { background:var(--accent); border-color:var(--accent); }
-    .trackpad { width:220px; height:120px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.72); display:grid; place-items:center; font-family:var(--mono); font-size:11px; color:var(--muted); touch-action:none; }
+    .trackpad { width:min(210px, 48vw); height:min(120px, 28vw); border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.72); display:grid; place-items:center; font-family:var(--mono); font-size:11px; color:var(--muted); touch-action:none; }
     .buzzer-row { width:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
     .buzzer-btn { height:78px; border-radius:6px; border:1px solid var(--border); background:rgba(14,14,17,0.88); color:#fff; font-family:var(--mono); font-size:18px; font-weight:700; touch-action:none; cursor:pointer; }
     .race-pedals { display:flex; gap:10px; }
@@ -48,6 +48,17 @@
     *::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.28); border-radius: 99px; }
     body.theater .hud-top { opacity: 0.15; transition: opacity 160ms ease; }
     body.theater .hud-top:hover { opacity: 1; }
+    .pad-overlay { padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+    @media (max-width: 640px) {
+      .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; }
+      .hud-top .btn { padding: 5px 8px; font-size: 11px; }
+      .hud-tag { padding: 4px 8px; font-size: 10.5px; }
+      #spec-hint { display: none !important; }
+      .stick { width: 88px; height: 88px; }
+      .abxy { grid-template-columns: repeat(3, 34px); gap: 4px; }
+      .pad-btn { min-width: 34px; height: 34px; font-size: 10.5px; }
+      .race-pedal { width: 64px; height: 74px; font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -72,7 +83,7 @@
         <div id="lobby-stats" class="hidden" style="font-family:var(--mono);font-size:12px;color:var(--muted);"></div>
       </div>
     </div>
-    <div id="chat-drawer" class="hidden" style="position:absolute;right:12px;bottom:14px;width:300px;max-height:55vh;background:rgba(14,14,17,0.95);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;z-index:12;">
+    <div id="chat-drawer" class="hidden" style="position:absolute;right:12px;bottom:14px;width:min(300px, calc(100vw - 24px));max-height:55vh;background:rgba(14,14,17,0.95);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;z-index:12;">
       <div style="padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;">
         <span>Room Chat</span>
         <button id="btn-close-chat" type="button" class="btn" style="padding:2px 6px;">x</button>

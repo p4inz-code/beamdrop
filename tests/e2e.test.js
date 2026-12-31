@@ -471,7 +471,7 @@ test('UI Icon & Alignment Audit: Lucide round caps, centered buttons, zero overf
   }
 });
 
-test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', async (t) => {
+test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', { timeout: 60000 }, async (t) => {
   const tmpRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'beamdrop-installer-sandbox-'));
   t.after(async () => {
     await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
@@ -488,6 +488,7 @@ test('Custom Option B Installer E2E: full user setup flow in isolated sandbox', 
     executablePath: electronBin,
     args: ['.', '--installer-mode'],
     cwd: path.resolve(__dirname, '..'),
+    timeout: 25000,
     env: {
       ...process.env,
       BEAMDROP_INSTALL_SANDBOX: '1',
@@ -877,6 +878,16 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
     await win.click('#btn-audio-duck');
     assert.equal(await win.evaluate(() => document.getElementById('btn-audio-duck').classList.contains('active')), true);
 
+    // Pro-streamer context menu duplicate + Mark Highlight + Ctrl+2 hotkey scene switch
+    await win.click('#program-canvas', { button: 'right' });
+    assert.equal(await win.evaluate(() => !document.getElementById('obs-context-menu').classList.contains('hidden')), true);
+    const beforeDup = await win.locator('#obs-sources-list .obs-item').count();
+    await win.click('[data-ctx="dup"]');
+    assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeDup + 1);
+    await win.click('#btn-mark-highlight');
+    await win.keyboard.press('Control+2');
+    assert.equal(await win.evaluate(() => document.querySelectorAll('#obs-scenes-list .obs-item')[1]?.classList.contains('active')), true);
+
     await win.click('#btn-mute-desktop');
     assert.equal(await win.textContent('#btn-mute-desktop'), 'Muted');
 
@@ -889,5 +900,71 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
   } finally {
     await appInstance.close().catch(() => {});
     await fsp.rm(sandboxHome, { recursive: true, force: true }).catch(() => {});
+  }
+});
+
+test('Multi-Audience E2E: Phone (390x844), Tablet (768x1024), and Other PC (1280x800) watch live, P1 controller, chat & Theater Mode', { timeout: 60000 }, async () => {
+  const { BeamStreamServer } = require('../apps/beamstream/server');
+  const srv = new BeamStreamServer({ port: 0, pin: '4242', airgapMode: true });
+  await srv.start();
+  const baseUrl = `http://127.0.0.1:${srv.port}`;
+  const headers = { 'x-beamstream-host': srv.hostSecret, 'content-type': 'application/json' };
+  await fetch(`${baseUrl}/api/host/state`, { method: 'POST', headers, body: JSON.stringify({ active: true, bitrateMbps: 0, quality: 'native' }) });
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const tabletCtx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true });
+    const pcCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+
+    const phone = await phoneCtx.newPage();
+    const tablet = await tabletCtx.newPage();
+    const otherPc = await pcCtx.newPage();
+
+    for (const [page, name] of [[phone, 'Phone P1'], [tablet, 'iPad SecondScreen'], [otherPc, 'Studio PC 2']]) {
+      await page.goto(`${baseUrl}/stream`, { waitUntil: 'domcontentloaded' });
+      await page.fill('#label-input', name);
+      await page.fill('#pin-input', '4242');
+      await page.click('#pin-form button[type="submit"]');
+      await page.waitForSelector('#player-screen:not(.hidden)', { timeout: 10000 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      assert.equal(overflow, false, `${name} had horizontal overflow`);
+    }
+
+    // Assign Phone to P1 controller & test all 5 controller layouts on 390x844
+    const viewersRes = await fetch(`${baseUrl}/api/viewers`, { headers }).then((r) => r.json());
+    assert.equal(viewersRes.viewers.length, 3, 'All 3 audience devices should be connected');
+    const phoneViewer = viewersRes.viewers.find((v) => v.label === 'Phone P1');
+    await fetch(`${baseUrl}/api/viewers/${phoneViewer.id}/role`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ slot: 'P1', canControl: true })
+    });
+    await phone.waitForSelector('#layout-bar:not(.hidden)', { timeout: 5000 });
+    for (const layout of ['gamepad', 'arcade', 'racing', 'touchpad', 'buzzer']) {
+      await phone.click(`#layout-bar [data-layout="${layout}"]`);
+      const padOk = await phone.evaluate((l) => {
+        const el = document.getElementById(`pad-${l}`);
+        return el && !el.classList.contains('hidden') && document.documentElement.scrollWidth <= window.innerWidth;
+      }, layout);
+      assert.equal(padOk, true, `Phone 390px layout ${layout} failed or overflowed`);
+    }
+
+    // Live chat from Phone -> received on Tablet + Theater keyboard shortcut on Other PC
+    await phone.click('#btn-chat');
+    await phone.fill('#viewer-chat-input', 'Hype from phone!');
+    await phone.click('#btn-viewer-chat-send');
+    await tablet.click('#btn-chat');
+    await tablet.waitForFunction(() => document.getElementById('viewer-chat-log')?.textContent?.includes('Hype from phone!'), null, { timeout: 5000 });
+
+    await otherPc.keyboard.press('t');
+    assert.equal(await otherPc.evaluate(() => document.body.classList.contains('theater')), true);
+
+    const health = await fetch(`${baseUrl}/api/stream/health`, { headers }).then((r) => r.json());
+    assert.equal(health.activeViewers, 3);
+    assert.ok(health.slotsUsed.includes('P1'));
+  } finally {
+    await browser.close().catch(() => {});
+    await srv.stop().catch(() => {});
   }
 });

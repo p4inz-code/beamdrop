@@ -239,6 +239,11 @@ test('BeamStream AudioMixer DSP, Auto-Ducking, PluginRegistry & OBS-WS v5 Bridge
   comp.setAutoSwitchRules([{ pattern: 'elden ring', sceneId: 'scene-main' }]);
   assert.equal(comp.matchAutoSwitchScene('ELDEN RING - Steam'), 'scene-main');
 
+  const added = comp.addSource('scene-main', { type: 'text', label: 'Sub Goal', text: '45/50', x: 50, y: 50, w: 300, h: 60 });
+  const cloned = comp.duplicateSource('scene-main', added.id);
+  assert.ok(cloned && cloned.id !== added.id);
+  assert.equal(cloned.x, 74);
+
   const srv = new BeamStreamServer({ port: 0, airgapMode: true });
   await srv.start();
   const port = srv.port;

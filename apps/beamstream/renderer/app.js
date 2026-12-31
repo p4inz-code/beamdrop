@@ -630,6 +630,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   // OBS Studio Mode: SceneCompositor, AudioMixer, ReplayBuffer & Recorder
   const compositor = window.BeamSceneCompositor ? new window.BeamSceneCompositor({ width: 1280, height: 720 }) : null;
   let showSafeZone916 = false;
+const sourceMediaMap = {};
+const webcamVideoEl = document.createElement('video');
+webcamVideoEl.muted = true;
+webcamVideoEl.playsInline = true;
 const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
   let studioVisible = true;
@@ -770,21 +774,21 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
         captureVideoEl.play().catch(() => {});
         audioMixer?.attachStream('desktop', localStream);
       }
-      compositor.renderFrame(ctx, {
-        capture: captureVideoEl,
-        overlayMeta: {
-          viewers: Number($('viewers-count')?.textContent || 0),
-          fps: $('stat-fps')?.textContent || '60.0',
-          rtt: Number(String($('stat-rtt')?.textContent || '0').replace(/\D/g, '')) || 0,
-          bitrate: targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`
-        }
-      }, Date.now());
+      sourceMediaMap.capture = captureVideoEl;
+      sourceMediaMap.webcam = webcamVideoEl;
+      sourceMediaMap.overlayMeta = {
+        viewers: Number($('viewers-count')?.textContent || 0),
+        fps: $('stat-fps')?.textContent || '60.0',
+        rtt: Number(String($('stat-rtt')?.textContent || '0').replace(/\D/g, '')) || 0,
+        bitrate: targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`
+      };
+      compositor.renderFrame(ctx, sourceMediaMap, Date.now());
       if (compositor.renderEditorGuides && (showSafeZone916 || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1'))) {
         compositor.renderEditorGuides(ctx, selectedSourceIdObs, { showSafeZone916 });
       }
       if (dualMode && prevCtx) {
         const staged = compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene();
-        compositor.renderFrame(prevCtx, { capture: captureVideoEl }, Date.now(), staged);
+        compositor.renderFrame(prevCtx, sourceMediaMap, Date.now(), staged);
       }
       const encMs = performance.now() - t0;
       frameCount++;
@@ -1002,7 +1006,7 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     let origW = 0;
     let origH = 0;
     progCanvas.addEventListener('pointerdown', (e) => {
-      const sc = compositor.getEditableScene ? compositor.getEditableScene(dualMode ? stagedSceneId : compositor.activeSceneId) : compositor.getActiveScene();
+      const sc = getEditableScene();
       if (!sc) return;
       const rect = progCanvas.getBoundingClientRect();
       const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * compositor.width;
@@ -1417,6 +1421,115 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       renderObsLists();
       $('insp-text-input')?.focus();
       $('insp-text-input')?.select();
+    }
+  });
+  $('btn-add-webcam-src')?.addEventListener('click', async () => {
+    const active = getEditableScene();
+    if (!active || !compositor) return;
+    try {
+      const camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+      webcamVideoEl.srcObject = camStream;
+      await webcamVideoEl.play().catch(() => {});
+      const src = compositor.addSource(active.id, { type: 'webcam', label: 'Facecam PiP', x: 860, y: 460, w: 384, h: 216 });
+      selectedSourceIdObs = src.id;
+      renderObsLists();
+      showToast('Live Webcam PiP added');
+    } catch {
+      showToast('No webcam permission or camera device found');
+    }
+  });
+  $('btn-add-media-src')?.addEventListener('click', () => $('media-file-input')?.click());
+  $('media-file-input')?.addEventListener('change', (e) => {
+    const file = e.target?.files?.[0];
+    const active = getEditableScene();
+    if (!file || !active || !compositor) return;
+    const url = URL.createObjectURL(file);
+    const isVid = file.type.startsWith('video/');
+    const el = document.createElement(isVid ? 'video' : 'img');
+    if (isVid) { el.loop = true; el.muted = true; el.playsInline = true; el.src = url; el.play().catch(() => {}); }
+    else { el.src = url; }
+    const src = compositor.addSource(active.id, { type: isVid ? 'media' : 'image', label: file.name.slice(0, 32), x: 64, y: 64, w: 420, h: 236 });
+    sourceMediaMap[src.id] = el;
+    selectedSourceIdObs = src.id;
+    renderObsLists();
+    e.target.value = '';
+    showToast(`${isVid ? 'Video' : 'Image'} layer added`);
+  });
+  $('btn-mark-highlight')?.addEventListener('click', async () => {
+    try {
+      const res = await postHost('/api/stream/markers', { label: 'Highlight Clip', category: 'highlight' });
+      if (res?.ok) showToast(`Highlight #${res.marker.id} marked`);
+    } catch {
+      showToast('Could not mark highlight');
+    }
+  });
+
+  // Right-click Source Context Menu
+  const ctxMenu = $('obs-context-menu');
+  const hideCtxMenu = () => ctxMenu?.classList.add('hidden');
+  document.addEventListener('click', hideCtxMenu);
+  const openCtxMenu = (x, y) => {
+    if (!ctxMenu) return;
+    const safeX = Number.isFinite(x) ? x : 200;
+    const safeY = Number.isFinite(y) ? y : 200;
+    ctxMenu.style.left = `${Math.min(window.innerWidth - 190, Math.max(8, safeX))}px`;
+    ctxMenu.style.top = `${Math.min(window.innerHeight - 240, Math.max(8, safeY))}px`;
+    ctxMenu.classList.remove('hidden');
+  };
+  $('program-canvas')?.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    openCtxMenu(e.clientX, e.clientY);
+  });
+  $('obs-sources-list')?.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    openCtxMenu(e.clientX, e.clientY);
+  });
+  ctxMenu?.querySelectorAll('[data-ctx]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const act = btn.dataset.ctx;
+      const active = getEditableScene();
+      if (!active || !compositor) return;
+      const src = active.sources.find((s) => s.id === selectedSourceIdObs) || active.sources[0];
+      const targetId = src?.id;
+      if (!targetId) return;
+      if (act === 'fit') compositor.setSourceTransform(active.id, targetId, { x: 0, y: 0, w: compositor.width, h: compositor.height });
+      else if (act === 'center' && src) compositor.setSourceTransform(active.id, targetId, { x: Math.round((compositor.width - src.w) / 2), y: Math.round((compositor.height - src.h) / 2) });
+      else if (act === 'dup') { const c = compositor.duplicateSource?.(active.id, targetId); if (c) selectedSourceIdObs = c.id; }
+      else if (act === 'up') compositor.moveSource(active.id, targetId, -1);
+      else if (act === 'dn') compositor.moveSource(active.id, targetId, 1);
+      else if (act === 'lock') compositor.toggleSourceLock(active.id, targetId);
+      else if (act === 'snap' && $('program-canvas')) {
+        const a = document.createElement('a');
+        a.href = $('program-canvas').toDataURL('image/png');
+        a.download = `beamstream-${Date.now()}.png`;
+        a.click();
+      }
+      renderObsLists();
+      hideCtxMenu();
+    });
+  });
+
+  // Live Hotkeys (HotkeyRegistry)
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+    if (!e.ctrlKey) return;
+    const key = String(e.key || '').toUpperCase();
+    if (e.shiftKey && key === 'S') { e.preventDefault(); $('btn-ctl-stream')?.click(); }
+    else if (e.shiftKey && key === 'R') { e.preventDefault(); $('btn-record')?.click(); }
+    else if (e.shiftKey && key === 'B') { e.preventDefault(); $('btn-save-replay')?.click(); }
+    else if (e.shiftKey && key === 'M') { e.preventDefault(); $('btn-mute-desktop')?.click(); }
+    else if (e.shiftKey && key === 'K') { e.preventDefault(); $('btn-mute-mic')?.click(); }
+    else if (e.shiftKey && key === 'D') { e.preventDefault(); $('btn-ctl-dual')?.click(); }
+    else if (key === '1' || key === '2' || key === '3') {
+      const idx = Number(key) - 1;
+      const sc = compositor?.scenes?.[idx];
+      if (sc) {
+        if (dualMode) stagedSceneId = sc.id;
+        else compositor.switchScene(sc.id, { transition: transType, durationMs: transMs });
+        renderObsLists();
+      }
     }
   });
   $('btn-record')?.addEventListener('click', async () => {

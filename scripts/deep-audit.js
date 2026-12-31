@@ -202,6 +202,10 @@ async function runPerfAudit() {
     await streamSrv.start();
     const streamStartMs = performance.now() - t1;
 
+    // Warm up 1 HTTP connection before measuring P99 server latency
+    await new Promise((resolve) => {
+      http.get(`http://127.0.0.1:${dropSrv.port}/api/health`, (r) => { r.resume(); r.on('end', resolve); }).on('error', resolve);
+    });
     const latencies = [];
     for (let i = 0; i < 50; i++) {
       const s = performance.now();

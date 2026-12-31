@@ -221,6 +221,20 @@
       return true;
     }
 
+    duplicateSource(sceneId, sourceId) {
+      const scene = this.scenes.find((s) => s.id === sceneId);
+      const src = scene?.sources.find((x) => x.id === sourceId);
+      if (!scene || !src) return null;
+      const clone = JSON.parse(JSON.stringify(src));
+      clone.id = `src-${++this._seq}`;
+      clone.label = `${src.label || src.name || src.type} (Copy)`.slice(0, 48);
+      clone.locked = false;
+      clone.x = Math.min(Math.max(0, this.width - clone.w), (clone.x || 0) + 24);
+      clone.y = Math.min(Math.max(0, this.height - clone.h), (clone.y || 0) + 24);
+      scene.sources.push(clone);
+      return clone;
+    }
+
     getTransitionAlpha(nowMs = Date.now()) {
       if (!this.transition || this.transition.type === 'cut' || !this.transition.durationMs) return 1;
       const elapsed = Math.max(0, nowMs - this.transition.startedAt);
@@ -288,7 +302,11 @@
               const sy = Math.round(natH * (f.cropTop || 0));
               const sw = Math.max(1, Math.round(natW * (1 - (f.cropLeft || 0) - (f.cropRight || 0))));
               const sh = Math.max(1, Math.round(natH * (1 - (f.cropTop || 0) - (f.cropBottom || 0))));
-              ctx.drawImage(el, sx, sy, sw, sh, src.x, src.y, src.w, src.h);
+              if (f.chromaKey?.enabled && typeof document !== 'undefined') {
+                this._drawWithChromaKey(ctx, el, sx, sy, sw, sh, src, f.chromaKey);
+              } else {
+                ctx.drawImage(el, sx, sy, sw, sh, src.x, src.y, src.w, src.h);
+              }
             } else {
               ctx.drawImage(el, src.x, src.y, src.w, src.h);
             }
@@ -297,6 +315,36 @@
         ctx.restore();
       }
       ctx.restore();
+    }
+
+    _drawWithChromaKey(ctx, el, sx, sy, sw, sh, src, chromaKey) {
+      try {
+        if (!this._chromaCanvas) this._chromaCanvas = document.createElement('canvas');
+        const cW = Math.min(640, Math.max(64, Math.round(src.w)));
+        const cH = Math.min(360, Math.max(48, Math.round(src.h)));
+        if (this._chromaCanvas.width !== cW) this._chromaCanvas.width = cW;
+        if (this._chromaCanvas.height !== cH) this._chromaCanvas.height = cH;
+        const cctx = this._chromaCanvas.getContext('2d', { willReadFrequently: true });
+        cctx.clearRect(0, 0, cW, cH);
+        cctx.drawImage(el, sx, sy, sw, sh, 0, 0, cW, cH);
+        const img = cctx.getImageData(0, 0, cW, cH);
+        const d = img.data;
+        const hex = (chromaKey.color || '#00ff00').replace('#', '');
+        const tr = parseInt(hex.slice(0, 2), 16) || 0;
+        const tg = parseInt(hex.slice(2, 4), 16) || 255;
+        const tb = parseInt(hex.slice(4, 6), 16) || 0;
+        const threshSq = Math.pow(Math.max(15, (chromaKey.tolerance || 35) * 2.8), 2);
+        for (let i = 0; i < d.length; i += 4) {
+          const dr = d[i] - tr;
+          const dg = d[i + 1] - tg;
+          const db = d[i + 2] - tb;
+          if (dr * dr + dg * dg + db * db <= threshSq) d[i + 3] = 0;
+        }
+        cctx.putImageData(img, 0, 0);
+        ctx.drawImage(this._chromaCanvas, 0, 0, cW, cH, src.x, src.y, src.w, src.h);
+      } catch {
+        ctx.drawImage(el, sx, sy, sw, sh, src.x, src.y, src.w, src.h);
+      }
     }
 
     _renderOverlayWidget(ctx, src, mediaMap = {}) {

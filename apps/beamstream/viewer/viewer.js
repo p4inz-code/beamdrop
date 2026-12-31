@@ -416,3 +416,13 @@ $('btn-pip')?.addEventListener('click', async () => {
     else if (vid.requestPictureInPicture) await vid.requestPictureInPicture();
   } catch (_) {}
 });
+
+// PC & Tablet keyboard shortcuts on /stream
+window.addEventListener('keydown', (e) => {
+  const tag = (e.target?.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') return;
+  const k = String(e.key || '').toLowerCase();
+  if (k === 'f') $('btn-fullscreen')?.click();
+  else if (k === 'm') $('btn-unmute')?.click();
+  else if (k === 't') $('btn-theater')?.click();
+});
