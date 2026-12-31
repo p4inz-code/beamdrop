@@ -54,7 +54,17 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
 class OsInputExecutor {
   constructor(options = {}) {
     this.enabled = options.enabled !== false && process.platform === 'win32';
+    this.gamepadFallback = options.gamepadFallback !== false;
     this.proc = null;
+    this.lastPadKeyState = new Map();
+  }
+
+  getCapabilities() {
+    return {
+      vigembusAvailable: detectViGEmBus(),
+      keyboardMouseReady: this.enabled,
+      gamepadFallbackReady: this.enabled && this.gamepadFallback
+    };
   }
 
   _ensureWorker() {
@@ -73,9 +83,53 @@ class OsInputExecutor {
     }
   }
 
+  _emitKey(code, down) {
+    const vk = VK_MAP[code];
+    if (!vk) return false;
+    this._ensureWorker();
+    if (this.proc && this.proc.stdin.writable) {
+      this.proc.stdin.write(`K ${vk} ${down ? 1 : 0}\n`);
+      return true;
+    }
+    return false;
+  }
+
+  _syncPadFallback(viewerId, ev) {
+    if (!this.gamepadFallback) return false;
+    const prev = this.lastPadKeyState.get(viewerId) || {};
+    const ax = Array.isArray(ev.axes) ? ev.axes : [0, 0];
+    const btns = Array.isArray(ev.buttons) ? ev.buttons : [];
+    const next = {
+      ArrowLeft: (Number(ax[0]) < -0.45) || Boolean(btns[14]),
+      ArrowRight: (Number(ax[0]) > 0.45) || Boolean(btns[15]),
+      ArrowUp: (Number(ax[1]) < -0.45) || Boolean(btns[12]),
+      ArrowDown: (Number(ax[1]) > 0.45) || Boolean(btns[13]),
+      Space: Boolean(btns[0]),
+      KeyE: Boolean(btns[1]),
+      KeyQ: Boolean(btns[2]),
+      KeyR: Boolean(btns[3])
+    };
+    let sent = false;
+    for (const [code, isDown] of Object.entries(next)) {
+      if (Boolean(prev[code]) !== isDown) {
+        if (this._emitKey(code, isDown)) sent = true;
+      }
+    }
+    this.lastPadKeyState.set(viewerId, next);
+    return sent;
+  }
+
   execute(payload) {
     if (!this.enabled || !payload || !payload.event) return false;
     const ev = payload.event;
+    if (ev.t === 'pad') {
+      return this._syncPadFallback(payload.viewerId || 'default', ev);
+    }
+    if (ev.t === 'buzzer') {
+      const codes = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
+      const code = codes[Number(ev.b)];
+      return code ? this._emitKey(code, !!ev.down) : false;
+    }
     let cmd = null;
     if (ev.t === 'mm') {
       const dx = Math.trunc(Math.max(-120, Math.min(120, Number(ev.dx) * 40)));

@@ -42,6 +42,9 @@
     .buzzer-btn { height:78px; border-radius:6px; border:1px solid var(--border); background:rgba(14,14,17,0.88); color:#fff; font-family:var(--mono); font-size:18px; font-weight:700; touch-action:none; cursor:pointer; }
     .race-pedals { display:flex; gap:10px; }
     .race-pedal { width:76px; height:88px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.78); color:#fff; font-family:var(--mono); font-size:12px; font-weight:700; touch-action:none; }
+    .vol-pill { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:6px; background:rgba(9,9,11,0.85); border:1px solid var(--border); }
+    .vol-track { width:64px; height:8px; border-radius:4px; background:rgba(255,255,255,0.16); position:relative; cursor:pointer; touch-action:none; }
+    .vol-fill { height:100%; width:100%; border-radius:4px; background:var(--accent); pointer-events:none; }
     .err { color:#fda4af; font-size:12.5px; }
     *::-webkit-scrollbar { width: 5px; height: 5px; }
     *::-webkit-scrollbar-track { background: transparent; }
@@ -115,6 +118,12 @@
         <button id="btn-theater" type="button" class="btn" aria-label="Toggle theater mode">Theater</button>
         <button id="btn-pip" type="button" class="btn" aria-label="Toggle picture-in-picture">PiP</button>
         <button id="btn-unmute" type="button" class="btn" aria-label="Unmute stream audio">Unmute</button>
+        <div class="vol-pill" aria-label="Stream volume">
+          <div id="viewer-vol-track" class="vol-track" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="viewer-vol-fill" class="vol-fill"></div>
+          </div>
+          <span id="viewer-vol-label" style="font-family:var(--mono);font-size:10.5px;color:var(--muted);min-width:28px;">100%</span>
+        </div>
         <button id="btn-fullscreen" type="button" class="btn" aria-label="Toggle fullscreen">Fullscreen</button>
       </div>
     </div>

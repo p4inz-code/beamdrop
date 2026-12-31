@@ -390,6 +390,13 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerdown', { pointerId: 4 });
       await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerup', { pointerId: 4 });
 
+      // Custom mobile volume slider adjusts aria-valuenow and unmutes stream
+      const volTrack = page.locator('#viewer-vol-track');
+      await volTrack.focus();
+      await page.keyboard.press('ArrowLeft');
+      const volVal = await volTrack.getAttribute('aria-valuenow');
+      assert.equal(volVal, '90', 'Custom viewer volume slider must update aria-valuenow');
+
       await new Promise((r) => setTimeout(r, 120));
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.buttons[0] === 1), 'Mobile A button must reach InputBridge');
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.axes[0] > 0.3), 'Mobile analog stick drag must reach InputBridge');

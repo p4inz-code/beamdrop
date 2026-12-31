@@ -287,6 +287,53 @@ $('btn-unmute').onclick = () => {
   $('btn-unmute').textContent = v.muted ? 'Unmute' : 'Mute';
 };
 
+const volTrack = $('viewer-vol-track');
+const volFill = $('viewer-vol-fill');
+const volLabel = $('viewer-vol-label');
+if (volTrack && volFill) {
+  let volPtr = null;
+  const setViewerVol = (pct) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    const v = $('stream-video');
+    if (v) {
+      v.volume = clamped / 100;
+      if (clamped > 0 && v.muted) {
+        v.muted = false;
+        $('btn-unmute').textContent = 'Mute';
+      } else if (clamped === 0 && !v.muted) {
+        v.muted = true;
+        $('btn-unmute').textContent = 'Unmute';
+      }
+    }
+    volFill.style.width = `${clamped}%`;
+    if (volLabel) volLabel.textContent = `${clamped}%`;
+    volTrack.setAttribute('aria-valuenow', String(clamped));
+  };
+  const updateFromClientX = (clientX) => {
+    const r = volTrack.getBoundingClientRect();
+    if (r.width <= 0) return;
+    setViewerVol(((clientX - r.left) / r.width) * 100);
+  };
+  volTrack.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    volPtr = e.pointerId;
+    try { volTrack.setPointerCapture?.(e.pointerId); } catch (_) {}
+    updateFromClientX(e.clientX);
+  });
+  volTrack.addEventListener('pointermove', (e) => {
+    if (volPtr === e.pointerId) updateFromClientX(e.clientX);
+  });
+  const endVol = (e) => { if (volPtr === e.pointerId) volPtr = null; };
+  volTrack.addEventListener('pointerup', endVol);
+  volTrack.addEventListener('pointercancel', endVol);
+  volTrack.addEventListener('lostpointercapture', endVol);
+  volTrack.addEventListener('keydown', (e) => {
+    const cur = Number(volTrack.getAttribute('aria-valuenow') || 100);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setViewerVol(cur + 10); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setViewerVol(cur - 10); }
+  });
+}
+
 $('btn-fullscreen').onclick = () => {
   if (!document.fullscreenElement) $('player-screen').requestFullscreen?.();
   else document.exitFullscreen?.();

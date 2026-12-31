@@ -40,32 +40,63 @@
       if (!ctx) return false;
       try { track.source?.disconnect(); } catch {}
       track.source = ctx.createMediaStreamSource(mediaStream);
+      track.filterNode = ctx.createBiquadFilter();
+      track.filterNode.type = 'highpass';
+      track.filterNode.frequency.value = track.noiseSuppression ? 90 : 10;
+      track.compNode = ctx.createDynamicsCompressor();
+      track.compNode.threshold.value = track.compressor ? -18 : 0;
+      track.compNode.ratio.value = track.compressor ? 4 : 1;
       track.gainNode = ctx.createGain();
+      track.monitorGain = ctx.createGain();
+      track.monitorGain.gain.value = track.monitor ? 1 : 0;
       track.analyser = ctx.createAnalyser();
       track.analyser.fftSize = 256;
-      track.gainNode.gain.value = track.muted ? 0 : track.gain;
-      track.source.connect(track.gainNode);
-      track.gainNode.connect(track.analyser);
-      track.analyser.connect(this.masterBus);
+      const boost = Math.pow(10, (track.gainBoostDb || 0) / 20);
+      const outGain = track.monitorMode === 'monitor_only' ? 0 : (track.muted ? 0 : track.gain * boost);
+      track.gainNode.gain.value = outGain;
+      track.source.connect(track.filterNode);
+      track.filterNode.connect(track.compNode);
+      track.compNode.connect(track.analyser);
+      track.analyser.connect(track.gainNode);
+      track.gainNode.connect(this.masterBus);
+      track.analyser.connect(track.monitorGain);
+      track.monitorGain.connect(ctx.destination);
       return true;
+    }
+
+    _syncTrackGain(track) {
+      if (!track || !this.ctx) return;
+      const boost = Math.pow(10, (track.gainBoostDb || 0) / 20);
+      const duck = track === this.tracks.desktop ? this._duckFactor : 1.0;
+      const gate = track.noiseGate && track.levelPct < 4 ? 0.05 : 1.0;
+      const outGain = track.monitorMode === 'monitor_only' ? 0 : (track.muted ? 0 : track.gain * boost * duck * gate);
+      if (track.gainNode) {
+        track.gainNode.gain.setTargetAtTime(outGain, this.ctx.currentTime, 0.02);
+      }
+      if (track.monitorGain) {
+        track.monitorGain.gain.setTargetAtTime(track.monitor ? (track.muted ? 0 : track.gain) : 0, this.ctx.currentTime, 0.02);
+      }
+      if (track.filterNode) {
+        track.filterNode.frequency.setTargetAtTime(track.noiseSuppression ? 90 : 10, this.ctx.currentTime, 0.02);
+      }
+      if (track.compNode) {
+        track.compNode.threshold.setTargetAtTime(track.compressor ? -18 : 0, this.ctx.currentTime, 0.02);
+        track.compNode.ratio.setTargetAtTime(track.compressor ? 4 : 1, this.ctx.currentTime, 0.02);
+      }
     }
 
     setGain(trackName, pct) {
       const track = this.tracks[trackName];
       if (!track) return;
       track.gain = Math.max(0, Math.min(2, Number(pct) / 100));
-      if (track.gainNode && this.ctx) {
-        track.gainNode.gain.setTargetAtTime(track.muted ? 0 : track.gain, this.ctx.currentTime, 0.015);
-      }
+      this._syncTrackGain(track);
     }
 
     setMuted(trackName, muted) {
       const track = this.tracks[trackName];
       if (!track) return false;
       track.muted = Boolean(muted);
-      if (track.gainNode && this.ctx) {
-        track.gainNode.gain.setTargetAtTime(track.muted ? 0 : track.gain, this.ctx.currentTime, 0.015);
-      }
+      this._syncTrackGain(track);
       return track.muted;
     }
 
@@ -73,6 +104,7 @@
       const track = this.tracks[trackName];
       if (!track) return false;
       track.noiseGate = Boolean(enabled);
+      this._syncTrackGain(track);
       return track.noiseGate;
     }
 
@@ -92,6 +124,7 @@
         const db = Number(patch.gainBoostDb);
         track.gainBoostDb = Number.isFinite(db) ? Math.max(0, Math.min(20, db)) : track.gainBoostDb;
       }
+      this._syncTrackGain(track);
       return {
         noiseGate: track.noiseGate,
         noiseSuppression: track.noiseSuppression,
@@ -108,9 +141,7 @@
       if (!desk) return 1.0;
       const shouldDuck = Boolean(micSpeaking) && Boolean(desk.autoDuck) && !this.tracks.mic?.muted;
       this._duckFactor = shouldDuck ? 0.35 : 1.0;
-      if (desk.gainNode && this.ctx) {
-        desk.gainNode.gain.setTargetAtTime(desk.muted ? 0 : desk.gain * this._duckFactor, this.ctx.currentTime, 0.04);
-      }
+      this._syncTrackGain(desk);
       return this._duckFactor;
     }
 

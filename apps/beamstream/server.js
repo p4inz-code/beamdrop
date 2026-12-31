@@ -2,6 +2,7 @@
 // Licensed under GNU GPL-3.0-or-later. See LICENSE and NOTICE for details.
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -128,6 +129,7 @@ class BeamStreamServer {
     this.requirePin = options.requirePin !== false;
     this.airgapMode = !!options.airgapMode;
     this.maxSpectators = Math.min(MAX_SPECTATORS_HARD_CAP, Math.max(1, Number(options.maxSpectators) || 128));
+    this.tls = options.tls && options.tls.key && options.tls.cert ? options.tls : null;
     this.customIceServers = options.iceServers || [];
     this.hostSecret = crypto.randomBytes(24).toString('hex');
     this.rateLimiter = new security.PinRateLimiter({ maxAttempts: 5, windowMs: 60000 });
@@ -630,12 +632,15 @@ class BeamStreamServer {
   }
 
   async start() {
-    this.server = http.createServer((req, res) => {
+    const reqHandler = (req, res) => {
       req.socket?.setNoDelay?.(true);
       this._handleRequest(req, res).catch(() => {
         if (!res.headersSent) sendJsonRes(res, 500, { error: 'Internal error' });
       });
-    });
+    };
+    this.server = this.tls
+      ? https.createServer({ key: this.tls.key, cert: this.tls.cert }, reqHandler)
+      : http.createServer(reqHandler);
     this.server.headersTimeout = 10_000;
     this.server.requestTimeout = 30_000;
     this.server.keepAliveTimeout = 65_000;

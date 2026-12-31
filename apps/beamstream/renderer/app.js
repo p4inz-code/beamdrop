@@ -30,7 +30,31 @@ let lowLatencyMode = true;
 let streamStartMs = 0;
 let replayBuf = null;
 let replayRecorder = null;
+let outputCanvas = null;
+let outputCtx = null;
+let mixerRef = null;
 const peerConnections = new Map();
+
+function ensureOutputCanvas() {
+  if (!outputCanvas) {
+    outputCanvas = document.createElement('canvas');
+    outputCanvas.width = 1280;
+    outputCanvas.height = 720;
+    outputCtx = outputCanvas.getContext('2d');
+  }
+  return outputCanvas;
+}
+
+function getBroadcastStream(maxFps = 60) {
+  const out = new MediaStream();
+  const c = ensureOutputCanvas();
+  const cStream = typeof c.captureStream === 'function' ? c.captureStream(Math.min(120, Math.max(30, Number(maxFps) || 60))) : null;
+  const vTrack = cStream?.getVideoTracks?.()[0] || localStream?.getVideoTracks?.()[0];
+  if (vTrack) out.addTrack(vTrack);
+  const aTrack = mixerRef?.getMixedAudioTrack?.() || localStream?.getAudioTracks?.()[0];
+  if (aTrack) out.addTrack(aTrack);
+  return out;
+}
 
 function startBackgroundReplayBuffer() {
   const canvas = $('program-canvas');
@@ -111,12 +135,13 @@ async function handleViewerJoin(viewerId) {
   if (!isStreaming || !localStream) return;
   const pc = new RTCPeerConnection({ iceServers: [] });
   peerConnections.set(viewerId, pc);
-  localStream.getTracks().forEach((track) => {
+  const prof = getQualityProfile(selectedQuality);
+  const sendStream = getBroadcastStream(prof.maxFps);
+  sendStream.getTracks().forEach((track) => {
     if (track.kind === 'video') track.contentHint = lowLatencyMode ? 'motion' : 'detail';
-    const sender = pc.addTrack(track, localStream);
+    const sender = pc.addTrack(track, sendStream);
     if (track.kind === 'video') {
       const p = sender.getParameters();
-      const prof = getQualityProfile(selectedQuality);
       p.degradationPreference = 'maintain-framerate';
       const enc = { maxFramerate: prof.maxFps };
       if (targetBitrateMbps > 0) enc.maxBitrate = targetBitrateMbps * 1000000;
@@ -338,8 +363,14 @@ function startFallbackFramePump(stream) {
   canvas.height = 540;
   const ctx = canvas.getContext('2d');
   fallbackFrameTimer = setInterval(() => {
-    if (!isStreaming || vid.readyState < 2 || !ctx) return;
-    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    if (!isStreaming || !ctx) return;
+    if (outputCanvas && outputCanvas.width > 0) {
+      ctx.drawImage(outputCanvas, 0, 0, canvas.width, canvas.height);
+    } else if (vid.readyState >= 2) {
+      ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    } else {
+      return;
+    }
     canvas.toBlob((blob) => {
       if (!blob || !appState) return;
       fetch(`http://127.0.0.1:${appState.port}/api/host/frame`, {
@@ -646,6 +677,7 @@ const webcamVideoEl = document.createElement('video');
 webcamVideoEl.muted = true;
 webcamVideoEl.playsInline = true;
 const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
+  mixerRef = audioMixer;
   replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
   let studioVisible = true;
   let dualMode = false;
@@ -793,7 +825,14 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
         rtt: Number(String($('stat-rtt')?.textContent || '0').replace(/\D/g, '')) || 0,
         bitrate: targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`
       };
-      compositor.renderFrame(ctx, sourceMediaMap, Date.now());
+      const cleanCanvas = ensureOutputCanvas();
+      if (cleanCanvas && outputCtx) {
+        compositor.renderFrame(outputCtx, sourceMediaMap, Date.now());
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        ctx.drawImage(cleanCanvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+      } else {
+        compositor.renderFrame(ctx, sourceMediaMap, Date.now());
+      }
       if (compositor.renderEditorGuides && (showSafeZone916 || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1'))) {
         compositor.renderEditorGuides(ctx, selectedSourceIdObs, { showSafeZone916 });
       }
