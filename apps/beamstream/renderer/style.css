@@ -444,6 +444,8 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
   .obs-settings-shell { grid-template-columns: 1fr; }
   .obs-settings-nav { flex-direction: row; flex-wrap: wrap; position: static; }
 }
-@media (max-height: 680px) {
-  .obs-studio-dock { min-height: 390px; grid-template-rows: minmax(170px, 1fr) 6px 186px; }
+@media (max-height: 700px) {
+  .obs-studio-dock { min-height: 360px; grid-template-rows: minmax(200px, 1fr) 6px 162px; }
+  .obs-inspector-bar { padding: 3px 8px; }
+  .controls-bar { padding: 4px 10px; gap: 10px; }
 }
