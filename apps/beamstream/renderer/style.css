@@ -189,9 +189,10 @@ body {
 .qr-caption { color: var(--muted); }
 .mono { font-family: var(--mono); font-size: 11.5px; color: var(--text); }
 
-.main-canvas { flex: 1; min-height: 0; padding: 8px 12px; overflow-y: auto; background: var(--bg); }
-.tab-view { display: none; flex-direction: column; gap: 8px; }
+.main-canvas { flex: 1; min-height: 0; padding: 8px 12px; overflow-y: auto; background: var(--bg); display: flex; flex-direction: column; }
+.tab-view { display: none; flex-direction: column; gap: 6px; }
 .tab-view.active { display: flex; }
+#tab-stream.active { height: 100%; min-height: 0; overflow: hidden; }
 .view-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; flex-shrink: 0; }
 h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
 .view-sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
@@ -342,7 +343,12 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
 *::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.55); }
 
 /* OBS Studio Mode Dock — P4inz Kanvaz Broadcast Styling */
-.obs-studio-dock { height: calc(100vh - 216px); min-height: 410px; flex-shrink: 0; display: grid; grid-template-rows: minmax(190px, 1fr) 6px var(--obs-dock-h, 204px); gap: 4px; }
+.obs-studio-dock { flex: 1; min-height: 300px; height: auto; display: grid; grid-template-rows: minmax(170px, 1fr) 6px var(--obs-dock-h, 196px); gap: 4px; }
+.obs-inspector-text-group { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; border-left: 1px solid var(--border); }
+.obs-swatch-row { display: inline-flex; align-items: center; gap: 4px; }
+.obs-swatch { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.28); cursor: pointer; padding: 0; }
+.obs-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.obs-num-input { width: 52px; padding: 3px 6px; font-size: 11.5px; }
 .obs-studio-dock.hidden { display: none; }
 .obs-splitter { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.04); cursor: row-resize; transition: background 120ms var(--ease-out); }
 .obs-splitter:hover, .obs-splitter.dragging { background: rgba(59,130,246,0.45); }

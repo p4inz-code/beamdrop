@@ -849,6 +849,14 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
     const beforeSources = await win.locator('#obs-sources-list .obs-item').count();
     await win.click('#btn-add-text-src');
     assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeSources + 1);
+    assert.equal(await win.evaluate(() => !document.getElementById('insp-text-group').classList.contains('hidden')), true);
+    await win.fill('#insp-text-input', 'ROAD TO RADIANT');
+    await win.fill('#insp-font-size', '44');
+    const inspClip = await win.evaluate(() => {
+      const r = document.getElementById('obs-inspector-bar').getBoundingClientRect();
+      return { top: r.top, height: r.height, scrollTop: document.querySelector('.main-canvas').scrollTop };
+    });
+    assert.ok(inspClip.top >= 0 && inspClip.height >= 24 && inspClip.scrollTop === 0, `Inspector clipped/scrolled: ${JSON.stringify(inspClip)}`);
 
     await win.click('#btn-add-widget-src');
     assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeSources + 2);
