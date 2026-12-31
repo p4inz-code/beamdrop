@@ -903,16 +903,21 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
   }
 });
 
-test('Multi-Audience E2E: Phone (390x844), Tablet (768x1024), and Other PC (1280x800) watch live, P1 controller, chat & Theater Mode', { timeout: 60000 }, async () => {
+test('Multi-Audience E2E: Phone (390x844), Tablet (768x1024), and Other PC (1280x800) watch live, P1 controller, chat & Theater Mode', { timeout: 60000 }, async (t) => {
+  const executablePath = findBrowserExecutable();
+  if (!executablePath) {
+    t.skip('No Chromium/Edge/Chrome executable found for E2E test');
+    return;
+  }
   const { BeamStreamServer } = require('../apps/beamstream/server');
   const srv = new BeamStreamServer({ port: 0, pin: '4242', airgapMode: true });
-  await srv.start();
-  const baseUrl = `http://127.0.0.1:${srv.port}`;
-  const headers = { 'x-beamstream-host': srv.hostSecret, 'content-type': 'application/json' };
-  await fetch(`${baseUrl}/api/host/state`, { method: 'POST', headers, body: JSON.stringify({ active: true, bitrateMbps: 0, quality: 'native' }) });
-
-  const browser = await chromium.launch({ headless: true });
+  let browser = null;
   try {
+    await srv.start();
+    const baseUrl = `http://127.0.0.1:${srv.port}`;
+    const headers = { 'x-beamstream-host': srv.hostSecret, 'content-type': 'application/json' };
+    await fetch(`${baseUrl}/api/host/state`, { method: 'POST', headers, body: JSON.stringify({ active: true, bitrateMbps: 0, quality: 'native' }) });
+    browser = await chromium.launch({ executablePath, headless: true });
     const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const tabletCtx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true });
     const pcCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -964,7 +969,7 @@ test('Multi-Audience E2E: Phone (390x844), Tablet (768x1024), and Other PC (1280
     assert.equal(health.activeViewers, 3);
     assert.ok(health.slotsUsed.includes('P1'));
   } finally {
-    await browser.close().catch(() => {});
+    await browser?.close().catch(() => {});
     await srv.stop().catch(() => {});
   }
 });
