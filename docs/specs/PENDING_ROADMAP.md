@@ -166,9 +166,20 @@
 - [ ] **Dual `16:9` + `9:16` Vertical Canvas**: Simultaneous landscape broadcast + vertical portrait output for instant Reels/Shorts/TikTok clips without re-editing.
 
 ### C. UI/UX Design & Studio Ergonomics
+- [ ] **Zero-Scroll Locked Studio Viewport + Modal Source Picker**: Move `#sources-grid` into a 1-click `+ Capture` modal/drawer (or empty-canvas prompt) so the main Studio screen stays 100% locked above the fold with zero outer vertical scroll.
+- [ ] **Draggable Dock Splitters & Flexible Heights**: Replace fixed `.obs-col { height: 206px }` and static grid columns with draggable horizontal/vertical splitters so creators can resize Program/Preview vs Scenes/Audio/Controls freely on any monitor.
+- [ ] **40px Contextual Source Toolbar + Canvas Selection Guides**: Show a slim ribbon above `#program-canvas` when a source is selected (`X/Y/W/H`, `Opacity`, `Font`, `Color`, `Mask`, `Chroma`, `Reset`), plus blue bounding boxes, 8 resize handles, center snap guides, and a `9:16` Safe-Zone overlay.
+- [ ] **OBS-Style Segmented dBFS Peak Meters & Track DSP Icon**: Upgrade Audio Mixer sliders with green/yellow/red peak-hold meters, stereo L/R bars, and a per-track `DSP` popover (Noise Suppression, Auto-Ducking, Compressor).
 - [ ] **Multiview Grid (2×2 / 3×3 / 4×4)**: Dedicated full-window live scene preview wall for instant 1-click switching during broadcasts.
 - [ ] **Right-Click Canvas & Layer Context Menu**: `Transform -> Fit to Screen / Center / Flip`, `Filters`, `Copy/Paste Filters`, `Duplicate`, `Order`, and `Save Source Screenshot`.
-- [ ] **Modular Dock Grid & Theme Engine**: Collapsible/reorderable docks and customizable accent tokens matching BeamDrop's Kanvaz palette.
+- [ ] **Modular Dock Grid, Custom Scrollbars & Theme Engine**: Collapsible/reorderable docks, strictly themed thin `4px–6px` scrollbars everywhere (zero OS native scrollbars), and customizable accent tokens matching BeamDrop's Kanvaz palette.
+- [ ] **Viewer Ergonomics (Theater / PiP / Landscape Touchpad)**: Add 1-tap Theater Mode, Picture-in-Picture, translucent landscape phone controller overlay with opacity slider, and live Quality/Latency switcher on `/stream`.
+
+### G. Switch-Over-OBS Differentiators & Resilience
+- [ ] **1-Click Full OBS Migration Wizard**: Extend `importObsCollection()` to also import OBS audio levels, hotkeys, transitions, and stingers automatically.
+- [ ] **Auto-Scene Switcher & Crash-Safe Session Recovery**: Switch scenes automatically based on active focused game/window title, and auto-restore unsaved scene/recording state after unexpected power loss.
+- [ ] **Built-In LAN Speedtest & Preflight Benchmark**: Measure real LAN/Wi-Fi throughput (`Mbps` & jitter) before going live to auto-recommend optimal bitrate/FPS.
+- [ ] **Co-Host Split-Screen / Picture-in-Picture**: Allow an approved guest browser or second local PC camera to appear directly inside a Scene layer for remote interviews/co-streams.
 
 ### D. Audio DSP & Multi-Track Engine
 - [ ] **Per-Source DSP Filter Chain**: RNNoise AI Noise Suppression, Compressor, Limiter, Noise Gate, 3-Band EQ, `+20 dB` Gain Boost, and **Auto-Ducking** (lower Desktop/Game audio automatically when Mic is active).
