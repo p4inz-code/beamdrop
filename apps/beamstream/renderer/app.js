@@ -205,6 +205,8 @@ async function refreshSources() {
           const suggested = /\b(mame|flycast|arcade)\b/i.test(s.name || '') ? 'arcade' : 'gamepad';
           postHost('/api/host/state', { controllerLayout: suggested }).catch(() => {});
         }
+        $('bs-capture-modal')?.classList.add('hidden');
+        showToast(`Selected: ${s.name}`);
       };
       grid.appendChild(el);
     });
@@ -1089,6 +1091,7 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       if (!hit) return;
       selectedSourceIdObs = hit.id;
       renderObsLists();
+      compositor.pushHistory?.();
       const handle = selHandle || hitResizeHandle(cx, cy, hit);
       dragMode = handle || 'move';
       dragSrc = { sceneId: sc.id, srcId: hit.id };
@@ -1265,6 +1268,11 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     if (e.target === $('bs-qr-modal')) $('bs-qr-modal')?.classList.add('hidden');
   });
   $('btn-pick-capture')?.addEventListener('click', () => {
+    refreshSources().catch(() => {});
+    $('bs-capture-modal')?.classList.remove('hidden');
+  });
+  $('btn-top-pick-capture')?.addEventListener('click', () => {
+    refreshSources().catch(() => {});
     $('bs-capture-modal')?.classList.remove('hidden');
   });
   $('btn-close-capture-modal')?.addEventListener('click', () => {
@@ -1397,8 +1405,16 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   $('btn-insp-fit')?.addEventListener('click', () => {
     const active = getEditableScene();
     if (!active || !selectedSourceIdObs) return;
+    compositor?.pushHistory?.();
     compositor?.setSourceTransform(active.id, selectedSourceIdObs, { x: 0, y: 0, w: compositor.width, h: compositor.height });
     refreshInspector();
+  });
+  $('btn-insp-reset')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    if (!active || !selectedSourceIdObs) return;
+    compositor?.resetSourceTransform?.(active.id, selectedSourceIdObs);
+    refreshInspector();
+    showToast('Source transform reset');
   });
   $('btn-insp-chroma')?.addEventListener('click', () => {
     const active = getEditableScene();
@@ -1611,12 +1627,28 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     });
   });
 
-  // Live Hotkeys (HotkeyRegistry)
+  // Live Hotkeys (HotkeyRegistry + Undo/Redo)
   window.addEventListener('keydown', (e) => {
+    const key = String(e.key || '').toUpperCase();
+    if (e.ctrlKey && !e.shiftKey && key === 'Z') {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea' && !e.target?.isContentEditable) {
+        e.preventDefault();
+        if (compositor?.undo?.()) { renderObsLists(); showToast('Undo'); }
+        return;
+      }
+    }
+    if (e.ctrlKey && (key === 'Y' || (e.shiftKey && key === 'Z'))) {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea' && !e.target?.isContentEditable) {
+        e.preventDefault();
+        if (compositor?.redo?.()) { renderObsLists(); showToast('Redo'); }
+        return;
+      }
+    }
     const tag = (e.target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
     if (!e.ctrlKey) return;
-    const key = String(e.key || '').toUpperCase();
     if (e.shiftKey && key === 'S') { e.preventDefault(); $('btn-ctl-stream')?.click(); }
     else if (e.shiftKey && key === 'R') { e.preventDefault(); $('btn-record')?.click(); }
     else if (e.shiftKey && key === 'B') { e.preventDefault(); $('btn-save-replay')?.click(); }

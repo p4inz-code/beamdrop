@@ -876,10 +876,19 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
     }));
     assert.ok(simpleCheck.isSimple && simpleCheck.progH > 150, `Simple mode hid preview: ${JSON.stringify(simpleCheck)}`);
     await win.click('[data-menu="window"]');
+    const zCheck = await win.evaluate(() => ({
+      menubarZ: Number(getComputedStyle(document.getElementById('obs-menubar')).zIndex || 0),
+      menuDropZ: Number(getComputedStyle(document.getElementById('menu-window')).zIndex || 0),
+      inspZ: Number(getComputedStyle(document.getElementById('obs-inspector-bar')).zIndex || 0)
+    }));
+    assert.ok(zCheck.menubarZ > zCheck.inspZ && zCheck.menuDropZ > zCheck.inspZ, `Menubar z-index below inspector: ${JSON.stringify(zCheck)}`);
     await win.click('[data-act="ws-save"]');
     await win.click('[data-menu="window"]');
     await win.click('[data-act="ws-reset"]');
     assert.equal(await win.evaluate(() => document.getElementById('obs-studio-dock').classList.contains('simple-mode')), false);
+    await win.click('#btn-top-pick-capture');
+    assert.equal(await win.evaluate(() => !document.getElementById('bs-capture-modal').classList.contains('hidden')), true);
+    await win.click('#btn-close-capture-modal');
     const inspClip = await win.evaluate(() => {
       const r = document.getElementById('obs-inspector-bar').getBoundingClientRect();
       return { top: r.top, height: r.height, scrollTop: document.querySelector('.main-canvas').scrollTop };

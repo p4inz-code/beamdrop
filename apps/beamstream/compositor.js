@@ -77,11 +77,56 @@
         accent: '#3b82f6'
       };
       this.autoSwitchRules = [];
+      this._undoStack = [];
+      this._redoStack = [];
       this._seq = 10;
     }
 
     getActiveScene() {
       return this.scenes.find((s) => s.id === this.activeSceneId) || this.scenes[0];
+    }
+
+    pushHistory() {
+      const snap = JSON.stringify({ scenes: this.scenes, activeSceneId: this.activeSceneId, watermark: this.watermark });
+      if (this._undoStack[this._undoStack.length - 1] === snap) return;
+      this._undoStack.push(snap);
+      if (this._undoStack.length > 60) this._undoStack.shift();
+      this._redoStack = [];
+    }
+
+    undo() {
+      if (!this._undoStack.length) return false;
+      const cur = JSON.stringify({ scenes: this.scenes, activeSceneId: this.activeSceneId, watermark: this.watermark });
+      this._redoStack.push(cur);
+      const prev = JSON.parse(this._undoStack.pop());
+      this.scenes = prev.scenes;
+      this.activeSceneId = prev.activeSceneId;
+      if (prev.watermark) this.watermark = prev.watermark;
+      return true;
+    }
+
+    redo() {
+      if (!this._redoStack.length) return false;
+      const cur = JSON.stringify({ scenes: this.scenes, activeSceneId: this.activeSceneId, watermark: this.watermark });
+      this._undoStack.push(cur);
+      const next = JSON.parse(this._redoStack.pop());
+      this.scenes = next.scenes;
+      this.activeSceneId = next.activeSceneId;
+      if (next.watermark) this.watermark = next.watermark;
+      return true;
+    }
+
+    resetSourceTransform(sceneId, sourceId) {
+      const scene = this.scenes.find((s) => s.id === sceneId);
+      const src = scene?.sources.find((x) => x.id === sourceId);
+      if (!src || src.locked) return null;
+      this.pushHistory();
+      if (src.type === 'capture') Object.assign(src, { x: 0, y: 0, w: this.width, h: this.height });
+      else if (src.type === 'text') Object.assign(src, { x: 60, y: Math.max(0, this.height - 120), w: Math.min(680, this.width - 120), h: 56 });
+      else if (src.type === 'webcam') Object.assign(src, { x: Math.max(0, this.width - 420), y: Math.max(0, this.height - 260), w: 384, h: 216 });
+      else if (src.type === 'overlay') Object.assign(src, { x: 32, y: 32, w: 460, h: 48 });
+      else Object.assign(src, { x: 64, y: 64, w: 420, h: 236 });
+      return { x: src.x, y: src.y, w: src.w, h: src.h };
     }
 
     addScene(name) {
@@ -163,6 +208,7 @@
     addSource(sceneId, spec = {}) {
       const scene = this.scenes.find((s) => s.id === sceneId);
       if (!scene) throw new Error('Unknown scene');
+      this.pushHistory();
       const type = ALLOWED_SOURCE_TYPES.has(spec.type) ? spec.type : 'text';
       const src = {
         id: `src-${++this._seq}`,
@@ -219,6 +265,7 @@
       if (!scene) return false;
       const idx = scene.sources.findIndex((x) => x.id === sourceId);
       if (idx < 0 || scene.sources[idx].locked) return false;
+      this.pushHistory();
       scene.sources.splice(idx, 1);
       return true;
     }
@@ -227,6 +274,7 @@
       const scene = this.scenes.find((s) => s.id === sceneId);
       const src = scene?.sources.find((x) => x.id === sourceId);
       if (!scene || !src) return null;
+      this.pushHistory();
       const clone = JSON.parse(JSON.stringify(src));
       clone.id = `src-${++this._seq}`;
       clone.label = `${src.label || src.name || src.type} (Copy)`.slice(0, 48);

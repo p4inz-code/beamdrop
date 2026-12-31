@@ -243,6 +243,14 @@ test('BeamStream AudioMixer DSP, Auto-Ducking, PluginRegistry & OBS-WS v5 Bridge
   const cloned = comp.duplicateSource('scene-main', added.id);
   assert.ok(cloned && cloned.id !== added.id);
   assert.equal(cloned.x, 74);
+  assert.equal(comp.undo(), true);
+  assert.equal(comp.getActiveScene().sources.some((s) => s.id === cloned.id), false);
+  assert.equal(comp.redo(), true);
+  assert.equal(comp.getActiveScene().sources.some((s) => s.id === cloned.id), true);
+  comp.setSourceTransform('scene-main', added.id, { x: 400, y: 300, w: 500, h: 100 });
+  const resetRect = comp.resetSourceTransform('scene-main', added.id);
+  assert.equal(resetRect.x, 60);
+  assert.equal(resetRect.w, 680);
 
   const srv = new BeamStreamServer({ port: 0, airgapMode: true });
   await srv.start();
