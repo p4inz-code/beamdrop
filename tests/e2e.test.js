@@ -853,6 +853,33 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
     assert.equal(await win.evaluate(() => !document.getElementById('insp-text-group').classList.contains('hidden')), true);
     await win.fill('#insp-text-input', 'ROAD TO RADIANT');
     await win.fill('#insp-font-size', '44');
+    await win.click('#btn-font-inc');
+    assert.equal(await win.inputValue('#insp-font-size'), '48');
+    await win.click('#cs-insp-bg .custom-select-trigger');
+    await win.click('#cs-insp-bg [data-val="transparent"]');
+
+    // Top-bar Mask dropdown must open downward (not clipped above)
+    await win.click('#cs-insp-mask .custom-select-trigger');
+    const maskDrop = await win.evaluate(() => {
+      const trig = document.querySelector('#cs-insp-mask .custom-select-trigger').getBoundingClientRect();
+      const menu = document.querySelector('#cs-insp-mask .custom-select-menu').getBoundingClientRect();
+      return { trigBottom: trig.bottom, menuTop: menu.top, menuH: menu.height };
+    });
+    assert.ok(maskDrop.menuTop >= maskDrop.trigBottom - 2 && maskDrop.menuH > 40, `Mask dropdown opened upward/clipped: ${JSON.stringify(maskDrop)}`);
+    await win.click('#cs-insp-mask [data-val="none"]');
+
+    // Simple Mode keeps Program Canvas visible while hiding bottom 3-dock rack; Window -> Reset Workspace restores it
+    await win.click('#btn-studio-toggle');
+    const simpleCheck = await win.evaluate(() => ({
+      progH: document.getElementById('program-canvas').getBoundingClientRect().height,
+      isSimple: document.getElementById('obs-studio-dock').classList.contains('simple-mode')
+    }));
+    assert.ok(simpleCheck.isSimple && simpleCheck.progH > 150, `Simple mode hid preview: ${JSON.stringify(simpleCheck)}`);
+    await win.click('[data-menu="window"]');
+    await win.click('[data-act="ws-save"]');
+    await win.click('[data-menu="window"]');
+    await win.click('[data-act="ws-reset"]');
+    assert.equal(await win.evaluate(() => document.getElementById('obs-studio-dock').classList.contains('simple-mode')), false);
     const inspClip = await win.evaluate(() => {
       const r = document.getElementById('obs-inspector-bar').getBoundingClientRect();
       return { top: r.top, height: r.height, scrollTop: document.querySelector('.main-canvas').scrollTop };

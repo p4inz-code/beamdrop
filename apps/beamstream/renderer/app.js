@@ -924,9 +924,14 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       else if (a === 'popout-stats') window.beamstream.popoutDock?.('stats');
       else if (a === 'popout-preview') window.beamstream.popoutDock?.('preview');
       else if (a === 'ws-game') applyWorkspacePreset('game');
+      else if (a === 'ws-dual') applyWorkspacePreset('dual');
       else if (a === 'ws-movie') applyWorkspacePreset('movie');
       else if (a === 'ws-coop') applyWorkspacePreset('coop');
       else if (a === 'ws-minimal') applyWorkspacePreset('minimal');
+      else if (a === 'ws-save') saveCurrentWorkspace();
+      else if (a === 'ws-reset') resetWorkspaceDefault();
+      else if (a === 'toggle-safe916') $('btn-insp-safe916')?.click();
+      else if (a === 'open-multiview') $('btn-open-multiview')?.click();
       else if (a === 'coop-arena') window.beamstream.openCoopArena?.();
       else if (a === 'beam-replay') $('btn-beam-replay')?.click();
     });
@@ -950,11 +955,47 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     });
   }
 
+  function saveCurrentWorkspace() {
+    try {
+      const dock = $('obs-studio-dock');
+      const state = {
+        dockH: dock?.style.getPropertyValue('--obs-dock-h') || '196px',
+        dualMode: Boolean(dualMode),
+        statsHidden: Boolean($('obs-stats-card')?.classList.contains('hidden')),
+        simpleMode: Boolean(dock?.classList.contains('simple-mode')),
+        safe916: Boolean(showSafeZone916),
+        theme: document.documentElement.getAttribute('data-theme') || 'dark'
+      };
+      localStorage.setItem('beamstream-workspace-v1', JSON.stringify(state));
+      showToast('Workspace saved');
+    } catch {}
+  }
+
+  function resetWorkspaceDefault() {
+    try { localStorage.removeItem('beamstream-workspace-v1'); } catch {}
+    const dock = $('obs-studio-dock');
+    dock?.style.setProperty('--obs-dock-h', '196px');
+    dock?.classList.remove('simple-mode');
+    $('obs-inspector-bar')?.classList.remove('hidden');
+    studioVisible = true;
+    $('btn-toggle-stream')?.classList.add('hidden');
+    if ($('btn-studio-toggle')) $('btn-studio-toggle').textContent = 'Simple Mode';
+    $('obs-stats-card')?.classList.remove('hidden');
+    $('obs-top-row')?.classList.remove('no-stats');
+    if (dualMode) toggleDualMode();
+    showSafeZone916 = false;
+    $('btn-insp-safe916')?.classList.remove('active');
+    showToast('Workspace reset to default');
+  }
+
   function applyWorkspacePreset(preset) {
     if (preset === 'minimal') {
       $('obs-stats-card')?.classList.add('hidden');
       $('obs-top-row')?.classList.add('no-stats');
-      if (dualMode) toggleDualMode();
+      if (studioVisible) $('btn-studio-toggle')?.click();
+    } else if (preset === 'dual') {
+      if (!studioVisible) $('btn-studio-toggle')?.click();
+      if (!dualMode) toggleDualMode();
     } else if (preset === 'movie') {
       $('obs-stats-card')?.classList.remove('hidden');
       $('obs-top-row')?.classList.remove('no-stats');
@@ -995,6 +1036,37 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   $('settings-search')?.addEventListener('input', filterSettingsView);
 
   // Interactive Canvas Drag-to-Move for unlocked overlay/non-fullscreen sources
+  function getCanvasCoords(e, canvas, comp) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / Math.max(1, comp.width), rect.height / Math.max(1, comp.height));
+    const drawW = comp.width * scale;
+    const drawH = comp.height * scale;
+    const offX = (rect.width - drawW) / 2;
+    const offY = (rect.height - drawH) / 2;
+    return {
+      cx: (e.clientX - rect.left - offX) / Math.max(0.01, scale),
+      cy: (e.clientY - rect.top - offY) / Math.max(0.01, scale)
+    };
+  }
+
+  function hitResizeHandle(cx, cy, src) {
+    const tol = 22;
+    const pts = [
+      ['nw', src.x, src.y],
+      ['n', src.x + src.w / 2, src.y],
+      ['ne', src.x + src.w, src.y],
+      ['w', src.x, src.y + src.h / 2],
+      ['e', src.x + src.w, src.y + src.h / 2],
+      ['sw', src.x, src.y + src.h],
+      ['s', src.x + src.w / 2, src.y + src.h],
+      ['se', src.x + src.w, src.y + src.h]
+    ];
+    for (const [dir, hx, hy] of pts) {
+      if (Math.abs(cx - hx) <= tol && Math.abs(cy - hy) <= tol) return dir;
+    }
+    return null;
+  }
+
   const progCanvas = $('program-canvas');
   if (progCanvas && compositor) {
     let dragSrc = null;
@@ -1008,15 +1080,17 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     progCanvas.addEventListener('pointerdown', (e) => {
       const sc = getEditableScene();
       if (!sc) return;
-      const rect = progCanvas.getBoundingClientRect();
-      const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * compositor.width;
-      const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * compositor.height;
-      const hit = [...sc.sources].reverse().find((s) => s.visible && !s.locked && cx >= s.x - 14 && cx <= s.x + s.w + 14 && cy >= s.y - 14 && cy <= s.y + s.h + 14);
+      const { cx, cy } = getCanvasCoords(e, progCanvas, compositor);
+      const selSrc = sc.sources.find((s) => s.id === selectedSourceIdObs && s.visible && !s.locked);
+      const selHandle = selSrc ? hitResizeHandle(cx, cy, selSrc) : null;
+      const hit = selHandle
+        ? selSrc
+        : [...sc.sources].reverse().find((s) => s.visible && !s.locked && cx >= s.x - 16 && cx <= s.x + s.w + 16 && cy >= s.y - 16 && cy <= s.y + s.h + 16);
       if (!hit) return;
       selectedSourceIdObs = hit.id;
       renderObsLists();
-      const nearCorner = Math.abs(cx - (hit.x + hit.w)) <= 18 && Math.abs(cy - (hit.y + hit.h)) <= 18;
-      dragMode = nearCorner ? 'resize' : 'move';
+      const handle = selHandle || hitResizeHandle(cx, cy, hit);
+      dragMode = handle || 'move';
       dragSrc = { sceneId: sc.id, srcId: hit.id };
       dragStartX = cx;
       dragStartY = cy;
@@ -1027,29 +1101,40 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       progCanvas.setPointerCapture?.(e.pointerId);
     });
     progCanvas.addEventListener('pointermove', (e) => {
-      if (!dragSrc) return;
-      const rect = progCanvas.getBoundingClientRect();
-      const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * compositor.width;
-      const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * compositor.height;
-      if (dragMode === 'resize') {
-        compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, {
-          w: Math.max(48, origW + (cx - dragStartX)),
-          h: Math.max(32, origH + (cy - dragStartY))
-        });
+      const { cx, cy } = getCanvasCoords(e, progCanvas, compositor);
+      if (!dragSrc) {
+        const sc = getEditableScene();
+        const selSrc = sc?.sources.find((s) => s.id === selectedSourceIdObs && s.visible && !s.locked);
+        const h = selSrc ? hitResizeHandle(cx, cy, selSrc) : null;
+        if (h === 'nw' || h === 'se') progCanvas.style.cursor = 'nwse-resize';
+        else if (h === 'ne' || h === 'sw') progCanvas.style.cursor = 'nesw-resize';
+        else if (h === 'n' || h === 's') progCanvas.style.cursor = 'ns-resize';
+        else if (h === 'e' || h === 'w') progCanvas.style.cursor = 'ew-resize';
+        else if (selSrc && cx >= selSrc.x && cx <= selSrc.x + selSrc.w && cy >= selSrc.y && cy <= selSrc.y + selSrc.h) progCanvas.style.cursor = 'move';
+        else progCanvas.style.cursor = 'default';
+        return;
+      }
+      const dx = cx - dragStartX;
+      const dy = cy - dragStartY;
+      if (dragMode === 'move') {
+        compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, { x: origX + dx, y: origY + dy });
       } else {
-        compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, {
-          x: origX + (cx - dragStartX),
-          y: origY + (cy - dragStartY)
-        });
+        let nx = origX;
+        let ny = origY;
+        let nw = origW;
+        let nh = origH;
+        if (dragMode.includes('e')) nw = Math.max(48, origW + dx);
+        if (dragMode.includes('s')) nh = Math.max(32, origH + dy);
+        if (dragMode.includes('w')) { nw = Math.max(48, origW - dx); nx = origX + (origW - nw); }
+        if (dragMode.includes('n')) { nh = Math.max(32, origH - dy); ny = origY + (origH - nh); }
+        compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, { x: nx, y: ny, w: nw, h: nh });
       }
       window.__syncBeamInspector?.();
     });
     progCanvas.addEventListener('dblclick', (e) => {
-      const sc = compositor.getEditableScene ? compositor.getEditableScene(dualMode ? stagedSceneId : compositor.activeSceneId) : compositor.getActiveScene();
+      const sc = getEditableScene();
       if (!sc) return;
-      const rect = progCanvas.getBoundingClientRect();
-      const cx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * compositor.width;
-      const cy = ((e.clientY - rect.top) / Math.max(1, rect.height)) * compositor.height;
+      const { cx, cy } = getCanvasCoords(e, progCanvas, compositor);
       const hit = [...sc.sources].reverse().find((s) => s.visible && !s.locked && cx >= s.x && cx <= s.x + s.w && cy >= s.y && cy <= s.y + s.h);
       if (hit && hit.type === 'text') {
         selectedSourceIdObs = hit.id;
@@ -1164,7 +1249,8 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   });
   $('btn-studio-toggle')?.addEventListener('click', () => {
     studioVisible = !studioVisible;
-    $('obs-studio-dock')?.classList.toggle('hidden', !studioVisible);
+    $('obs-studio-dock')?.classList.toggle('simple-mode', !studioVisible);
+    $('obs-inspector-bar')?.classList.toggle('hidden', !studioVisible);
     $('btn-toggle-stream')?.classList.toggle('hidden', studioVisible);
     if ($('btn-studio-toggle')) $('btn-studio-toggle').textContent = studioVisible ? 'Simple Mode' : 'Studio Mode';
   });
@@ -1255,21 +1341,36 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       updateSelectedTextProps();
     });
   });
-  const bgThemes = [
-    { label: 'Bg: Dark', color: '#09090b' },
-    { label: 'Bg: Blue', color: '#1e3a8a' },
-    { label: 'Bg: Red', color: '#7f1d1d' },
-    { label: 'Bg: Slate', color: '#1e293b' }
-  ];
-  let bgThemeIdx = 0;
-  $('btn-insp-bg-cycle')?.addEventListener('click', () => {
-    const active = getEditableScene();
-    if (!active || !selectedSourceIdObs || !compositor) return;
-    bgThemeIdx = (bgThemeIdx + 1) % bgThemes.length;
-    const chosen = bgThemes[bgThemeIdx];
-    $('btn-insp-bg-cycle').textContent = chosen.label;
-    compositor.updateSource(active.id, selectedSourceIdObs, { bgColor: chosen.color });
+  $('btn-font-dec')?.addEventListener('click', () => {
+    if (!$('insp-font-size')) return;
+    $('insp-font-size').value = String(Math.max(12, (Number($('insp-font-size').value) || 32) - 4));
+    updateSelectedTextProps();
   });
+  $('btn-font-inc')?.addEventListener('click', () => {
+    if (!$('insp-font-size')) return;
+    $('insp-font-size').value = String(Math.min(144, (Number($('insp-font-size').value) || 32) + 4));
+    updateSelectedTextProps();
+  });
+  const csInspBg = $('cs-insp-bg');
+  if (csInspBg) {
+    csInspBg.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.custom-select.open').forEach((o) => { if (o !== csInspBg) o.classList.remove('open'); });
+      csInspBg.classList.toggle('open');
+    });
+    csInspBg.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        csInspBg.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        if ($('insp-bg-label')) $('insp-bg-label').textContent = opt.textContent;
+        csInspBg.classList.remove('open');
+        const active = getEditableScene();
+        if (active && selectedSourceIdObs) {
+          compositor?.updateSource(active.id, selectedSourceIdObs, { bgColor: opt.dataset.val });
+        }
+      });
+    });
+  }
 
   const csInspWidget = $('cs-insp-widget');
   if (csInspWidget) {

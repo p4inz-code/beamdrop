@@ -120,7 +120,9 @@
       if (typeof patch.label === 'string' && patch.label.trim()) src.label = patch.label.trim().slice(0, 48);
       if (typeof patch.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.color)) src.color = patch.color;
       if (typeof patch.textColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.textColor)) src.textColor = patch.textColor;
-      if (typeof patch.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.bgColor)) src.bgColor = patch.bgColor;
+      if (typeof patch.bgColor === 'string' && (patch.bgColor === 'transparent' || /^#[0-9a-fA-F]{6}$/.test(patch.bgColor) || /^rgba?\([0-9.,\s]+\)$/.test(patch.bgColor))) {
+        src.bgColor = patch.bgColor;
+      }
       if (patch.fontSize !== undefined) src.fontSize = Math.round(clampNum(patch.fontSize, 12, 144, 32));
       return src;
     }
@@ -274,8 +276,10 @@
           ctx.fillStyle = src.color || '#09090b';
           ctx.fillRect(src.x, src.y, src.w, src.h);
         } else if (src.type === 'text') {
-          ctx.fillStyle = src.bgColor || 'rgba(9, 9, 11, 0.78)';
-          ctx.fillRect(src.x, src.y, src.w, src.h);
+          if (src.bgColor !== 'transparent') {
+            ctx.fillStyle = src.bgColor || 'rgba(9, 9, 11, 0.78)';
+            ctx.fillRect(src.x, src.y, src.w, src.h);
+          }
           ctx.fillStyle = src.textColor || '#f4f4f5';
           const fSize = Number.isFinite(src.fontSize) ? src.fontSize : 32;
           ctx.font = `600 ${fSize}px Inter, system-ui, sans-serif`;

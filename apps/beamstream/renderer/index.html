@@ -66,10 +66,16 @@
         </div>
       </div>
       <div class="obs-menu-item">
-        <button type="button" class="obs-menu-btn" data-menu="docks">Docks</button>
-        <div class="obs-menu-drop hidden" id="menu-docks">
+        <button type="button" class="obs-menu-btn" data-menu="window">Window</button>
+        <div class="obs-menu-drop hidden" id="menu-window">
+          <button type="button" class="obs-drop-act" data-act="ws-save">Save Current Workspace</button>
+          <button type="button" class="obs-drop-act" data-act="ws-reset">Reset Workspace to Default</button>
+          <button type="button" class="obs-drop-act" data-act="ws-game">Workspace: Stream Studio</button>
+          <button type="button" class="obs-drop-act" data-act="ws-dual">Workspace: Dual Editorial</button>
+          <button type="button" class="obs-drop-act" data-act="ws-minimal">Workspace: Minimal (Simple)</button>
           <button type="button" class="obs-drop-act" data-act="toggle-stats">Toggle Stats Dock</button>
-          <button type="button" class="obs-drop-act" data-act="toggle-dock">Toggle Studio Dock Rack</button>
+          <button type="button" class="obs-drop-act" data-act="toggle-safe916">Toggle 9:16 Safe-Zone</button>
+          <button type="button" class="obs-drop-act" data-act="open-multiview">Open Multiview Grid</button>
           <button type="button" class="obs-drop-act" data-act="popout-preview">Pop-Out Preview Window</button>
           <button type="button" class="obs-drop-act" data-act="popout-stats">Pop-Out Stats Window</button>
         </div>
@@ -158,8 +164,12 @@
             <button id="btn-insp-fit" type="button" class="p4-btn sm">Fit Screen</button>
             <button id="btn-insp-chroma" type="button" class="p4-btn sm">Chroma Key</button>
             <div class="obs-inspector-text-group hidden" id="insp-text-group">
-              <input id="insp-text-input" type="text" class="p4-input" placeholder="Type custom overlay text..." maxlength="160" style="width:200px;padding:4px 8px;font-size:12px;" aria-label="Custom overlay text" />
-              <input id="insp-font-size" type="number" min="12" max="144" value="32" class="p4-input obs-num-input" aria-label="Font size" />
+              <input id="insp-text-input" type="text" class="p4-input" placeholder="Type custom overlay text..." maxlength="160" style="width:190px;padding:4px 8px;font-size:12px;" aria-label="Custom overlay text" />
+              <div class="obs-font-stepper" role="group" aria-label="Font size stepper">
+                <button id="btn-font-dec" type="button" aria-label="Decrease font size">-</button>
+                <input id="insp-font-size" type="number" min="12" max="144" value="32" class="p4-input obs-num-input" aria-label="Font size" />
+                <button id="btn-font-inc" type="button" aria-label="Increase font size">+</button>
+              </div>
               <div class="obs-swatch-row" id="insp-text-swatches" role="group" aria-label="Text color">
                 <button type="button" class="obs-swatch active" data-color="#f4f4f5" style="background:#f4f4f5;" aria-label="White text"></button>
                 <button type="button" class="obs-swatch" data-color="#3b82f6" style="background:#3b82f6;" aria-label="Blue text"></button>
@@ -167,7 +177,19 @@
                 <button type="button" class="obs-swatch" data-color="#eab308" style="background:#eab308;" aria-label="Gold text"></button>
                 <button type="button" class="obs-swatch" data-color="#ef4444" style="background:#ef4444;" aria-label="Red text"></button>
               </div>
-              <button id="btn-insp-bg-cycle" type="button" class="p4-btn sm" aria-label="Cycle background tint">Bg: Dark</button>
+              <div class="custom-select" id="cs-insp-bg">
+                <button type="button" class="custom-select-trigger"><span id="insp-bg-label">Bg: Dark</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                <div class="custom-select-menu">
+                  <button type="button" class="custom-select-opt" data-val="transparent">Bg: Transparent</button>
+                  <button type="button" class="custom-select-opt active" data-val="rgba(9, 9, 11, 0.78)">Bg: Dark 78%</button>
+                  <button type="button" class="custom-select-opt" data-val="#09090b">Bg: Dark Solid</button>
+                  <button type="button" class="custom-select-opt" data-val="#1e3a8a">Bg: Midnight Blue</button>
+                  <button type="button" class="custom-select-opt" data-val="#7f1d1d">Bg: Crimson Red</button>
+                  <button type="button" class="custom-select-opt" data-val="#064e3b">Bg: Emerald</button>
+                  <button type="button" class="custom-select-opt" data-val="#4c1d95">Bg: Purple</button>
+                  <button type="button" class="custom-select-opt" data-val="#1e293b">Bg: Slate</button>
+                </div>
+              </div>
             </div>
             <div class="obs-inspector-text-group hidden" id="insp-widget-group">
               <div class="custom-select" id="cs-insp-widget">
