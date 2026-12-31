@@ -410,6 +410,15 @@ async function toggleStream() {
       allowRemoteInput: $('chk-remote-input').checked,
       airgapMode: $('chk-airgap').checked
     });
+    if (hostWs && hostWs.readyState === 1) {
+      hostWs.send(JSON.stringify({
+        type: 'host_lobby_update',
+        active: true,
+        lobbyMessage: $('input-lobby-msg')?.value || '',
+        postMessage: $('input-post-msg')?.value || '',
+        lowLatency: lowLatencyMode
+      }));
+    }
     $('btn-toggle-stream').textContent = 'Stop Stream';
     $('btn-toggle-stream').className = 'btn btn-danger';
     if ($('btn-ctl-stream-lbl')) $('btn-ctl-stream-lbl').textContent = 'Stop Stream';

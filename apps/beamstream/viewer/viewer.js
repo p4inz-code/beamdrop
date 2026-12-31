@@ -10,6 +10,7 @@ let fallbackPollTimer = null;
 let fallbackObjectUrl = null;
 let fallbackInFlight = false;
 let canControl = false;
+let remoteInputAllowed = true;
 let hapticsEnabled = true;
 let currentSlot = 'spectator';
 let currentLayout = 'gamepad';
@@ -38,7 +39,8 @@ function updateHud() {
     const hudTop = document.querySelector('.hud-top');
     if (hudTop) hudTop.classList.add('hidden');
   }
-  $('hud-status').textContent = `LIVE · ${currentSlot.toUpperCase()}`;
+  const pausedNote = canControl && !remoteInputAllowed ? ' · INPUT PAUSED' : '';
+  $('hud-status').textContent = `LIVE · ${currentSlot.toUpperCase()}${pausedNote}`;
   $('layout-bar').classList.toggle('hidden', !canControl);
   if ($('btn-raise-hand')) $('btn-raise-hand').classList.toggle('hidden', canControl);
   if ($('btn-haptics')) $('btn-haptics').classList.toggle('hidden', !canControl);
@@ -110,6 +112,12 @@ function startFrameFallback() {
         img.src = nextUrl;
         if (fallbackObjectUrl) URL.revokeObjectURL(fallbackObjectUrl);
         fallbackObjectUrl = nextUrl;
+        updateLobbyOverlay(true);
+        const stage = document.querySelector('.player-stage');
+        if (stage) {
+          stage.classList.add('tally-program');
+          stage.classList.remove('tally-standby');
+        }
       }
     } catch (_) {
     } finally {
@@ -178,12 +186,16 @@ async function startSession(token) {
           const vid = $('stream-video');
           vid.srcObject = e.streams[0];
           try { if ('playoutDelayHint' in vid) vid.playoutDelayHint = 0; } catch (_) {}
+          vid.play?.().catch(() => {});
           updateLobbyOverlay(true);
+          document.querySelector('.player-stage')?.classList.add('tally-program');
+          document.querySelector('.player-stage')?.classList.remove('tally-standby');
           stopFrameFallback();
         }
       };
       pc.onconnectionstatechange = () => {
         if (pc && pc.connectionState === 'connected') stopFrameFallback();
+        else if (pc && pc.connectionState === 'failed') startFrameFallback();
       };
       pc.onicecandidate = (e) => {
         if (e.candidate && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
@@ -208,6 +220,19 @@ async function startSession(token) {
       }
     } else if (msg.type === 'chat') {
       appendViewerChat(msg.entry);
+    } else if (msg.type === 'stream_state' && msg.state) {
+      if (typeof msg.state.active === 'boolean') {
+        updateLobbyOverlay(msg.state.active, msg.state.lobbyMessage);
+        document.querySelector('.player-stage')?.classList.toggle('tally-program', msg.state.active);
+        document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.state.active);
+      }
+      if (typeof msg.state.allowRemoteInput === 'boolean') {
+        remoteInputAllowed = msg.state.allowRemoteInput;
+        updateHud();
+      }
+      if (msg.state.controllerLayout) {
+        setLayout(msg.state.controllerLayout);
+      }
     } else if (msg.type === 'lobby_update') {
       const stats = msg.durationSec ? `Duration: ${msg.durationSec}s · Peak Viewers: ${msg.peakViewers || 0}` : '';
       updateLobbyOverlay(Boolean(msg.active), msg.active ? msg.lobbyMessage : msg.postMessage, stats);
@@ -324,8 +349,9 @@ if (stick && knob) {
     sendInput({ t: 'pad', axes: padAxes, buttons: padButtons });
   };
   stick.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
     activePtr = e.pointerId;
-    stick.setPointerCapture?.(e.pointerId);
+    try { stick.setPointerCapture?.(e.pointerId); } catch (_) {}
     updateStick(e.clientX, e.clientY);
   });
   stick.addEventListener('pointermove', (e) => {
@@ -340,67 +366,88 @@ if (stick && knob) {
   };
   stick.addEventListener('pointerup', resetStick);
   stick.addEventListener('pointercancel', resetStick);
+  stick.addEventListener('lostpointercapture', resetStick);
+}
+
+function bindHoldControl(el, onState) {
+  let activePtr = null;
+  const release = (e) => {
+    if (activePtr === null || (e && e.pointerId !== undefined && activePtr !== e.pointerId)) return;
+    activePtr = null;
+    el.classList.remove('pressed');
+    onState(false);
+  };
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    activePtr = e.pointerId;
+    try { el.setPointerCapture?.(e.pointerId); } catch (_) {}
+    el.classList.add('pressed');
+    onState(true);
+  });
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('lostpointercapture', release);
 }
 
 // Gamepad, Arcade, and Racing pedal buttons
 document.querySelectorAll('[data-btn]').forEach((btn) => {
   const idx = Number(btn.dataset.btn);
-  const press = (down) => {
+  bindHoldControl(btn, (down) => {
     padButtons[idx] = down ? 1 : 0;
     sendInput({ t: 'pad', axes: padAxes, buttons: padButtons });
-  };
-  btn.addEventListener('pointerdown', () => press(true));
-  btn.addEventListener('pointerup', () => press(false));
-  btn.addEventListener('pointercancel', () => press(false));
+  });
 });
 
 // Racing Steer buttons
 document.querySelectorAll('[data-steer]').forEach((btn) => {
   const dir = Number(btn.dataset.steer);
-  const steer = (down) => {
+  bindHoldControl(btn, (down) => {
     padAxes = [down ? dir : 0, 0, 0, 0];
     sendInput({ t: 'pad', axes: padAxes, buttons: padButtons });
-  };
-  btn.addEventListener('pointerdown', () => steer(true));
-  btn.addEventListener('pointerup', () => steer(false));
-  btn.addEventListener('pointercancel', () => steer(false));
+  });
 });
 
 // Touchpad + WASD + Mouse buttons
 const tp = $('touchpad-surface');
 if (tp) {
+  let activePtr = null;
   let prev = null;
-  tp.addEventListener('pointerdown', (e) => { prev = { x: e.clientX, y: e.clientY }; tp.setPointerCapture?.(e.pointerId); });
+  tp.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    activePtr = e.pointerId;
+    prev = { x: e.clientX, y: e.clientY };
+    try { tp.setPointerCapture?.(e.pointerId); } catch (_) {}
+  });
   tp.addEventListener('pointermove', (e) => {
-    if (!prev) return;
+    if (activePtr !== e.pointerId || !prev) return;
     const dx = Math.max(-1, Math.min(1, (e.clientX - prev.x) / 160));
     const dy = Math.max(-1, Math.min(1, (e.clientY - prev.y) / 160));
     prev = { x: e.clientX, y: e.clientY };
     sendInput({ t: 'mm', dx: Number(dx.toFixed(3)), dy: Number(dy.toFixed(3)) });
   });
-  tp.addEventListener('pointerup', () => { prev = null; });
-  tp.addEventListener('pointercancel', () => { prev = null; });
+  const resetTp = (e) => {
+    if (activePtr !== e.pointerId) return;
+    activePtr = null;
+    prev = null;
+  };
+  tp.addEventListener('pointerup', resetTp);
+  tp.addEventListener('pointercancel', resetTp);
+  tp.addEventListener('lostpointercapture', resetTp);
 }
 
 document.querySelectorAll('[data-key]').forEach((btn) => {
   const code = btn.dataset.key;
-  btn.addEventListener('pointerdown', () => sendInput({ t: 'key', code, down: true }));
-  btn.addEventListener('pointerup', () => sendInput({ t: 'key', code, down: false }));
-  btn.addEventListener('pointercancel', () => sendInput({ t: 'key', code, down: false }));
+  bindHoldControl(btn, (down) => sendInput({ t: 'key', code, down }));
 });
 
 document.querySelectorAll('[data-mouse]').forEach((btn) => {
   const b = Number(btn.dataset.mouse);
-  btn.addEventListener('pointerdown', () => sendInput({ t: 'mc', b, down: true }));
-  btn.addEventListener('pointerup', () => sendInput({ t: 'mc', b, down: false }));
-  btn.addEventListener('pointercancel', () => sendInput({ t: 'mc', b, down: false }));
+  bindHoldControl(btn, (down) => sendInput({ t: 'mc', b, down }));
 });
 
 document.querySelectorAll('[data-buzzer]').forEach((btn) => {
   const b = Number(btn.dataset.buzzer);
-  btn.addEventListener('pointerdown', () => sendInput({ t: 'buzzer', b, down: true }));
-  btn.addEventListener('pointerup', () => sendInput({ t: 'buzzer', b, down: false }));
-  btn.addEventListener('pointercancel', () => sendInput({ t: 'buzzer', b, down: false }));
+  bindHoldControl(btn, (down) => sendInput({ t: 'buzzer', b, down }));
 });
 
 $('btn-theater')?.addEventListener('click', () => {

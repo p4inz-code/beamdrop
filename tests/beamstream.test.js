@@ -293,6 +293,116 @@ test('BeamStream E2E Fallback: Viewer automatically activates Tier-3 JPEG Frame 
   }
 });
 
+test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arrive and mobile touch controls work cleanly', async (t) => {
+  const executablePath = findBrowserExecutable();
+  if (!executablePath) { t.skip('No browser executable'); return; }
+  const receivedInputs = [];
+  const srv = new BeamStreamServer({
+    port: 0,
+    pin: '6677',
+    allowRemoteInput: true,
+    onInputExecute: (evt) => receivedInputs.push(evt)
+  });
+  const port = await srv.start();
+  const tinyJpeg = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48,
+    0x00, 0x48, 0x00, 0x00, 0xff, 0xdb, 0x00, 0x43, 0x00, 0x03, 0x02, 0x02, 0x03, 0x02, 0x02, 0x03,
+    0x03, 0x03, 0x03, 0x04, 0x03, 0x03, 0x04, 0x05, 0x08, 0x05, 0x05, 0x04, 0x04, 0x05, 0x0a, 0x07,
+    0x07, 0x06, 0x08, 0x0c, 0x0a, 0x0c, 0x0c, 0x0b, 0x0a, 0x0b, 0x0b, 0x0d, 0x0e, 0x12, 0x10, 0x0d,
+    0x0e, 0x11, 0x0e, 0x0b, 0x0b, 0x10, 0x16, 0x10, 0x11, 0x13, 0x14, 0x15, 0x15, 0x15, 0x0c, 0x0f,
+    0x17, 0x18, 0x16, 0x14, 0x18, 0x12, 0x14, 0x15, 0x14, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x01,
+    0x00, 0x01, 0x01, 0x01, 0x11, 0x00, 0xff, 0xc4, 0x00, 0x14, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09, 0xff, 0xda, 0x00, 0x08,
+    0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xd2, 0xcf, 0x20, 0xff, 0xd9
+  ]);
+  try {
+    const browser = await chromium.launch({ executablePath, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
+    try {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const page = await ctx.newPage();
+      await page.goto(`http://127.0.0.1:${port}/stream`, { waitUntil: 'domcontentloaded' });
+      await page.fill('#pin-input', '6677');
+      await page.click('#pin-form button[type="submit"]');
+
+      // 1. Before host starts stream, Waiting for Host overlay is visible
+      await page.waitForSelector('#lobby-overlay:not(.hidden)', { timeout: 5000 });
+
+      // 2. Host starts stream via /api/host/state -> stream_state hides Waiting for Host
+      await httpJson(port, 'POST', '/api/host/state', { active: true, allowRemoteInput: true }, { 'x-beamstream-host': srv.hostSecret });
+      await page.waitForSelector('#lobby-overlay.hidden', { state: 'attached', timeout: 5000 });
+
+      // 3. Even if lobby was shown while fallback frames arrive, receiving a 200 frame hides Waiting for Host
+      await page.evaluate(() => document.getElementById('lobby-overlay')?.classList.remove('hidden'));
+      await new Promise((resolve, reject) => {
+        const req = http.request({
+          hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+          headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Type': 'image/jpeg', 'Content-Length': tinyJpeg.length }
+        }, (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject);
+        req.end(tinyJpeg);
+      });
+      await page.waitForSelector('#fallback-img:not(.hidden)', { timeout: 8000 });
+      const lobbyStillHidden = await page.$eval('#lobby-overlay', (el) => el.classList.contains('hidden'));
+      assert.equal(lobbyStillHidden, true, 'Waiting for Host must stay hidden once frames render');
+
+      // 4. Promote mobile viewer to P1 and verify mobile touch controls fit cleanly & send inputs
+      const viewerId = [...srv.viewers.keys()][0];
+      assert.ok(viewerId, 'Mobile viewer must be registered');
+      await httpJson(port, 'POST', `/api/viewers/${viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+      await page.waitForSelector('#pad-gamepad:not(.hidden)', { timeout: 5000 });
+
+      const layoutMetrics = await page.evaluate(() => {
+        const hud = document.querySelector('.hud-top')?.getBoundingClientRect();
+        const pad = document.getElementById('pad-gamepad')?.getBoundingClientRect();
+        return {
+          hudBottom: hud?.bottom || 0,
+          padTop: pad?.top || 0,
+          padRight: pad?.right || 0,
+          viewportW: window.innerWidth
+        };
+      });
+      assert.ok(layoutMetrics.hudBottom < layoutMetrics.padTop, 'Mobile HUD must not overlap pad controls');
+      assert.ok(layoutMetrics.padRight <= layoutMetrics.viewportW, 'Mobile pad controls must fit inside 390px viewport');
+
+      // Press and release Gamepad A button
+      const aBtn = page.locator('#pad-gamepad [data-btn="0"]');
+      await aBtn.dispatchEvent('pointerdown', { pointerId: 1, button: 0 });
+      await aBtn.dispatchEvent('pointerup', { pointerId: 1, button: 0 });
+      await new Promise((r) => setTimeout(r, 20));
+
+      // Drag analog stick
+      const stickBox = await page.locator('#touch-stick').boundingBox();
+      await page.locator('#touch-stick').dispatchEvent('pointerdown', { pointerId: 2, clientX: stickBox.x + stickBox.width / 2, clientY: stickBox.y + stickBox.height / 2 });
+      await new Promise((r) => setTimeout(r, 20));
+      await page.locator('#touch-stick').dispatchEvent('pointermove', { pointerId: 2, clientX: stickBox.x + stickBox.width - 4, clientY: stickBox.y + stickBox.height / 2 });
+      await new Promise((r) => setTimeout(r, 20));
+      await page.locator('#touch-stick').dispatchEvent('pointerup', { pointerId: 2 });
+
+      // Switch to Touchpad layout and press KeyW
+      await page.click('#layout-bar [data-layout="touchpad"]');
+      await page.waitForSelector('#pad-touchpad:not(.hidden)', { timeout: 3000 });
+      await page.locator('#pad-touchpad [data-key="KeyW"]').dispatchEvent('pointerdown', { pointerId: 3 });
+      await page.locator('#pad-touchpad [data-key="KeyW"]').dispatchEvent('pointerup', { pointerId: 3 });
+
+      // Switch to Buzzer layout and press Buzzer 1
+      await page.click('#layout-bar [data-layout="buzzer"]');
+      await page.waitForSelector('#pad-buzzer:not(.hidden)', { timeout: 3000 });
+      await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerdown', { pointerId: 4 });
+      await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerup', { pointerId: 4 });
+
+      await new Promise((r) => setTimeout(r, 120));
+      assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.buttons[0] === 1), 'Mobile A button must reach InputBridge');
+      assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.axes[0] > 0.3), 'Mobile analog stick drag must reach InputBridge');
+      assert.ok(receivedInputs.some((e) => e.event.t === 'key' && e.event.code === 'KeyW' && e.event.down === true), 'Mobile Touchpad KeyW must reach InputBridge');
+      assert.ok(receivedInputs.some((e) => e.event.t === 'buzzer' && e.event.b === 0 && e.event.down === true), 'Mobile Buzzer 1 must reach InputBridge');
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('BeamStream All 30 Emulators Proof: detects every supported emulator across platforms', () => {
   const all30 = [
     'RetroArch 1.19', 'Dolphin 2409', 'PCSX2 v2.0', 'RPCS3', 'PPSSPP',
