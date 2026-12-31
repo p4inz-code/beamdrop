@@ -459,7 +459,9 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
   .obs-settings-nav { flex-direction: row; flex-wrap: wrap; position: static; }
 }
 @media (max-height: 700px) {
-  .obs-studio-dock { min-height: 360px; grid-template-rows: minmax(200px, 1fr) 6px 162px; }
+  .main-canvas { padding: 5px 10px; }
+  .tab-view { gap: 4px; }
+  .obs-studio-dock { min-height: 356px; grid-template-rows: minmax(206px, 1fr) 6px 154px; }
   .obs-inspector-bar { padding: 3px 8px; }
   .controls-bar { padding: 4px 10px; gap: 10px; }
 }
