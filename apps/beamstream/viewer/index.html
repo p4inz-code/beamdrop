@@ -43,6 +43,11 @@
     .race-pedals { display:flex; gap:10px; }
     .race-pedal { width:76px; height:88px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.78); color:#fff; font-family:var(--mono); font-size:12px; font-weight:700; touch-action:none; }
     .err { color:#fda4af; font-size:12.5px; }
+    *::-webkit-scrollbar { width: 5px; height: 5px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.28); border-radius: 99px; }
+    body.theater .hud-top { opacity: 0.15; transition: opacity 160ms ease; }
+    body.theater .hud-top:hover { opacity: 1; }
   </style>
 </head>
 <body>
@@ -93,6 +98,8 @@
         <button id="btn-chat" type="button" class="btn" aria-label="Toggle room chat">Chat</button>
         <button id="btn-haptics" type="button" class="btn hidden active" aria-label="Toggle haptic feedback" aria-pressed="true">Haptics: On</button>
         <button id="btn-snapshot" type="button" class="btn" aria-label="Take stream snapshot">Snapshot</button>
+        <button id="btn-theater" type="button" class="btn" aria-label="Toggle theater mode">Theater</button>
+        <button id="btn-pip" type="button" class="btn" aria-label="Toggle picture-in-picture">PiP</button>
         <button id="btn-unmute" type="button" class="btn" aria-label="Unmute stream audio">Unmute</button>
         <button id="btn-fullscreen" type="button" class="btn" aria-label="Toggle fullscreen">Fullscreen</button>
       </div>

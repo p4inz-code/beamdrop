@@ -127,8 +127,35 @@
               <span id="stream-telemetry" class="status-badge mono" style="font-size:11px;">Standby · 0ms RTT</span>
               <button id="btn-studio-toggle" type="button" class="btn btn-sm">Simple Mode</button>
               <button id="btn-copy-url" type="button" class="btn btn-sm">Copy Viewer URL</button>
+              <button id="btn-open-multiview" type="button" class="btn btn-sm">Multiview</button>
               <button id="btn-toggle-stream" type="button" class="btn btn-primary hidden">Start Stream</button>
             </div>
+          </div>
+
+          <div class="obs-inspector-bar" id="obs-inspector-bar">
+            <span class="obs-insp-name" id="insp-src-name">Primary Capture</span>
+            <span class="mono muted" id="insp-src-geom">0,0 · 1280×720</span>
+            <div class="custom-select" id="cs-insp-mask">
+              <button type="button" class="custom-select-trigger"><span id="insp-mask-label">Mask: None</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="custom-select-menu">
+                <button type="button" class="custom-select-opt active" data-val="none">Mask: None</button>
+                <button type="button" class="custom-select-opt" data-val="circle">Mask: Circle</button>
+                <button type="button" class="custom-select-opt" data-val="kanvaz">Mask: Kanvaz</button>
+                <button type="button" class="custom-select-opt" data-val="rounded">Mask: Rounded</button>
+              </div>
+            </div>
+            <div class="custom-select" id="cs-insp-lut">
+              <button type="button" class="custom-select-trigger"><span id="insp-lut-label">LUT: None</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="custom-select-menu">
+                <button type="button" class="custom-select-opt active" data-val="none">LUT: None</button>
+                <button type="button" class="custom-select-opt" data-val="film">LUT: Film</button>
+                <button type="button" class="custom-select-opt" data-val="warm">LUT: Warm</button>
+                <button type="button" class="custom-select-opt" data-val="noir">LUT: Noir</button>
+              </div>
+            </div>
+            <button id="btn-insp-safe916" type="button" class="p4-btn sm">9:16 Safe</button>
+            <button id="btn-insp-fit" type="button" class="p4-btn sm">Fit Screen</button>
+            <button id="btn-insp-chroma" type="button" class="p4-btn sm">Chroma Key</button>
           </div>
 
           <div id="obs-studio-dock" class="obs-studio-dock">
@@ -157,6 +184,7 @@
                 </div>
               </aside>
             </div>
+            <div class="obs-splitter" id="obs-dock-splitter" role="separator" aria-orientation="horizontal" aria-label="Drag to resize canvas and docks"></div>
             <div class="obs-bottom-grid obs-three-docks">
               <section class="p4-card obs-col">
                 <div class="obs-head">
@@ -184,6 +212,12 @@
                       <button id="btn-add-text-src" type="button" class="obs-tool-btn" data-tip="Add Text Overlay" aria-label="Add Text Overlay">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg>
                       </button>
+                      <button id="btn-add-widget-src" type="button" class="obs-tool-btn" data-tip="Add Live Overlay Widget" aria-label="Add Live Overlay Widget">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                      </button>
+                      <button id="btn-add-nested-src" type="button" class="obs-tool-btn" data-tip="Add Nested Scene" aria-label="Add Nested Scene">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                      </button>
                       <button id="btn-src-up" type="button" class="obs-tool-btn" data-tip="Move Source Up" aria-label="Move Source Up">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
                       </button>
@@ -198,7 +232,13 @@
                 </div>
               </section>
               <section class="p4-card obs-col">
-                <div class="obs-head"><span>Audio Mixer</span><span class="mono muted" style="font-size:11px;">-1 dBFS</span></div>
+                <div class="obs-head">
+                  <span>Audio Mixer</span>
+                  <div class="obs-head-btns">
+                    <button id="btn-audio-duck" type="button" class="p4-btn sm">Duck</button>
+                    <button id="btn-audio-ns" type="button" class="p4-btn sm active">NS</button>
+                  </div>
+                </div>
                 <div class="obs-col-body">
                   <div>
                     <div class="obs-mixer-lbl"><span class="obs-icon-lbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>Desktop</span><button id="btn-mute-desktop" type="button" class="p4-btn sm">Mute</button></div>
@@ -244,46 +284,27 @@
             </div>
           </div>
 
-          <div class="panel-card">
-            <div class="panel-head" style="gap:8px;flex-wrap:wrap;">
-              <div class="segmented" id="stream-mode-bar" aria-label="Stream mode">
-                <button type="button" class="seg-btn active" data-smode="game">Game &amp; Emulators</button>
-                <button type="button" class="seg-btn" data-smode="movie">Movies / Watch</button>
-                <button type="button" class="seg-btn" data-smode="cast">Screen Cast</button>
-              </div>
-              <div class="segmented" id="source-filter">
-                <button type="button" class="seg-btn active" data-kind="all">All Sources</button>
-                <button type="button" class="seg-btn" data-kind="screen">Displays</button>
-                <button type="button" class="seg-btn" data-kind="window">Windows</button>
-                <button type="button" class="seg-btn" data-kind="emulator">Emulators</button>
-              </div>
-              <button id="btn-refresh-sources" type="button" class="btn btn-sm">Refresh</button>
+          <div class="controls-bar" style="margin-top:0;">
+            <div class="custom-select" id="cs-adapter">
+              <button type="button" class="custom-select-trigger"><span id="adapter-label">Auto Network</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="custom-select-menu" id="adapter-menu"></div>
             </div>
-
-            <div id="sources-grid" class="sources-grid"></div>
-
-            <div class="controls-bar">
-              <div class="custom-select" id="cs-adapter">
-                <button type="button" class="custom-select-trigger"><span id="adapter-label">Auto Network</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-                <div class="custom-select-menu" id="adapter-menu"></div>
+            <div class="custom-select" id="cs-quality">
+              <button type="button" class="custom-select-trigger"><span id="quality-label">Native / Raw</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="custom-select-menu">
+                <button type="button" class="custom-select-opt active" data-val="native">Native / Raw (Uncapped)</button>
+                <button type="button" class="custom-select-opt" data-val="4k120">4K 120fps</button>
+                <button type="button" class="custom-select-opt" data-val="4k60">4K 60fps</button>
+                <button type="button" class="custom-select-opt" data-val="1440p120">1440p 120fps</button>
+                <button type="button" class="custom-select-opt" data-val="1080p60">1080p60</button>
+                <button type="button" class="custom-select-opt" data-val="720p60">720p60</button>
+                <button type="button" class="custom-select-opt" data-val="480p30">480p30</button>
               </div>
-              <div class="custom-select" id="cs-quality">
-                <button type="button" class="custom-select-trigger"><span id="quality-label">Native / Raw</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-                <div class="custom-select-menu">
-                  <button type="button" class="custom-select-opt active" data-val="native">Native / Raw (Uncapped)</button>
-                  <button type="button" class="custom-select-opt" data-val="4k120">4K 120fps</button>
-                  <button type="button" class="custom-select-opt" data-val="4k60">4K 60fps</button>
-                  <button type="button" class="custom-select-opt" data-val="1440p120">1440p 120fps</button>
-                  <button type="button" class="custom-select-opt" data-val="1080p60">1080p60</button>
-                  <button type="button" class="custom-select-opt" data-val="720p60">720p60</button>
-                  <button type="button" class="custom-select-opt" data-val="480p30">480p30</button>
-                </div>
-              </div>
-              <label class="toggle-lbl"><input id="chk-audio" type="checkbox" class="switch" checked /> System Audio</label>
-              <label class="toggle-lbl"><input id="chk-remote-input" type="checkbox" class="switch" /> Allow Remote Input</label>
-              <label class="toggle-lbl"><input id="chk-airgap" type="checkbox" class="switch" /> Airgap (0-Egress ICE)</label>
-              <label class="toggle-lbl"><input id="chk-reduce-motion" type="checkbox" class="switch" /> Reduce Motion</label>
             </div>
+            <label class="toggle-lbl"><input id="chk-audio" type="checkbox" class="switch" checked /> System Audio</label>
+            <label class="toggle-lbl"><input id="chk-remote-input" type="checkbox" class="switch" /> Allow Remote Input</label>
+            <label class="toggle-lbl"><input id="chk-airgap" type="checkbox" class="switch" /> Airgap (0-Egress ICE)</label>
+            <label class="toggle-lbl"><input id="chk-reduce-motion" type="checkbox" class="switch" /> Reduce Motion</label>
           </div>
         </section>
 
@@ -512,6 +533,23 @@
                 </div>
                 <div class="sdk-row">
                   <div>
+                    <div>LAN Throughput Speedtest</div>
+                    <div class="settings-row-sub">Measure real loopback/LAN pipe speed before streaming</div>
+                  </div>
+                  <div class="btn-row">
+                    <code id="speedtest-result" class="mono">Not tested</code>
+                    <button id="btn-run-speedtest" type="button" class="btn btn-sm">Run Speedtest</button>
+                  </div>
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Built-In Plugins &amp; OBS WebSocket v5</div>
+                    <div class="settings-row-sub">Native Overlays, Audio DSP &amp; Stream Deck bridge (/ws/obs)</div>
+                  </div>
+                  <div id="plugins-list" class="mono">3 Active</div>
+                </div>
+                <div class="sdk-row">
+                  <div>
                     <div>Redacted Support Bundle</div>
                     <div class="settings-row-sub">Copies hardware preflight + last 100 logs with PINs &amp; paths redacted</div>
                   </div>
@@ -540,6 +578,42 @@
       <span id="sb-fps">60.0 fps · 0% dropped</span>
       <span id="sb-kb">0 kb/s</span>
     </footer>
+  </div>
+  <div id="bs-capture-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Choose Capture Source & Quality">
+    <div class="modal-card wide">
+      <div class="obs-head" style="border-bottom:1px solid var(--border);">
+        <span>Capture Source, Mode &amp; Network Quality</span>
+        <button id="btn-close-capture-modal" type="button" class="p4-btn sm">Done</button>
+      </div>
+      <div class="modal-body-scroll">
+        <div class="panel-head" style="gap:8px;flex-wrap:wrap;">
+          <div class="segmented" id="stream-mode-bar" aria-label="Stream mode">
+            <button type="button" class="seg-btn active" data-smode="game">Game &amp; Emulators</button>
+            <button type="button" class="seg-btn" data-smode="movie">Movies / Watch</button>
+            <button type="button" class="seg-btn" data-smode="cast">Screen Cast</button>
+          </div>
+          <div class="segmented" id="source-filter">
+            <button type="button" class="seg-btn active" data-kind="all">All Sources</button>
+            <button type="button" class="seg-btn" data-kind="screen">Displays</button>
+            <button type="button" class="seg-btn" data-kind="window">Windows</button>
+            <button type="button" class="seg-btn" data-kind="emulator">Emulators</button>
+          </div>
+          <button id="btn-refresh-sources" type="button" class="btn btn-sm">Refresh</button>
+        </div>
+        <div id="sources-grid" class="sources-grid"></div>
+      </div>
+    </div>
+  </div>
+  <div id="bs-multiview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Scene Multiview Grid">
+    <div class="modal-card wide">
+      <div class="obs-head" style="border-bottom:1px solid var(--border);">
+        <span>Scene Multiview Grid (Click to Switch)</span>
+        <button id="btn-close-multiview" type="button" class="p4-btn sm">Close</button>
+      </div>
+      <div class="modal-body-scroll">
+        <div id="multiview-grid" class="multiview-grid"></div>
+      </div>
+    </div>
   </div>
   <div id="bs-qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Scan to Watch Stream">
     <div class="modal-card">

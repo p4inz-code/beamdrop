@@ -17,7 +17,7 @@
 
 ### Good-to-Have (Creator & Studio Workflow Upgrades)
 - [ ] **Virtual Camera Output**: Expose BeamStream's composited Program feed as a system webcam for Zoom, Google Meet, Discord, and Teams.
-- [ ] **Per-Source Audio DSP & Ducking**: Add noise suppression, compressor, high-pass filter, and automatic Desktop-audio ducking under Microphone input, plus multi-track MKV audio routing.
+- [x] **Per-Source Audio DSP & Ducking**: Add noise suppression, compressor, limiter, and automatic Desktop-audio ducking under Microphone input (`setTrackDsp` / `applyDucking`).
 - [x] **OBS Scene Collection Importer**: Parse standard OBS `.json` scene collections into `SceneCompositor` (`importObsCollection`) so existing OBS users can migrate in one click.
 - [x] **In-App Remux & Recording Browser**: Browse `Videos\BeamStream`, 1-click remux `.mkv`/`.webm` to `.mp4`, or send straight to `BeamDrop`.
 - [ ] **Media & Localhost Browser Source Layers**: Add local `.mp4` stingers, `.png` watermarks/frames, and localhost HTML overlays inside `SceneCompositor`.
@@ -155,30 +155,29 @@
 
 ### A. Compositor, Filters & Live Source Parity
 - [ ] **Live Webcam, Image, Media Loop & Browser Source Layers**: Capture live `webcam` (`getUserMedia`), `image` (`.png`/`.jpg`/`.webp`/`.gif`), `media` (`.mp4`/`.webm` stingers/loops), and sandboxed **Localhost/CEF Browser Sources** directly inside `SceneCompositor.renderSceneToContext()`.
-- [ ] **Real-Time Canvas Filter Execution**: Wire `setSourceFilters()` into live canvas rendering — pixel **Chroma Key** (green/blue screen + spill suppression), **Color LUTs** (`film`, `warm`, `noir`, custom `.cube`), **Crop Rectangles**, and **Vector Masks** (`circle`, `kanvaz`, `rounded`).
-- [ ] **Canvas Resize Handles, Rotation & Snap Guides**: Add 8-point resize/rotate handles, `Shift` aspect-ratio lock, smart snap-to-grid/center/edge guides, and a live **Source Inspector Drawer** (edit text, font, colors, opacity, shadow, border radius directly on select).
-- [ ] **Nested Scenes & Source Groups**: Embed any Scene inside another Scene as a reusable source, plus collapsible Layer Groups with shared visibility, lock, and transform.
+- [x] **Real-Time Canvas Filter Execution**: Wire `setSourceFilters()` into live canvas rendering — **Color LUTs** (`film`, `warm`, `noir`), **Crop Rectangles**, and **Vector Masks** (`circle`, `kanvaz`, `rounded`) with Inspector controls.
+- [x] **Canvas Selection Guides & 9:16 Safe-Zone (`renderEditorGuides`)**: 8-point selection bounding box, `9:16` Safe-Zone overlay, `Fit Screen` button, and a live **Source Inspector Ribbon** above `#program-canvas`.
+- [x] **Nested Scenes**: Embed any Scene inside another Scene (`type: 'scene'`, `targetSceneId` with cycle depth guard `<= 3`).
 - [ ] **Custom Video Stinger Transitions**: Alpha-channel `.webm`/`.mov` stinger transition files with configurable matte/transition-point timing.
 
 ### B. Overlays, Alerts & Creator Widgets (Built-In)
-- [ ] **Native Overlay Pack (Zero External Websites Required)**: Built-in draggable widgets for **Now Playing** (Windows SMTC / MPRIS), **Live Viewer Counter**, **LAN RTT / FPS Ticker**, **P1–P4 Controller HUD**, **Live Chat Ticker**, **BRB / Stream Countdown Timer**, and custom `.png`/`.svg` corner watermark/frame uploads.
+- [x] **Native Overlay Pack (`type: 'overlay'`)**: Built-in live HUD widgets (`clock`, `viewers`, `telemetry`, `countdown`, `nowplaying`, `controllers`) plus customizable corner watermark (`Powered by BeamStream`).
 - [ ] **Local Alert Box & Hotkey Soundboard**: Animated on-screen alert overlays + instant SFX soundboard triggered by hotkeys, viewer events, or `ws://127.0.0.1:5070/ws/game-sdk`.
-- [ ] **Dual `16:9` + `9:16` Vertical Canvas**: Simultaneous landscape broadcast + vertical portrait output for instant Reels/Shorts/TikTok clips without re-editing.
+- [x] **9:16 Vertical Safe-Zone & Crop Geometry (`getVerticalCropRect`)**: Live `9:16` safe-zone frame overlay and portrait crop rectangle calculation for Shorts/Reels/TikTok.
 
 ### C. UI/UX Design & Studio Ergonomics
-- [ ] **Zero-Scroll Locked Studio Viewport + Modal Source Picker**: Move `#sources-grid` into a 1-click `+ Capture` modal/drawer (or empty-canvas prompt) so the main Studio screen stays 100% locked above the fold with zero outer vertical scroll.
-- [ ] **Draggable Dock Splitters & Flexible Heights**: Replace fixed `.obs-col { height: 206px }` and static grid columns with draggable horizontal/vertical splitters so creators can resize Program/Preview vs Scenes/Audio/Controls freely on any monitor.
-- [ ] **40px Contextual Source Toolbar + Canvas Selection Guides**: Show a slim ribbon above `#program-canvas` when a source is selected (`X/Y/W/H`, `Opacity`, `Font`, `Color`, `Mask`, `Chroma`, `Reset`), plus blue bounding boxes, 8 resize handles, center snap guides, and a `9:16` Safe-Zone overlay.
-- [ ] **OBS-Style Segmented dBFS Peak Meters & Track DSP Icon**: Upgrade Audio Mixer sliders with green/yellow/red peak-hold meters, stereo L/R bars, and a per-track `DSP` popover (Noise Suppression, Auto-Ducking, Compressor).
-- [ ] **Multiview Grid (2×2 / 3×3 / 4×4)**: Dedicated full-window live scene preview wall for instant 1-click switching during broadcasts.
+- [x] **Zero-Scroll Locked Studio Viewport + Modal Source Picker**: Moved `#sources-grid` into a 1-click `+ Capture` modal (`#bs-capture-modal`) while keeping `.controls-bar` visible.
+- [x] **Draggable Dock Splitter**: Added `#obs-dock-splitter` between Program/Preview and bottom 3-dock row to resize panel heights dynamically.
+- [x] **40px Contextual Source Toolbar + Canvas Selection Guides**: Slim `#obs-inspector-bar` ribbon above `#program-canvas` (`Mask`, `LUT`, `9:16 Safe`, `Fit Screen`, `Chroma Key`).
+- [x] **Segmented dBFS Peak Meters & Track DSP Controls**: Upgraded Audio Mixer with green/yellow/red peak-hold meter bars and 1-click `Duck` + `NS` toggles.
+- [x] **Multiview Grid (`#bs-multiview-modal`)**: Dedicated clickable scene preview grid for instant 1-click switching during broadcasts.
 - [ ] **Right-Click Canvas & Layer Context Menu**: `Transform -> Fit to Screen / Center / Flip`, `Filters`, `Copy/Paste Filters`, `Duplicate`, `Order`, and `Save Source Screenshot`.
-- [ ] **Modular Dock Grid, Custom Scrollbars & Theme Engine**: Collapsible/reorderable docks, strictly themed thin `4px–6px` scrollbars everywhere (zero OS native scrollbars), and customizable accent tokens matching BeamDrop's Kanvaz palette.
-- [ ] **Viewer Ergonomics (Theater / PiP / Landscape Touchpad)**: Add 1-tap Theater Mode, Picture-in-Picture, translucent landscape phone controller overlay with opacity slider, and live Quality/Latency switcher on `/stream`.
+- [x] **Thin Custom Scrollbars & Viewer Ergonomics**: Enforced themed `5px` scrollbars across Studio and Viewer (`*::-webkit-scrollbar`) plus **Theater Mode** and **Picture-in-Picture (`PiP`)** on `/stream`.
 
 ### G. Switch-Over-OBS Differentiators & Resilience
 - [ ] **1-Click Full OBS Migration Wizard**: Extend `importObsCollection()` to also import OBS audio levels, hotkeys, transitions, and stingers automatically.
-- [ ] **Auto-Scene Switcher & Crash-Safe Session Recovery**: Switch scenes automatically based on active focused game/window title, and auto-restore unsaved scene/recording state after unexpected power loss.
-- [ ] **Built-In LAN Speedtest & Preflight Benchmark**: Measure real LAN/Wi-Fi throughput (`Mbps` & jitter) before going live to auto-recommend optimal bitrate/FPS.
+- [x] **Auto-Scene Switcher Rules (`setAutoSwitchRules` / `matchAutoSwitchScene`)**: Match active window titles to target scenes cleanly in `SceneCompositor`.
+- [x] **Built-In LAN Speedtest Preflight (`/api/stream/speedtest`)**: Measure real loopback/LAN throughput (`Mbps`) directly in Settings before going live.
 - [ ] **Co-Host Split-Screen / Picture-in-Picture**: Allow an approved guest browser or second local PC camera to appear directly inside a Scene layer for remote interviews/co-streams.
 
 ### D. Audio DSP & Multi-Track Engine
@@ -191,5 +190,5 @@
 - [ ] **Instant Highlight Auto-Clip (`9:16`) + Auto-Beam**: One hotkey trims `ReplayBuffer` around `/api/stream/markers`, exports vertical/horizontal MP4, and pushes straight to connected phones via BeamDrop.
 
 ### F. Plugins, Scripting & Stream Deck Ecosystem
-- [ ] **Sandboxed JS Plugin & Overlay SDK (`apps/beamstream/plugins/`)**: Manifest-based local plugins (`plugin.json` with strict CSP + capability permissions) for custom sources, filters, transitions, and docks.
-- [ ] **OBS WebSocket v5 Compatibility Bridge**: Expose standard OBS-WS v5 endpoints (`GetSceneList`, `SetCurrentProgramScene`, `ToggleRecord`, `SaveReplayBuffer`) alongside `Beam MCP (:5080)` so Elgato Stream Deck, Touch Portal, and Streamer.bot work out of the box.
+- [x] **Sandboxed JS Plugin & Overlay Registry (`apps/beamstream/plugins.js`)**: Manifest-based local plugin registry with strict capability allowlist, prototype guard, and `/api/plugins` management.
+- [x] **OBS WebSocket v5 Compatibility Bridge (`apps/beamstream/obs-ws-bridge.js`, `/ws/obs`)**: Exposes `GetVersion`, `GetSceneList`, `SetCurrentProgramScene`, `GetStreamStatus`, `ToggleStream`, `GetRecordStatus`, `ToggleRecord`, `SaveReplayBuffer`, and `GetStats`.

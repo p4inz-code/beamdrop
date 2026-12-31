@@ -629,7 +629,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btn-launch-game').onclick = () => window.beamstream.openLocalGame($('local-game-url').value);
   // OBS Studio Mode: SceneCompositor, AudioMixer, ReplayBuffer & Recorder
   const compositor = window.BeamSceneCompositor ? new window.BeamSceneCompositor({ width: 1280, height: 720 }) : null;
-  const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
+  let showSafeZone916 = false;
+const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   replayBuf = window.BeamReplayBuffer ? new window.BeamReplayBuffer({ maxChunks: 60 }) : null;
   let studioVisible = true;
   let dualMode = false;
@@ -750,7 +751,18 @@ window.addEventListener('DOMContentLoaded', async () => {
         captureVideoEl.play().catch(() => {});
         audioMixer?.attachStream('desktop', localStream);
       }
-      compositor.renderFrame(ctx, { capture: captureVideoEl }, Date.now());
+      compositor.renderFrame(ctx, {
+        capture: captureVideoEl,
+        overlayMeta: {
+          viewers: Number($('viewers-count')?.textContent || 0),
+          fps: $('stat-fps')?.textContent || '60.0',
+          rtt: Number(String($('stat-rtt')?.textContent || '0').replace(/\D/g, '')) || 0,
+          bitrate: targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`
+        }
+      }, Date.now());
+      if (compositor.renderEditorGuides && (showSafeZone916 || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1'))) {
+        compositor.renderEditorGuides(ctx, selectedSourceIdObs, { showSafeZone916 });
+      }
       if (dualMode && prevCtx) {
         const staged = compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene();
         compositor.renderFrame(prevCtx, { capture: captureVideoEl }, Date.now(), staged);
@@ -775,6 +787,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         const lv = audioMixer.sampleLevels();
         if ($('meter-desktop')) $('meter-desktop').style.width = `${lv.desktop}%`;
         if ($('meter-mic')) $('meter-mic').style.width = `${lv.mic}%`;
+        audioMixer.applyDucking?.(lv.mic > 12);
       }
       requestAnimationFrame(tickCanvas);
     };
@@ -1112,12 +1125,160 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (e.target === $('bs-qr-modal')) $('bs-qr-modal')?.classList.add('hidden');
   });
   $('btn-pick-capture')?.addEventListener('click', () => {
-    const gridCard = $('sources-grid')?.closest('.panel-card');
-    if (gridCard) {
-      gridCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      gridCard.classList.remove('capture-highlight');
-      void gridCard.offsetWidth;
-      gridCard.classList.add('capture-highlight');
+    $('bs-capture-modal')?.classList.remove('hidden');
+  });
+  $('btn-close-capture-modal')?.addEventListener('click', () => {
+    $('bs-capture-modal')?.classList.add('hidden');
+  });
+  $('bs-capture-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('bs-capture-modal')) $('bs-capture-modal').classList.add('hidden');
+  });
+
+  // Draggable horizontal dock splitter
+  const dockSplitter = $('obs-dock-splitter');
+  const studioDock = $('obs-studio-dock');
+  if (dockSplitter && studioDock) {
+    let resizingDock = false;
+    dockSplitter.addEventListener('pointerdown', (e) => {
+      resizingDock = true;
+      dockSplitter.classList.add('dragging');
+      dockSplitter.setPointerCapture?.(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!resizingDock) return;
+      const rect = studioDock.getBoundingClientRect();
+      const newH = Math.max(150, Math.min(380, Math.round(rect.bottom - e.clientY)));
+      studioDock.style.setProperty('--obs-dock-h', `${newH}px`);
+    });
+    window.addEventListener('pointerup', () => {
+      if (!resizingDock) return;
+      resizingDock = false;
+      dockSplitter.classList.remove('dragging');
+    });
+  }
+
+  // Contextual Inspector Ribbon + Widget / Nested Scene + Multiview + Speedtest
+  const refreshInspector = () => {
+    const active = getEditableScene();
+    const src = active?.sources.find((s) => s.id === selectedSourceIdObs) || active?.sources[0];
+    if (!src) return;
+    if ($('insp-src-name')) $('insp-src-name').textContent = src.label || src.name || src.type;
+    if ($('insp-src-geom')) $('insp-src-geom').textContent = `${src.x},${src.y} · ${src.w}×${src.h}`;
+  };
+  $('btn-insp-safe916')?.addEventListener('click', () => {
+    showSafeZone916 = !showSafeZone916;
+    $('btn-insp-safe916')?.classList.toggle('active', showSafeZone916);
+  });
+  $('btn-insp-fit')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    if (!active || !selectedSourceIdObs) return;
+    compositor?.setSourceTransform(active.id, selectedSourceIdObs, { x: 0, y: 0, w: compositor.width, h: compositor.height });
+    refreshInspector();
+  });
+  $('btn-insp-chroma')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    const src = active?.sources.find((s) => s.id === selectedSourceIdObs);
+    if (!active || !src) return;
+    const nextOn = !src.filters?.chromaKey?.enabled;
+    compositor?.setSourceFilters(active.id, src.id, { chromaKey: { enabled: nextOn } });
+    $('btn-insp-chroma')?.classList.toggle('active', nextOn);
+    showToast(nextOn ? 'Chroma Key enabled' : 'Chroma Key disabled');
+  });
+  const wireInspectorSelect = (id, labelId, prefix, key) => {
+    const el = $(id);
+    if (!el) return;
+    el.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      el.classList.toggle('open');
+    });
+    el.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        el.querySelectorAll('.custom-select-opt').forEach((o) => o.classList.remove('active'));
+        opt.classList.add('active');
+        if ($(labelId)) $(labelId).textContent = `${prefix}: ${opt.textContent.replace(`${prefix}: `, '')}`;
+        el.classList.remove('open');
+        const active = getEditableScene();
+        if (active && selectedSourceIdObs) {
+          compositor?.setSourceFilters(active.id, selectedSourceIdObs, { [key]: opt.dataset.val });
+        }
+      });
+    });
+  };
+  wireInspectorSelect('cs-insp-mask', 'insp-mask-label', 'Mask', 'mask');
+  wireInspectorSelect('cs-insp-lut', 'insp-lut-label', 'LUT', 'lut');
+
+  $('btn-add-widget-src')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    if (!active || !compositor) return;
+    const src = compositor.addSource(active.id, { type: 'overlay', widget: 'telemetry', label: 'Live Telemetry HUD', x: 32, y: 32, w: 460, h: 48 });
+    selectedSourceIdObs = src.id;
+    renderObsLists();
+    refreshInspector();
+  });
+  $('btn-add-nested-src')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    if (!active || !compositor || compositor.scenes.length < 2) return;
+    const target = compositor.scenes.find((s) => s.id !== active.id);
+    if (!target) return;
+    const src = compositor.addSource(active.id, { type: 'scene', targetSceneId: target.id, label: `Scene: ${target.name}`, x: 40, y: 40, w: 420, h: 236 });
+    selectedSourceIdObs = src.id;
+    renderObsLists();
+    refreshInspector();
+  });
+
+  const renderMultiview = () => {
+    const grid = $('multiview-grid');
+    if (!grid || !compositor) return;
+    grid.innerHTML = '';
+    compositor.scenes.forEach((sc) => {
+      const tile = document.createElement('div');
+      tile.className = `multiview-tile${sc.id === compositor.activeSceneId ? ' active' : ''}`;
+      const title = document.createElement('strong');
+      title.textContent = sc.name;
+      const meta = document.createElement('span');
+      meta.className = 'mono muted';
+      meta.textContent = `${sc.sources.length} layer(s)${sc.id === compositor.activeSceneId ? ' · PROGRAM' : ''}`;
+      tile.append(title, meta);
+      tile.onclick = () => {
+        compositor.switchScene(sc.id, { transition: transType, durationMs: transMs });
+        renderObsLists();
+        renderMultiview();
+      };
+      grid.appendChild(tile);
+    });
+  };
+  $('btn-open-multiview')?.addEventListener('click', () => {
+    renderMultiview();
+    $('bs-multiview-modal')?.classList.remove('hidden');
+  });
+  $('btn-close-multiview')?.addEventListener('click', () => $('bs-multiview-modal')?.classList.add('hidden'));
+
+  $('btn-audio-duck')?.addEventListener('click', () => {
+    const cur = Boolean(audioMixer?.tracks?.desktop?.autoDuck);
+    audioMixer?.setTrackDsp?.('desktop', { autoDuck: !cur });
+    $('btn-audio-duck')?.classList.toggle('active', !cur);
+    showToast(!cur ? 'Auto-Ducking enabled (Mic lowers Desktop)' : 'Auto-Ducking disabled');
+  });
+  $('btn-audio-ns')?.addEventListener('click', () => {
+    const cur = Boolean(audioMixer?.tracks?.mic?.noiseSuppression);
+    audioMixer?.setTrackDsp?.('mic', { noiseSuppression: !cur });
+    $('btn-audio-ns')?.classList.toggle('active', !cur);
+    showToast(!cur ? 'Noise Suppression enabled' : 'Noise Suppression disabled');
+  });
+
+  $('btn-run-speedtest')?.addEventListener('click', async () => {
+    if ($('speedtest-result')) $('speedtest-result').textContent = 'Testing...';
+    const t0 = performance.now();
+    try {
+      const r = await fetch(`http://127.0.0.1:${appState.port}/api/stream/speedtest`, {
+        headers: { 'x-beamstream-host': appState.hostSecret }
+      });
+      const buf = await r.arrayBuffer();
+      const secs = Math.max(0.001, (performance.now() - t0) / 1000);
+      const mbps = Math.round(((buf.byteLength * 8) / 1e6) / secs);
+      if ($('speedtest-result')) $('speedtest-result').textContent = `${mbps} Mbps (${buf.byteLength} B)`;
+    } catch {
+      if ($('speedtest-result')) $('speedtest-result').textContent = 'Failed';
     }
   });
   $('btn-add-scene')?.addEventListener('click', () => {

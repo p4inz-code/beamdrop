@@ -335,9 +335,26 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
+/* Custom Scrollbars — Zero OS Native Scrollbars */
+*::-webkit-scrollbar { width: 5px; height: 5px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.55); }
+
 /* OBS Studio Mode Dock — P4inz Kanvaz Broadcast Styling */
-.obs-studio-dock { height: calc(100vh - 190px); min-height: 460px; flex-shrink: 0; display: grid; grid-template-rows: minmax(220px, 1fr) 206px; gap: 8px; }
+.obs-studio-dock { height: calc(100vh - 216px); min-height: 410px; flex-shrink: 0; display: grid; grid-template-rows: minmax(190px, 1fr) 6px var(--obs-dock-h, 204px); gap: 4px; }
 .obs-studio-dock.hidden { display: none; }
+.obs-splitter { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.04); cursor: row-resize; transition: background 120ms var(--ease-out); }
+.obs-splitter:hover, .obs-splitter.dragging { background: rgba(59,130,246,0.45); }
+.obs-inspector-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 2px 8px 8px 8px; font-size: 11.5px; flex-shrink: 0; }
+.obs-inspector-bar .obs-insp-name { font-weight: 600; color: var(--accent); margin-right: 4px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p4-meter-fill { background: linear-gradient(90deg, #22c55e 0%, #22c55e 65%, #eab308 82%, #ef4444 100%) !important; }
+.modal-card.wide { width: min(880px, 92vw); max-height: 84vh; display: flex; flex-direction: column; }
+.modal-body-scroll { padding: 14px; overflow-y: auto; min-height: 0; }
+.multiview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.multiview-tile { background: var(--bg); border: 1px solid var(--border); border-radius: 2px 8px 8px 8px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: border-color 120ms var(--ease-out); }
+.multiview-tile:hover { border-color: var(--border-strong); }
+.multiview-tile.active { border-color: var(--accent); background: rgba(59,130,246,0.12); }
 .obs-top-row { display: grid; grid-template-columns: 1fr 208px; gap: 8px; min-height: 0; min-width: 0; }
 .obs-top-row.no-stats { grid-template-columns: 1fr; }
 .obs-program-wrap {
@@ -360,7 +377,7 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
 .obs-stats-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; overflow: auto; }
 .obs-stat-row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
 .obs-bottom-grid { display: grid; grid-template-columns: 1.15fr 1fr 0.95fr; gap: 8px; min-height: 0; }
-.obs-col { height: 206px; max-height: 206px; }
+.obs-col { height: 100%; max-height: 100%; min-height: 0; }
 .obs-head { padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text); background: rgba(255,255,255,0.02); display: flex; justify-content: space-between; align-items: center; }
 .obs-col-body { flex: 1; overflow: auto; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px; }
 .obs-item { padding: 6px 9px; border: 1px solid var(--border); border-radius: 2px 6px 6px 6px; background: var(--bg); font-size: 12px; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer; transition: border-color 120ms var(--ease-out), background 120ms var(--ease-out); }
@@ -422,6 +439,5 @@ h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.015em; }
   .obs-settings-nav { flex-direction: row; flex-wrap: wrap; position: static; }
 }
 @media (max-height: 680px) {
-  .obs-studio-dock { min-height: 390px; grid-template-rows: minmax(170px, 1fr) 186px; }
-  .obs-col { height: 186px; max-height: 186px; }
+  .obs-studio-dock { min-height: 390px; grid-template-rows: minmax(170px, 1fr) 6px 186px; }
 }

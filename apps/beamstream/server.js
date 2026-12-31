@@ -9,6 +9,8 @@ const { WebSocketServer } = require('ws');
 const QRCode = require('qrcode');
 const { security, mesh } = require('../../src/shared');
 const { InputBridge, ALLOWED_LAYOUTS, PLAYER_SLOTS } = require('./input-bridge');
+const { PluginRegistry } = require('./plugins');
+const { handleObsWsMessage } = require('./obs-ws-bridge');
 
 const MAX_SPECTATORS_HARD_CAP = 128;
 
@@ -149,6 +151,8 @@ class BeamStreamServer {
 
     this.chatHistory = [];
     this.streamMarkers = [];
+    this.plugins = new PluginRegistry();
+    this.obsBridgeState = { currentScene: '1. Main Feed', scenes: [], recording: false };
     this.tokens = new Map();
     this.viewers = new Map();
     this.hostSockets = new Set();
@@ -518,6 +522,31 @@ class BeamStreamServer {
       return sendJsonRes(res, 200, { ok: true, marker });
     }
 
+    if (method === 'GET' && pathname === '/api/plugins') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      return sendJsonRes(res, 200, { plugins: this.plugins.listPlugins() });
+    }
+
+    if (method === 'POST' && pathname === '/api/plugins/toggle') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const b = await readJsonBody(req).catch(() => ({}));
+      const updated = this.plugins.setPluginEnabled(b.id, b.enabled);
+      if (!updated) return sendJsonRes(res, 404, { error: 'Unknown plugin' });
+      return sendJsonRes(res, 200, { ok: true, plugin: updated });
+    }
+
+    if (method === 'GET' && pathname === '/api/stream/speedtest') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const payload = Buffer.alloc(512 * 1024, 0x42);
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(payload.length),
+        'Cache-Control': 'no-store'
+      });
+      res.end(payload);
+      return;
+    }
+
     if (method === 'GET' && pathname === '/api/mesh/peers') {
       if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
       const probe = parsed.searchParams.get('probe') === '1';
@@ -594,6 +623,12 @@ class BeamStreamServer {
     }
   }
 
+  broadcastHostEvent(obj) {
+    for (const ws of this.hostSockets) {
+      this._sendJson(ws, obj);
+    }
+  }
+
   async start() {
     this.server = http.createServer((req, res) => {
       req.socket?.setNoDelay?.(true);
@@ -606,6 +641,15 @@ class BeamStreamServer {
     this.server.keepAliveTimeout = 65_000;
     this.wssStream = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
     this.wssGameSdk = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+    this.wssObs = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+
+    this.wssObs.on('connection', (ws) => {
+      this._sendJson(ws, { op: 0, d: { obsWebSocketVersion: '5.5.0', rpcVersion: 1 } });
+      ws.on('message', (raw) => {
+        const reply = handleObsWsMessage(this, String(raw));
+        if (reply) this._sendJson(ws, reply);
+      });
+    });
 
     this.server.on('upgrade', (req, socket, head) => {
       socket.setNoDelay?.(true);
@@ -624,6 +668,20 @@ class BeamStreamServer {
         }
         this.wssGameSdk.handleUpgrade(req, socket, head, (ws) => {
           this.wssGameSdk.emit('connection', ws, req);
+        });
+        return;
+      }
+
+      if (parsed.pathname === '/ws/obs') {
+        const ip = req.socket?.remoteAddress || '';
+        const token = parsed.searchParams.get('token') || req.headers['x-beamstream-host'] || '';
+        if (!isLoopbackIp(ip) || !security.timingSafeEqualStr(String(token), this.hostSecret)) {
+          socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        this.wssObs.handleUpgrade(req, socket, head, (ws) => {
+          this.wssObs.emit('connection', ws, req);
         });
         return;
       }
@@ -919,6 +977,12 @@ class BeamStreamServer {
         try { c.terminate(); } catch (_) {}
       }
       this.wssGameSdk.close();
+    }
+    if (this.wssObs) {
+      for (const c of this.wssObs.clients) {
+        try { c.terminate(); } catch (_) {}
+      }
+      this.wssObs.close();
     }
     this.gameSdkSockets.clear();
     if (this.server) {

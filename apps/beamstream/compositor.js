@@ -1,10 +1,11 @@
 // BeamStream OBS-Level Scene & Source Compositor (Node-testable + 60fps Canvas Renderer)
 (function attachCompositor(global) {
-  const ALLOWED_SOURCE_TYPES = new Set(['capture', 'webcam', 'text', 'color', 'image']);
+  const ALLOWED_SOURCE_TYPES = new Set(['capture', 'webcam', 'text', 'color', 'image', 'media', 'browser', 'overlay', 'scene']);
   const ALLOWED_TRANSITIONS = new Set(['cut', 'fade', 'slide', 'wipe', 'zoom']);
   const ALLOWED_WATERMARK_POS = new Set(['bottom-right', 'bottom-left', 'top-right', 'top-left']);
-  const ALLOWED_MASKS = new Set(['none', 'circle', 'kanvaz']);
+  const ALLOWED_MASKS = new Set(['none', 'circle', 'kanvaz', 'rounded']);
   const ALLOWED_LUTS = new Set(['none', 'film', 'warm', 'noir']);
+  const ALLOWED_WIDGETS = new Set(['clock', 'viewers', 'telemetry', 'countdown', 'nowplaying', 'controllers']);
   const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
   function stripDangerKeys(val) {
@@ -75,6 +76,7 @@
         scale: 1,
         accent: '#3b82f6'
       };
+      this.autoSwitchRules = [];
       this._seq = 10;
     }
 
@@ -173,7 +175,10 @@
         opacity: Math.max(0, Math.min(1, spec.opacity === undefined ? 1 : Number(spec.opacity))),
         filters: defaultFilters(),
         text: type === 'text' ? String(spec.text || 'BeamStream Overlay').slice(0, 160) : '',
-        color: typeof spec.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(spec.color) ? spec.color : '#111114'
+        color: typeof spec.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(spec.color) ? spec.color : '#111114',
+        widget: type === 'overlay' && ALLOWED_WIDGETS.has(spec.widget) ? spec.widget : 'telemetry',
+        targetSceneId: type === 'scene' ? String(spec.targetSceneId || '').slice(0, 32) : '',
+        mediaSrc: (type === 'image' || type === 'media' || type === 'browser') ? String(spec.mediaSrc || '').slice(0, 512) : ''
       };
       scene.sources.push(src);
       return src;
@@ -223,12 +228,34 @@
       return elapsed / this.transition.durationMs;
     }
 
-    renderSceneToContext(ctx, scene, mediaMap = {}, alpha = 1) {
-      if (!ctx || !scene) return;
+    renderSceneToContext(ctx, scene, mediaMap = {}, alpha = 1, depth = 0) {
+      if (!ctx || !scene || depth > 3) return;
       ctx.save();
       for (const src of scene.sources) {
         if (!src.visible) continue;
-        ctx.globalAlpha = Math.max(0, Math.min(1, src.opacity * alpha));
+        const f = src.filters || defaultFilters();
+        const effAlpha = Math.max(0, Math.min(1, (f.opacity ?? src.opacity ?? 1) * alpha));
+        ctx.save();
+        ctx.globalAlpha = effAlpha;
+
+        // Apply vector mask clipping (circle / kanvaz / rounded)
+        if (f.mask === 'circle') {
+          ctx.beginPath();
+          ctx.ellipse(src.x + src.w / 2, src.y + src.h / 2, src.w / 2, src.h / 2, 0, 0, Math.PI * 2);
+          ctx.clip();
+        } else if ((f.mask === 'kanvaz' || f.mask === 'rounded') && ctx.roundRect) {
+          ctx.beginPath();
+          ctx.roundRect(src.x, src.y, src.w, src.h, f.mask === 'kanvaz' ? [6, 18, 18, 18] : 16);
+          ctx.clip();
+        }
+
+        // Apply LUT color grading filter when supported
+        if (f.lut && f.lut !== 'none' && 'filter' in ctx) {
+          if (f.lut === 'film') ctx.filter = 'contrast(1.12) saturate(1.15)';
+          else if (f.lut === 'warm') ctx.filter = 'sepia(0.25) saturate(1.2)';
+          else if (f.lut === 'noir') ctx.filter = 'grayscale(1) contrast(1.25)';
+        }
+
         if (src.type === 'color') {
           ctx.fillStyle = src.color || '#09090b';
           ctx.fillRect(src.x, src.y, src.w, src.h);
@@ -240,14 +267,111 @@
           ctx.font = `600 ${fSize}px Inter, system-ui, sans-serif`;
           ctx.textBaseline = 'middle';
           ctx.fillText(src.text || '', src.x + 24, src.y + src.h / 2, Math.max(40, src.w - 48));
-        } else if ((src.type === 'capture' || src.type === 'webcam') && mediaMap[src.type]) {
-          const el = mediaMap[src.type];
-          if (el.readyState >= 2) {
-            ctx.drawImage(el, src.x, src.y, src.w, src.h);
+        } else if (src.type === 'overlay') {
+          this._renderOverlayWidget(ctx, src, mediaMap);
+        } else if (src.type === 'scene' && src.targetSceneId && src.targetSceneId !== scene.id) {
+          const nested = this.scenes.find((s) => s.id === src.targetSceneId);
+          if (nested) {
+            ctx.save();
+            ctx.translate(src.x, src.y);
+            ctx.scale(src.w / Math.max(1, this.width), src.h / Math.max(1, this.height));
+            this.renderSceneToContext(ctx, nested, mediaMap, effAlpha, depth + 1);
+            ctx.restore();
           }
+        } else {
+          const el = mediaMap[src.id] || mediaMap[src.type];
+          if (el && (el.readyState === undefined || el.readyState >= 2 || el.complete)) {
+            const natW = el.videoWidth || el.naturalWidth || el.width || 0;
+            const natH = el.videoHeight || el.naturalHeight || el.height || 0;
+            if (natW > 0 && natH > 0) {
+              const sx = Math.round(natW * (f.cropLeft || 0));
+              const sy = Math.round(natH * (f.cropTop || 0));
+              const sw = Math.max(1, Math.round(natW * (1 - (f.cropLeft || 0) - (f.cropRight || 0))));
+              const sh = Math.max(1, Math.round(natH * (1 - (f.cropTop || 0) - (f.cropBottom || 0))));
+              ctx.drawImage(el, sx, sy, sw, sh, src.x, src.y, src.w, src.h);
+            } else {
+              ctx.drawImage(el, src.x, src.y, src.w, src.h);
+            }
+          }
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    _renderOverlayWidget(ctx, src, mediaMap = {}) {
+      const meta = mediaMap.overlayMeta || {};
+      ctx.fillStyle = src.bgColor || 'rgba(15, 23, 42, 0.84)';
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(src.x, src.y, src.w, src.h, 10);
+        ctx.fill();
+      } else {
+        ctx.fillRect(src.x, src.y, src.w, src.h);
+      }
+      ctx.fillStyle = src.textColor || '#f4f4f5';
+      ctx.font = '600 18px Inter, system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      let line = 'BeamStream Live';
+      if (src.widget === 'clock') line = new Date().toLocaleTimeString();
+      else if (src.widget === 'viewers') line = `Viewers: ${meta.viewers ?? 0} / 128`;
+      else if (src.widget === 'telemetry') line = `${meta.fps ?? '60'} fps · ${meta.rtt ?? 0}ms RTT · ${meta.bitrate ?? 'Uncapped LAN'}`;
+      else if (src.widget === 'nowplaying') line = `Now Playing: ${meta.nowPlaying || 'Local Studio Audio'}`;
+      else if (src.widget === 'controllers') line = `Controllers: ${meta.slots || 'P1-P4 Ready'}`;
+      else if (src.widget === 'countdown') line = `Starting Soon · ${meta.countdown || '05:00'}`;
+      ctx.fillText(line, src.x + 16, src.y + src.h / 2, Math.max(40, src.w - 32));
+    }
+
+    renderEditorGuides(ctx, selectedSourceId, { showSafeZone916 = false } = {}) {
+      if (!ctx) return;
+      ctx.save();
+      if (showSafeZone916) {
+        const vw = Math.round((this.height * 9) / 16);
+        const vx = Math.round((this.width - vw) / 2);
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(vx, 0, vw, this.height);
+        ctx.setLineDash([]);
+      }
+      const sc = this.getActiveScene();
+      const src = sc?.sources.find((s) => s.id === selectedSourceId);
+      if (src) {
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(src.x, src.y, src.w, src.h);
+        const hs = 8;
+        ctx.fillStyle = '#ffffff';
+        const pts = [
+          [src.x, src.y], [src.x + src.w / 2, src.y], [src.x + src.w, src.y],
+          [src.x, src.y + src.h / 2], [src.x + src.w, src.y + src.h / 2],
+          [src.x, src.y + src.h], [src.x + src.w / 2, src.y + src.h], [src.x + src.w, src.y + src.h]
+        ];
+        for (const [hx, hy] of pts) {
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
         }
       }
       ctx.restore();
+    }
+
+    setAutoSwitchRules(rules = []) {
+      this.autoSwitchRules = (Array.isArray(rules) ? rules : [])
+        .filter((r) => r && typeof r.pattern === 'string' && r.pattern.trim() && typeof r.sceneId === 'string')
+        .slice(0, 24)
+        .map((r) => ({ pattern: r.pattern.trim().slice(0, 64).toLowerCase(), sceneId: r.sceneId.slice(0, 32) }));
+      return this.autoSwitchRules.length;
+    }
+
+    matchAutoSwitchScene(windowTitle = '') {
+      const lower = String(windowTitle || '').toLowerCase();
+      if (!lower) return null;
+      const hit = this.autoSwitchRules.find((r) => lower.includes(r.pattern));
+      return hit ? hit.sceneId : null;
+    }
+
+    getVerticalCropRect() {
+      const vw = Math.round((this.height * 9) / 16);
+      return { x: Math.round((this.width - vw) / 2), y: 0, w: vw, h: this.height };
     }
 
     renderWatermark(ctx) {

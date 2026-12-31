@@ -850,6 +850,25 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
     await win.click('#btn-add-text-src');
     assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeSources + 1);
 
+    await win.click('#btn-add-widget-src');
+    assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeSources + 2);
+
+    // Real-user modal capture picker, 9:16 safe-zone, multiview, and audio auto-ducking
+    await win.click('#btn-pick-capture');
+    assert.equal(await win.evaluate(() => !document.getElementById('bs-capture-modal').classList.contains('hidden')), true);
+    await win.click('#btn-close-capture-modal');
+    assert.equal(await win.evaluate(() => document.getElementById('bs-capture-modal').classList.contains('hidden')), true);
+
+    await win.click('#btn-insp-safe916');
+    assert.equal(await win.evaluate(() => document.getElementById('btn-insp-safe916').classList.contains('active')), true);
+
+    await win.click('#btn-open-multiview');
+    assert.ok(await win.locator('#multiview-grid .multiview-tile').count() >= 3);
+    await win.click('#btn-close-multiview');
+
+    await win.click('#btn-audio-duck');
+    assert.equal(await win.evaluate(() => document.getElementById('btn-audio-duck').classList.contains('active')), true);
+
     await win.click('#btn-mute-desktop');
     assert.equal(await win.textContent('#btn-mute-desktop'), 'Muted');
 

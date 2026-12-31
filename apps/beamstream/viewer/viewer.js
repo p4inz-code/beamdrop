@@ -402,3 +402,17 @@ document.querySelectorAll('[data-buzzer]').forEach((btn) => {
   btn.addEventListener('pointerup', () => sendInput({ t: 'buzzer', b, down: false }));
   btn.addEventListener('pointercancel', () => sendInput({ t: 'buzzer', b, down: false }));
 });
+
+$('btn-theater')?.addEventListener('click', () => {
+  const on = document.body.classList.toggle('theater');
+  $('btn-theater').classList.toggle('active', on);
+});
+
+$('btn-pip')?.addEventListener('click', async () => {
+  const vid = $('stream-video');
+  if (!vid) return;
+  try {
+    if (document.pictureInPictureElement) await document.exitPictureInPicture();
+    else if (vid.requestPictureInPicture) await vid.requestPictureInPicture();
+  } catch (_) {}
+});

@@ -14,6 +14,9 @@ const { ReplayBuffer } = require('../apps/beamstream/recorder');
 const { BeamStreamServer } = require('../apps/beamstream/server');
 const { SceneCompositor } = require('../apps/beamstream/compositor');
 const { HotkeyRegistry } = require('../apps/beamstream/hotkeys');
+const { AudioMixer } = require('../apps/beamstream/audio-mixer');
+const { PluginRegistry } = require('../apps/beamstream/plugins');
+const { handleObsWsMessage } = require('../apps/beamstream/obs-ws-bridge');
 
 test('BeamStream encoder builds safe MKV, WebM, and MP4 FFmpeg args with allowlisted encoders', () => {
   const mkv = buildFfmpegArgs({
@@ -212,4 +215,47 @@ test('BeamStream SceneCompositor supports wipe/zoom transitions, custom source s
   const comp2 = new SceneCompositor();
   comp2.importProfile(exported);
   assert.equal(comp2.watermark.text, 'Powered by Studio');
+});
+
+test('BeamStream AudioMixer DSP, Auto-Ducking, PluginRegistry & OBS-WS v5 Bridge', async () => {
+  const mixer = new AudioMixer();
+  const dsp = mixer.setTrackDsp('desktop', { autoDuck: true, compressor: true, gainBoostDb: 6 });
+  assert.equal(dsp.autoDuck, true);
+  assert.equal(dsp.gainBoostDb, 6);
+  mixer.setMuted('mic', false);
+  assert.equal(mixer.applyDucking(true), 0.35);
+  assert.equal(mixer.applyDucking(false), 1.0);
+
+  const reg = new PluginRegistry();
+  assert.ok(reg.listPlugins().length >= 3);
+  const custom = reg.registerPlugin({ id: 'My-Widget', name: 'Chat Ticker', capabilities: ['widget'] });
+  assert.equal(custom.id, 'my-widget');
+  assert.equal(reg.setPluginEnabled('my-widget', false).enabled, false);
+
+  const comp = new SceneCompositor({ width: 1920, height: 1080 });
+  const crop916 = comp.getVerticalCropRect();
+  assert.equal(crop916.w, 608);
+  assert.equal(crop916.h, 1080);
+  comp.setAutoSwitchRules([{ pattern: 'elden ring', sceneId: 'scene-main' }]);
+  assert.equal(comp.matchAutoSwitchScene('ELDEN RING - Steam'), 'scene-main');
+
+  const srv = new BeamStreamServer({ port: 0, airgapMode: true });
+  await srv.start();
+  const port = srv.port;
+  try {
+    const headers = { 'x-beamstream-host': srv.hostSecret, 'content-type': 'application/json' };
+    const plugs = await fetch(`http://127.0.0.1:${port}/api/plugins`, { headers }).then((r) => r.json());
+    assert.ok(Array.isArray(plugs.plugins) && plugs.plugins.length >= 3);
+
+    const speedRes = await fetch(`http://127.0.0.1:${port}/api/stream/speedtest`, { headers });
+    assert.equal(speedRes.status, 200);
+    assert.equal((await speedRes.arrayBuffer()).byteLength, 512 * 1024);
+
+    const obsVer = handleObsWsMessage(srv, { op: 6, d: { requestType: 'GetVersion', requestId: '1' } });
+    assert.equal(obsVer.op, 7);
+    assert.equal(obsVer.d.requestStatus.result, true);
+    assert.equal(obsVer.d.responseData.obsWebSocketVersion, '5.5.0');
+  } finally {
+    await srv.stop();
+  }
 });

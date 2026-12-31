@@ -5,9 +5,18 @@
       this.ctx = null;
       this.dest = null;
       this.tracks = {
-        desktop: { gain: 1.0, muted: false, noiseGate: false, monitor: false, source: null, gainNode: null, analyser: null, levelPct: 0 },
-        mic: { gain: 0.85, muted: true, noiseGate: true, monitor: false, source: null, gainNode: null, analyser: null, levelPct: 0 }
+        desktop: {
+          gain: 1.0, muted: false, noiseGate: false, noiseSuppression: false,
+          compressor: true, limiter: true, autoDuck: false, monitorMode: 'off',
+          tracks: [1, 2], gainBoostDb: 0, monitor: false, source: null, gainNode: null, analyser: null, levelPct: 0
+        },
+        mic: {
+          gain: 0.85, muted: true, noiseGate: true, noiseSuppression: true,
+          compressor: true, limiter: true, autoDuck: false, monitorMode: 'off',
+          tracks: [1, 3], gainBoostDb: 0, monitor: false, source: null, gainNode: null, analyser: null, levelPct: 0
+        }
       };
+      this._duckFactor = 1.0;
     }
 
     ensureContext() {
@@ -65,6 +74,44 @@
       if (!track) return false;
       track.noiseGate = Boolean(enabled);
       return track.noiseGate;
+    }
+
+    setTrackDsp(trackName, patch = {}) {
+      const track = this.tracks[trackName];
+      if (!track || !patch || typeof patch !== 'object') return null;
+      if (patch.noiseGate !== undefined) track.noiseGate = Boolean(patch.noiseGate);
+      if (patch.noiseSuppression !== undefined) track.noiseSuppression = Boolean(patch.noiseSuppression);
+      if (patch.compressor !== undefined) track.compressor = Boolean(patch.compressor);
+      if (patch.limiter !== undefined) track.limiter = Boolean(patch.limiter);
+      if (patch.autoDuck !== undefined) track.autoDuck = Boolean(patch.autoDuck);
+      if (['off', 'monitor_only', 'monitor_and_output'].includes(patch.monitorMode)) {
+        track.monitorMode = patch.monitorMode;
+        track.monitor = patch.monitorMode !== 'off';
+      }
+      if (patch.gainBoostDb !== undefined) {
+        const db = Number(patch.gainBoostDb);
+        track.gainBoostDb = Number.isFinite(db) ? Math.max(0, Math.min(20, db)) : track.gainBoostDb;
+      }
+      return {
+        noiseGate: track.noiseGate,
+        noiseSuppression: track.noiseSuppression,
+        compressor: track.compressor,
+        limiter: track.limiter,
+        autoDuck: track.autoDuck,
+        monitorMode: track.monitorMode,
+        gainBoostDb: track.gainBoostDb
+      };
+    }
+
+    applyDucking(micSpeaking = false) {
+      const desk = this.tracks.desktop;
+      if (!desk) return 1.0;
+      const shouldDuck = Boolean(micSpeaking) && Boolean(desk.autoDuck) && !this.tracks.mic?.muted;
+      this._duckFactor = shouldDuck ? 0.35 : 1.0;
+      if (desk.gainNode && this.ctx) {
+        desk.gainNode.gain.setTargetAtTime(desk.muted ? 0 : desk.gain * this._duckFactor, this.ctx.currentTime, 0.04);
+      }
+      return this._duckFactor;
     }
 
     sampleLevels() {
