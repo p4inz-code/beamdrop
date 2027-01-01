@@ -898,6 +898,25 @@ test('BeamStream Strict UI, Layout & OBS Controls E2E in isolated Electron sandb
     await win.click('#btn-add-widget-src');
     assert.equal(await win.locator('#obs-sources-list .obs-item').count(), beforeSources + 2);
 
+    // Verify Crop + HDR Tone-Map inspector controls exist and toggle cleanly
+    await win.click('#btn-insp-crop');
+    assert.equal(await win.evaluate(() => document.getElementById('btn-insp-crop').classList.contains('active')), true);
+    await win.click('#btn-insp-crop');
+    await win.click('#btn-insp-hdr');
+    assert.equal(await win.evaluate(() => document.getElementById('btn-insp-hdr').classList.contains('active')), true);
+
+    // Viewers tab #cs-layout dropdown must open downward and NEVER overlap #qr-chip
+    await win.click('.nav-item[data-tab="viewers"]');
+    await win.click('#cs-layout .custom-select-trigger');
+    const viewersDrop = await win.evaluate(() => {
+      const qr = document.querySelector('.qr-caption')?.parentElement?.getBoundingClientRect();
+      const menu = document.querySelector('#cs-layout .custom-select-menu').getBoundingClientRect();
+      return { qrBottom: qr?.bottom || 0, menuTop: menu.top, menuH: menu.height };
+    });
+    assert.ok(viewersDrop.qrBottom > 0 && viewersDrop.menuTop >= viewersDrop.qrBottom - 1 && viewersDrop.menuH > 40, `Viewers dropdown overlapped Scan to Watch: ${JSON.stringify(viewersDrop)}`);
+    await win.click('#cs-layout .custom-select-trigger');
+    await win.click('.nav-item[data-tab="stream"]');
+
     // Real-user modal capture picker, 9:16 safe-zone, multiview, and audio auto-ducking
     await win.click('#btn-pick-capture');
     assert.equal(await win.evaluate(() => !document.getElementById('bs-capture-modal').classList.contains('hidden')), true);
@@ -981,6 +1000,8 @@ test('Multi-Audience E2E: Phone (390x844), Tablet (768x1024), and Other PC (1280
       headers,
       body: JSON.stringify({ slot: 'P1', canControl: true })
     });
+    await phone.click('#btn-sidebar-toggle');
+    await phone.waitForSelector('#viewer-sidebar:not(.hidden)', { timeout: 5000 });
     await phone.waitForSelector('#layout-bar:not(.hidden)', { timeout: 5000 });
     for (const layout of ['gamepad', 'arcade', 'racing', 'touchpad', 'buzzer']) {
       await phone.click(`#layout-bar [data-layout="${layout}"]`);
@@ -990,6 +1011,7 @@ test('Multi-Audience E2E: Phone (390x844), Tablet (768x1024), and Other PC (1280
       }, layout);
       assert.equal(padOk, true, `Phone 390px layout ${layout} failed or overflowed`);
     }
+    await phone.click('#btn-close-sidebar');
 
     // Live chat from Phone -> received on Tablet + Theater keyboard shortcut on Other PC
     await phone.click('#btn-chat');

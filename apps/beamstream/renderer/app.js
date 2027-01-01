@@ -35,6 +35,34 @@ let outputCtx = null;
 let mixerRef = null;
 const peerConnections = new Map();
 
+let cropMode = false;
+let watermarkSelected = false;
+let activeSnapX = null;
+let activeSnapY = null;
+
+function syncOutputCanvasSize() {
+  const prof = getQualityProfile(selectedQuality);
+  const w = prof.maxW >= 3840 ? 1920 : Math.min(1920, Math.max(1280, prof.maxW));
+  const h = Math.round((w * 9) / 16);
+  const c = ensureOutputCanvas();
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  return { w, h };
+}
+
+// Global smart dropdown positioning so menus never overlap .nav-bar or #qr-chip
+document.addEventListener('click', (e) => {
+  const trig = e.target?.closest?.('.custom-select-trigger');
+  if (!trig) return;
+  const wrap = trig.closest('.custom-select');
+  if (!wrap) return;
+  const r = trig.getBoundingClientRect();
+  wrap.classList.toggle('drop-down', r.top < 260);
+  wrap.classList.toggle('drop-right', r.right > window.innerWidth - 190);
+}, true);
+
 function ensureOutputCanvas() {
   if (!outputCanvas) {
     outputCanvas = document.createElement('canvas');
@@ -833,8 +861,8 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       } else {
         compositor.renderFrame(ctx, sourceMediaMap, Date.now());
       }
-      if (compositor.renderEditorGuides && (showSafeZone916 || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1'))) {
-        compositor.renderEditorGuides(ctx, selectedSourceIdObs, { showSafeZone916 });
+      if (compositor.renderEditorGuides && (showSafeZone916 || watermarkSelected || activeSnapX !== null || activeSnapY !== null || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1') || cropMode)) {
+        compositor.renderEditorGuides(ctx, selectedSourceIdObs, { showSafeZone916, cropMode, watermarkSelected, snapX: activeSnapX, snapY: activeSnapY });
       }
       if (dualMode && prevCtx) {
         const staged = compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene();
@@ -862,9 +890,15 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
         if ($('meter-mic')) $('meter-mic').style.width = `${lv.mic}%`;
         audioMixer.applyDucking?.(lv.mic > 12);
       }
-      requestAnimationFrame(tickCanvas);
+      if (!document.hidden) requestAnimationFrame(tickCanvas);
     };
     requestAnimationFrame(tickCanvas);
+    setInterval(() => {
+      if (document.hidden && isStreaming) tickCanvas();
+    }, 16);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestAnimationFrame(tickCanvas);
+    });
   }
 
   if (window.P4UiKit) {
@@ -1120,6 +1154,7 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
   const progCanvas = $('program-canvas');
   if (progCanvas && compositor) {
     let dragSrc = null;
+    let dragWatermark = null;
     let dragMode = 'move';
     let dragStartX = 0;
     let dragStartY = 0;
@@ -1127,10 +1162,21 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     let origY = 0;
     let origW = 0;
     let origH = 0;
+    let origCrop = null;
     progCanvas.addEventListener('pointerdown', (e) => {
       const sc = getEditableScene();
       if (!sc) return;
       const { cx, cy } = getCanvasCoords(e, progCanvas, compositor);
+      const wmRect = compositor.getWatermarkRect?.(progCanvas.getContext('2d'));
+      if (wmRect && cx >= wmRect.bx - 8 && cx <= wmRect.bx + wmRect.boxW + 8 && cy >= wmRect.by - 8 && cy <= wmRect.by + wmRect.boxH + 8) {
+        watermarkSelected = true;
+        selectedSourceIdObs = '';
+        compositor.pushHistory?.();
+        dragWatermark = { startX: cx, startY: cy, origBx: wmRect.bx, origBy: wmRect.by };
+        try { progCanvas.setPointerCapture?.(e.pointerId); } catch (_) {}
+        return;
+      }
+      watermarkSelected = false;
       const selSrc = sc.sources.find((s) => s.id === selectedSourceIdObs && s.visible && !s.locked);
       const selHandle = selSrc ? hitResizeHandle(cx, cy, selSrc) : null;
       const hit = selHandle
@@ -1141,7 +1187,12 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       renderObsLists();
       compositor.pushHistory?.();
       const handle = selHandle || hitResizeHandle(cx, cy, hit);
-      dragMode = handle || 'move';
+      if ((e.altKey || cropMode) && handle) {
+        dragMode = `crop:${handle}`;
+        origCrop = { ...(hit.filters || {}) };
+      } else {
+        dragMode = handle || 'move';
+      }
       dragSrc = { sceneId: sc.id, srcId: hit.id };
       dragStartX = cx;
       dragStartY = cy;
@@ -1149,10 +1200,16 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       origY = hit.y;
       origW = hit.w;
       origH = hit.h;
-      progCanvas.setPointerCapture?.(e.pointerId);
+      try { progCanvas.setPointerCapture?.(e.pointerId); } catch (_) {}
     });
     progCanvas.addEventListener('pointermove', (e) => {
       const { cx, cy } = getCanvasCoords(e, progCanvas, compositor);
+      if (dragWatermark) {
+        const nx = Math.max(0, Math.min(compositor.width - 80, dragWatermark.origBx + (cx - dragWatermark.startX)));
+        const ny = Math.max(0, Math.min(compositor.height - 28, dragWatermark.origBy + (cy - dragWatermark.startY)));
+        compositor.setWatermark?.({ customX: nx, customY: ny });
+        return;
+      }
       if (!dragSrc) {
         const sc = getEditableScene();
         const selSrc = sc?.sources.find((s) => s.id === selectedSourceIdObs && s.visible && !s.locked);
@@ -1167,8 +1224,24 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       }
       const dx = cx - dragStartX;
       const dy = cy - dragStartY;
-      if (dragMode === 'move') {
-        compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, { x: origX + dx, y: origY + dy });
+      activeSnapX = null;
+      activeSnapY = null;
+      if (dragMode.startsWith('crop:')) {
+        const dir = dragMode.slice(5);
+        const patch = {};
+        if (dir.includes('w')) patch.cropLeft = (origCrop?.cropLeft || 0) + (dx / Math.max(100, origW));
+        if (dir.includes('e')) patch.cropRight = (origCrop?.cropRight || 0) - (dx / Math.max(100, origW));
+        if (dir.includes('n')) patch.cropTop = (origCrop?.cropTop || 0) + (dy / Math.max(100, origH));
+        if (dir.includes('s')) patch.cropBottom = (origCrop?.cropBottom || 0) - (dy / Math.max(100, origH));
+        compositor.setSourceFilters?.(dragSrc.sceneId, dragSrc.srcId, patch);
+      } else if (dragMode === 'move') {
+        let tx = origX + dx;
+        let ty = origY + dy;
+        const midX = compositor.width / 2;
+        const midY = compositor.height / 2;
+        if (Math.abs((tx + origW / 2) - midX) < 12) { tx = midX - origW / 2; activeSnapX = midX; }
+        if (Math.abs((ty + origH / 2) - midY) < 12) { ty = midY - origH / 2; activeSnapY = midY; }
+        compositor.setSourceTransform?.(dragSrc.sceneId, dragSrc.srcId, { x: tx, y: ty });
       } else {
         let nx = origX;
         let ny = origY;
@@ -1194,9 +1267,10 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
         $('insp-text-input')?.select();
       }
     });
-    const endDrag = () => { dragSrc = null; };
+    const endDrag = () => { dragSrc = null; dragWatermark = null; activeSnapX = null; activeSnapY = null; };
     progCanvas.addEventListener('pointerup', endDrag);
     progCanvas.addEventListener('pointercancel', endDrag);
+    progCanvas.addEventListener('lostpointercapture', endDrag);
   }
 
   // OBS Scene Collection .json importer
@@ -1464,6 +1538,82 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
     refreshInspector();
     showToast('Source transform reset');
   });
+  $('btn-insp-crop')?.addEventListener('click', () => {
+    cropMode = !cropMode;
+    $('btn-insp-crop')?.classList.toggle('active', cropMode);
+    showToast(cropMode ? 'Crop Mode ON: drag handles to crop' : 'Crop Mode OFF');
+  });
+  $('btn-insp-reset-crop')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    if (!active || !selectedSourceIdObs) return;
+    compositor?.pushHistory?.();
+    compositor?.setSourceFilters(active.id, selectedSourceIdObs, { cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0 });
+    showToast('Crop reset');
+  });
+  $('btn-insp-hdr')?.addEventListener('click', () => {
+    const active = getEditableScene();
+    const src = active?.sources.find((s) => s.id === selectedSourceIdObs);
+    if (!active || !src) return;
+    const nextOn = !src.filters?.hdrToneMap;
+    compositor?.setSourceFilters(active.id, src.id, { hdrToneMap: nextOn });
+    $('btn-insp-hdr')?.classList.toggle('active', nextOn);
+    showToast(nextOn ? 'HDR Tone-Map ON (fixes bright games)' : 'HDR Tone-Map OFF');
+  });
+  const csTemplates = $('cs-templates');
+  if (csTemplates) {
+    csTemplates.querySelector('.custom-select-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.custom-select.open').forEach((o) => { if (o !== csTemplates) o.classList.remove('open'); });
+      csTemplates.classList.toggle('open');
+    });
+    csTemplates.querySelectorAll('.custom-select-opt').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        const tpl = opt.dataset.tpl || 'clean';
+        csTemplates.classList.remove('open');
+        const active = getEditableScene();
+        if (!active || !compositor) return;
+        compositor.pushHistory?.();
+        const cap = active.sources.find((s) => s.type === 'capture');
+        const W = compositor.width;
+        const H = compositor.height;
+        if (tpl === 'clean' && cap) compositor.setSourceTransform(active.id, cap.id, { x: 0, y: 0, w: W, h: H });
+        else if (tpl === 'facecam') compositor.addSource(active.id, { type: 'webcam', label: 'Facecam PiP', x: W - 360, y: H - 220, w: 336, h: 189 });
+        else if (tpl === 'dual-split' && cap) {
+          compositor.setSourceTransform(active.id, cap.id, { x: 0, y: 0, w: Math.round(W / 2), h: H });
+          compositor.addSource(active.id, { type: 'webcam', label: 'Cam Right', x: Math.round(W / 2), y: 0, w: Math.round(W / 2), h: H });
+        } else if (tpl === 'retro-43' && cap) {
+          const rw = Math.round((H * 4) / 3);
+          compositor.setSourceTransform(active.id, cap.id, { x: Math.round((W - rw) / 2), y: 0, w: rw, h: H });
+        } else if (tpl === 'vertical-916' && cap) {
+          const vw = Math.round((H * 9) / 16);
+          compositor.setSourceTransform(active.id, cap.id, { x: Math.round((W - vw) / 2), y: 0, w: vw, h: H });
+        } else if (tpl === 'minimap-zoom' && cap) {
+          compositor.addSource(active.id, { type: 'capture', label: 'Minimap Zoom', x: W - 290, y: 24, w: 266, h: 266 });
+        } else if (tpl === 'esports-hud' || tpl === 'tech-telemetry') {
+          compositor.addSource(active.id, { type: 'overlay', widget: 'telemetry', label: opt.textContent, x: 24, y: 24, w: 460, h: 48 });
+        } else if (tpl === 'speedrun') {
+          compositor.addSource(active.id, { type: 'overlay', widget: 'clock', label: 'Speedrun Clock', x: W - 240, y: 24, w: 210, h: 52 });
+        } else if (tpl === 'lofi-banner' || tpl === 'minimal-lower' || tpl === 'retro-frame') {
+          compositor.addSource(active.id, { type: 'text', label: opt.textContent, x: 48, y: H - 96, w: 560, h: 54, text: opt.textContent.replace('HUD: ', '') });
+        } else if (tpl.startsWith('lobby-')) {
+          const msgMap = {
+            'lobby-cinema': 'Cinema Stream starting soon. Grab headphones.',
+            'lobby-light': 'Clean Studio Standby. Host is preparing the feed.',
+            'lobby-arcade': 'Player 1–4 slots open. Tap Request Turn!',
+            'lobby-esports': 'Match Queue Open. Waiting for Host Ready.',
+            'lobby-crt': 'Retro Broadcast Standby. Check Audio & Pad.',
+            'lobby-countdown': 'Starting in a moment. Stay tuned!'
+          };
+          if ($('input-lobby-msg')) $('input-lobby-msg').value = msgMap[tpl] || 'Waiting for Host';
+          if (hostWs && hostWs.readyState === 1) {
+            hostWs.send(JSON.stringify({ type: 'host_lobby_update', lobbyMessage: $('input-lobby-msg')?.value || '', lobbyTheme: tpl }));
+          }
+        }
+        renderObsLists();
+        showToast(`Applied ${opt.textContent}`);
+      });
+    });
+  }
   $('btn-insp-chroma')?.addEventListener('click', () => {
     const active = getEditableScene();
     const src = active?.sources.find((s) => s.id === selectedSourceIdObs);
@@ -1827,6 +1977,34 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       showToast('Stream settings applied');
     };
   }
+  $('btn-upload-lobby-media')?.addEventListener('click', () => $('input-lobby-media')?.click());
+  $('input-lobby-media')?.addEventListener('change', async (e) => {
+    const file = e.target?.files?.[0];
+    if (!file || !appState) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await fetch(`http://127.0.0.1:${appState.port}/api/host/lobby-media`, {
+        method: 'POST',
+        headers: { 'x-beamstream-host': appState.hostSecret },
+        body: buf
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) showToast(data.error || 'Unsupported lobby media');
+      else showToast(`Lobby media set (${data.mime})`);
+    } catch {
+      showToast('Could not upload lobby media');
+    }
+    e.target.value = '';
+  });
+  $('btn-clear-lobby-media')?.addEventListener('click', async () => {
+    if (!appState) return;
+    await fetch(`http://127.0.0.1:${appState.port}/api/host/lobby-media`, {
+      method: 'POST',
+      headers: { 'x-beamstream-host': appState.hostSecret },
+      body: new ArrayBuffer(0)
+    }).catch(() => {});
+    showToast('Lobby media cleared');
+  });
   $('win-min').onclick = () => window.beamstream.minimize();
   $('win-max').onclick = () => window.beamstream.maximize();
   $('win-close').onclick = () => window.beamstream.close();

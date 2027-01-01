@@ -122,6 +122,18 @@ function readJsonBody(req, limitBytes = 64 * 1024) {
   });
 }
 
+function detectMediaMime(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  const hdr6 = buf.subarray(0, 6).toString('ascii');
+  if (hdr6 === 'GIF87a' || hdr6 === 'GIF89a') return 'image/gif';
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'video/webm';
+  if (buf.subarray(4, 8).toString('ascii') === 'ftyp') return 'video/mp4';
+  return null;
+}
+
 class BeamStreamServer {
   constructor(options = {}) {
     this.port = options.port !== undefined ? Number(options.port) : 5070;
@@ -147,11 +159,14 @@ class BeamStreamServer {
       lowLatency: true,
       lobbyMessage: 'Waiting for host to start stream. Check your audio and controller slot.',
       postMessage: 'Stream ended. Thanks for joining.',
+      lobbyTheme: 'lobby-cinema',
+      lobbyMediaMime: '',
       startedAt: 0,
       peakViewers: 0
     };
 
     this.chatHistory = [];
+    this.pinnedChat = null;
     this.streamMarkers = [];
     this.plugins = new PluginRegistry();
     this.obsBridgeState = { currentScene: '1. Main Feed', scenes: [], recording: false };
@@ -160,6 +175,7 @@ class BeamStreamServer {
     this.hostSockets = new Set();
     this.gameSdkSockets = new Set();
     this.latestFrameBuf = null;
+    this.latestLobbyMedia = null;
 
     this.server = null;
     this.wssStream = null;
@@ -196,7 +212,7 @@ class BeamStreamServer {
         'Content-Type': 'text/html; charset=utf-8',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
-        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'self';"
+        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' ws: wss:; object-src 'none'; frame-ancestors 'self';"
       });
       const stream = fs.createReadStream(htmlPath);
       stream.on('error', () => {
@@ -349,7 +365,71 @@ class BeamStreamServer {
         return sendJsonRes(res, 400, { error: 'Invalid JPEG frame' });
       }
       this.latestFrameBuf = frameBuf;
+      for (const v of this.viewers.values()) {
+        if (v.ws && v.ws.readyState === 1 && v.ws.bufferedAmount < 512 * 1024) {
+          try { v.ws.send(frameBuf, { binary: true }); } catch (_) {}
+        }
+      }
       return sendJsonRes(res, 200, { ok: true });
+    }
+
+    if (method === 'POST' && pathname === '/api/host/lobby-media') {
+      if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
+      const maxBytes = 50 * 1024 * 1024;
+      const chunks = [];
+      let total = 0;
+      await new Promise((resolve) => {
+        req.on('data', (c) => {
+          total += c.length;
+          if (total <= maxBytes) chunks.push(c);
+        });
+        req.on('end', resolve);
+        req.on('error', resolve);
+      });
+      if (total > maxBytes) return sendJsonRes(res, 413, { error: 'Lobby media exceeds 50 MB limit' });
+      if (total === 0) {
+        this.latestLobbyMedia = null;
+        this.streamState.lobbyMediaMime = '';
+        return sendJsonRes(res, 200, { ok: true, cleared: true });
+      }
+      const buf = Buffer.concat(chunks);
+      const mime = detectMediaMime(buf);
+      if (!mime) return sendJsonRes(res, 400, { error: 'Unsupported or invalid media file signature' });
+      if (mime.startsWith('image/') && total > 15 * 1024 * 1024) {
+        return sendJsonRes(res, 413, { error: 'Image/GIF exceeds 15 MB limit' });
+      }
+      this.latestLobbyMedia = { buf, mime, updatedAt: Date.now() };
+      this.streamState.lobbyMediaMime = mime;
+      this._broadcastToViewers({
+        type: 'lobby_update',
+        active: this.streamState.active,
+        lobbyMessage: this.streamState.lobbyMessage,
+        postMessage: this.streamState.postMessage,
+        lobbyTheme: this.streamState.lobbyTheme,
+        lobbyMediaMime: mime,
+        lobbyMediaVersion: this.latestLobbyMedia.updatedAt
+      });
+      return sendJsonRes(res, 200, { ok: true, mime, size: buf.length });
+    }
+
+    if (method === 'GET' && pathname === '/api/lobby/media') {
+      const token = parsed.searchParams.get('token') || '';
+      const session = this.tokens.get(token);
+      const reqIp = normalizeIp(req.socket?.remoteAddress);
+      if (!session || (Date.now() - session.createdAt > TOKEN_TTL_MS) || this.inputBridge.panicLocked || (session.ip && session.ip !== reqIp)) {
+        return sendJsonRes(res, 401, { error: 'Unauthorized' });
+      }
+      if (!this.latestLobbyMedia) {
+        res.writeHead(204);
+        return res.end();
+      }
+      res.writeHead(200, {
+        'Content-Type': this.latestLobbyMedia.mime,
+        'Content-Length': this.latestLobbyMedia.buf.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(this.latestLobbyMedia.buf);
     }
 
     if (method === 'GET' && pathname === '/api/viewers') {
@@ -771,12 +851,16 @@ class BeamStreamServer {
           if (msg.type === 'host_lobby_update') {
             if (typeof msg.lobbyMessage === 'string') this.streamState.lobbyMessage = msg.lobbyMessage.slice(0, 200);
             if (typeof msg.postMessage === 'string') this.streamState.postMessage = msg.postMessage.slice(0, 200);
+            if (typeof msg.lobbyTheme === 'string') this.streamState.lobbyTheme = msg.lobbyTheme.slice(0, 32);
             if (typeof msg.lowLatency === 'boolean') this.streamState.lowLatency = msg.lowLatency;
             this._broadcastToViewers({
               type: 'lobby_update',
               active: this.streamState.active,
               lobbyMessage: this.streamState.lobbyMessage,
               postMessage: this.streamState.postMessage,
+              lobbyTheme: this.streamState.lobbyTheme,
+              lobbyMediaMime: this.streamState.lobbyMediaMime,
+              lobbyMediaVersion: this.latestLobbyMedia?.updatedAt || 0,
               lowLatency: this.streamState.lowLatency,
               durationSec: msg.durationSec || 0,
               peakViewers: this.streamState.peakViewers
@@ -824,6 +908,9 @@ class BeamStreamServer {
         lowLatency: this.streamState.lowLatency,
         lobbyMessage: this.streamState.lobbyMessage,
         postMessage: this.streamState.postMessage,
+        lobbyTheme: this.streamState.lobbyTheme,
+        lobbyMediaMime: this.streamState.lobbyMediaMime,
+        lobbyMediaVersion: this.latestLobbyMedia?.updatedAt || 0,
         chatHistory: this.chatHistory.slice(-30),
         iceServers: this.getIceServers()
       });

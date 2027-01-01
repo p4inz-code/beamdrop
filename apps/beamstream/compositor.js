@@ -26,6 +26,10 @@
       cropBottom: 0,
       cropLeft: 0,
       opacity: 1,
+      exposure: 1,
+      contrast: 1,
+      saturate: 1,
+      hdrToneMap: false,
       mask: 'none',
       lut: 'none',
       chromaKey: { enabled: false, color: '#00ff00', tolerance: 35 }
@@ -74,7 +78,12 @@
         text: 'Powered by BeamStream',
         opacity: 0.72,
         scale: 1,
-        accent: '#3b82f6'
+        accent: '#3b82f6',
+        bgColor: 'rgba(9, 9, 11, 0.72)',
+        textColor: '#f4f4f5',
+        borderRadius: 7,
+        customX: null,
+        customY: null
       };
       this.autoSwitchRules = [];
       this._undoStack = [];
@@ -177,6 +186,17 @@
       if (patch.enabled !== undefined) this.watermark.enabled = Boolean(patch.enabled);
       if (typeof patch.position === 'string' && ALLOWED_WATERMARK_POS.has(patch.position)) {
         this.watermark.position = patch.position;
+        if (patch.customX === undefined && patch.customY === undefined) {
+          this.watermark.customX = null;
+          this.watermark.customY = null;
+        }
+      }
+      if (patch.customX === null || patch.customY === null) {
+        this.watermark.customX = null;
+        this.watermark.customY = null;
+      } else {
+        if (Number.isFinite(Number(patch.customX))) this.watermark.customX = Math.max(0, Math.min(this.width - 40, Math.round(Number(patch.customX))));
+        if (Number.isFinite(Number(patch.customY))) this.watermark.customY = Math.max(0, Math.min(this.height - 20, Math.round(Number(patch.customY))));
       }
       if (typeof patch.text === 'string') {
         const clean = patch.text.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 48);
@@ -184,8 +204,15 @@
       }
       if (patch.opacity !== undefined) this.watermark.opacity = clampNum(patch.opacity, 0.1, 1, this.watermark.opacity);
       if (patch.scale !== undefined) this.watermark.scale = clampNum(patch.scale, 0.6, 2, this.watermark.scale);
+      if (patch.borderRadius !== undefined) this.watermark.borderRadius = clampNum(patch.borderRadius, 0, 24, this.watermark.borderRadius ?? 7);
       if (typeof patch.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.accent)) {
         this.watermark.accent = patch.accent;
+      }
+      if (typeof patch.bgColor === 'string' && (/^#[0-9a-fA-F]{6}$/.test(patch.bgColor) || /^rgba?\(/.test(patch.bgColor) || patch.bgColor === 'transparent')) {
+        this.watermark.bgColor = patch.bgColor;
+      }
+      if (typeof patch.textColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(patch.textColor)) {
+        this.watermark.textColor = patch.textColor;
       }
       return { ...this.watermark };
     }
@@ -313,11 +340,19 @@
           ctx.clip();
         }
 
-        // Apply LUT color grading filter when supported
-        if (f.lut && f.lut !== 'none' && 'filter' in ctx) {
-          if (f.lut === 'film') ctx.filter = 'contrast(1.12) saturate(1.15)';
-          else if (f.lut === 'warm') ctx.filter = 'sepia(0.25) saturate(1.2)';
-          else if (f.lut === 'noir') ctx.filter = 'grayscale(1) contrast(1.25)';
+        // Apply HDR-to-SDR tone-mapping, exposure/contrast/saturate & LUT color grading
+        if ('filter' in ctx) {
+          const parts = [];
+          const exp = f.hdrToneMap ? (f.exposure ?? 1) * 0.84 : (f.exposure ?? 1);
+          const con = f.hdrToneMap ? (f.contrast ?? 1) * 1.08 : (f.contrast ?? 1);
+          const sat = f.hdrToneMap ? (f.saturate ?? 1) * 0.96 : (f.saturate ?? 1);
+          if (Math.abs(exp - 1) > 0.01) parts.push(`brightness(${exp.toFixed(2)})`);
+          if (Math.abs(con - 1) > 0.01) parts.push(`contrast(${con.toFixed(2)})`);
+          if (Math.abs(sat - 1) > 0.01) parts.push(`saturate(${sat.toFixed(2)})`);
+          if (f.lut === 'film') parts.push('contrast(1.12) saturate(1.15)');
+          else if (f.lut === 'warm') parts.push('sepia(0.25) saturate(1.2)');
+          else if (f.lut === 'noir') parts.push('grayscale(1) contrast(1.25)');
+          if (parts.length) ctx.filter = parts.join(' ');
         }
 
         if (src.type === 'color') {
@@ -422,7 +457,7 @@
       ctx.fillText(line, src.x + 16, src.y + src.h / 2, Math.max(40, src.w - 32));
     }
 
-    renderEditorGuides(ctx, selectedSourceId, { showSafeZone916 = false } = {}) {
+    renderEditorGuides(ctx, selectedSourceId, { showSafeZone916 = false, cropMode = false, watermarkSelected = false, snapX = null, snapY = null } = {}) {
       if (!ctx) return;
       ctx.save();
       if (showSafeZone916) {
@@ -434,14 +469,36 @@
         ctx.strokeRect(vx, 0, vw, this.height);
         ctx.setLineDash([]);
       }
+      if (Number.isFinite(snapX)) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(snapX, 0); ctx.lineTo(snapX, this.height); ctx.stroke();
+      }
+      if (Number.isFinite(snapY)) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, snapY); ctx.lineTo(this.width, snapY); ctx.stroke();
+      }
+      if (watermarkSelected && this.watermark?.enabled) {
+        const r = this.getWatermarkRect(ctx);
+        if (r) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeRect(r.bx - 2, r.by - 2, r.boxW + 4, r.boxH + 4);
+          ctx.setLineDash([]);
+        }
+      }
       const sc = this.getActiveScene();
       const src = sc?.sources.find((s) => s.id === selectedSourceId);
       if (src) {
-        ctx.strokeStyle = '#3b82f6';
+        ctx.strokeStyle = cropMode ? '#22c55e' : '#3b82f6';
         ctx.lineWidth = 2;
+        if (cropMode) ctx.setLineDash([6, 4]);
         ctx.strokeRect(src.x, src.y, src.w, src.h);
+        ctx.setLineDash([]);
         const hs = 8;
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = cropMode ? '#22c55e' : '#ffffff';
         const pts = [
           [src.x, src.y], [src.x + src.w / 2, src.y], [src.x + src.w, src.y],
           [src.x, src.y + src.h / 2], [src.x + src.w, src.y + src.h / 2],
@@ -474,9 +531,31 @@
       return { x: Math.round((this.width - vw) / 2), y: 0, w: vw, h: this.height };
     }
 
-    renderWatermark(ctx) {
-      if (!ctx || !this.watermark || !this.watermark.enabled) return;
+    setCanvasSize(w, h) {
+      const nw = Math.max(640, Math.min(3840, Math.round(Number(w) || 1280)));
+      const nh = Math.max(360, Math.min(2160, Math.round(Number(h) || 720)));
+      if (nw === this.width && nh === this.height) return;
+      const sx = nw / Math.max(1, this.width);
+      const sy = nh / Math.max(1, this.height);
+      this.width = nw;
+      this.height = nh;
+      for (const sc of this.scenes) {
+        for (const src of sc.sources) {
+          src.x = Math.round(src.x * sx);
+          src.y = Math.round(src.y * sy);
+          src.w = Math.round(src.w * sx);
+          src.h = Math.round(src.h * sy);
+        }
+      }
+      if (this.watermark && Number.isFinite(this.watermark.customX)) {
+        this.watermark.customX = Math.round(this.watermark.customX * sx);
+        this.watermark.customY = Math.round(this.watermark.customY * sy);
+      }
+    }
+
+    getWatermarkRect(ctx) {
       const wm = this.watermark;
+      if (!wm || !wm.enabled) return null;
       const sc = wm.scale || 1;
       const fontSize = Math.round(13 * sc);
       const padX = Math.round(10 * sc);
@@ -484,10 +563,8 @@
       const iconSize = Math.round(14 * sc);
       const gap = Math.round(7 * sc);
       const margin = Math.round(18 * sc);
-      ctx.save();
-      ctx.globalAlpha = wm.opacity;
-      ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
-      const textWidth = ctx.measureText ? Math.ceil(ctx.measureText(wm.text).width) : wm.text.length * fontSize * 0.55;
+      if (ctx) ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+      const textWidth = ctx?.measureText ? Math.ceil(ctx.measureText(wm.text).width) : wm.text.length * fontSize * 0.55;
       const boxW = padX * 2 + iconSize + gap + textWidth;
       const boxH = padY * 2 + iconSize;
       let bx = this.width - boxW - margin;
@@ -495,11 +572,27 @@
       if (wm.position === 'bottom-left') { bx = margin; by = this.height - boxH - margin; }
       else if (wm.position === 'top-right') { bx = this.width - boxW - margin; by = margin; }
       else if (wm.position === 'top-left') { bx = margin; by = margin; }
+      if (Number.isFinite(wm.customX) && Number.isFinite(wm.customY)) {
+        bx = Math.max(0, Math.min(this.width - boxW, wm.customX));
+        by = Math.max(0, Math.min(this.height - boxH, wm.customY));
+      }
+      return { bx, by, boxW, boxH, padX, padY, iconSize, gap, fontSize, sc };
+    }
 
-      ctx.fillStyle = 'rgba(9, 9, 11, 0.72)';
+    renderWatermark(ctx) {
+      if (!ctx || !this.watermark || !this.watermark.enabled) return;
+      const wm = this.watermark;
+      ctx.save();
+      ctx.globalAlpha = wm.opacity;
+      const r = this.getWatermarkRect(ctx);
+      if (!r) { ctx.restore(); return; }
+      const { bx, by, boxW, boxH, padX, padY, iconSize, gap, sc } = r;
+
+      ctx.fillStyle = wm.bgColor || 'rgba(9, 9, 11, 0.72)';
+      const rad = Number.isFinite(wm.borderRadius) ? wm.borderRadius : Math.round(7 * sc);
       if (ctx.roundRect) {
         ctx.beginPath();
-        ctx.roundRect(bx, by, boxW, boxH, Math.round(7 * sc));
+        ctx.roundRect(bx, by, boxW, boxH, rad);
         ctx.fill();
       } else {
         ctx.fillRect(bx, by, boxW, boxH);
@@ -519,7 +612,7 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#f4f4f5';
+      ctx.fillStyle = wm.textColor || '#f4f4f5';
       ctx.textBaseline = 'middle';
       ctx.fillText(wm.text, ix + iconSize + gap, by + boxH / 2 + 0.5);
       ctx.restore();
@@ -585,11 +678,15 @@
       if (!src || src.locked) return null;
       const cur = src.filters || defaultFilters();
       const next = {
-        cropTop: clampNum(patch.cropTop, 0, 0.45, cur.cropTop),
-        cropRight: clampNum(patch.cropRight, 0, 0.45, cur.cropRight),
-        cropBottom: clampNum(patch.cropBottom, 0, 0.45, cur.cropBottom),
-        cropLeft: clampNum(patch.cropLeft, 0, 0.45, cur.cropLeft),
+        cropTop: clampNum(patch.cropTop, 0, 0.9, cur.cropTop),
+        cropRight: clampNum(patch.cropRight, 0, 0.9, cur.cropRight),
+        cropBottom: clampNum(patch.cropBottom, 0, 0.9, cur.cropBottom),
+        cropLeft: clampNum(patch.cropLeft, 0, 0.9, cur.cropLeft),
         opacity: clampNum(patch.opacity, 0.05, 1, cur.opacity),
+        exposure: clampNum(patch.exposure, 0.4, 1.6, cur.exposure ?? 1),
+        contrast: clampNum(patch.contrast, 0.5, 1.6, cur.contrast ?? 1),
+        saturate: clampNum(patch.saturate, 0, 1.8, cur.saturate ?? 1),
+        hdrToneMap: patch.hdrToneMap !== undefined ? Boolean(patch.hdrToneMap) : Boolean(cur.hdrToneMap),
         mask: ALLOWED_MASKS.has(patch.mask) ? patch.mask : cur.mask,
         lut: ALLOWED_LUTS.has(patch.lut) ? patch.lut : cur.lut,
         chromaKey: {

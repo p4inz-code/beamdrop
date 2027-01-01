@@ -131,6 +131,31 @@
             </div>
             <div class="btn-row">
               <span id="stream-telemetry" class="status-badge mono" style="font-size:11px;">Standby · 0ms RTT</span>
+              <div class="custom-select drop-down" id="cs-templates">
+                <button type="button" class="custom-select-trigger"><span id="templates-label">Templates (20+)</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                <div class="custom-select-menu" style="max-height:300px;overflow:auto;min-width:210px;">
+                  <button type="button" class="custom-select-opt" data-tpl="clean">Scene: Clean Fullscreen</button>
+                  <button type="button" class="custom-select-opt" data-tpl="facecam">Scene: Facecam Corner</button>
+                  <button type="button" class="custom-select-opt" data-tpl="dual-split">Scene: Dual Split</button>
+                  <button type="button" class="custom-select-opt" data-tpl="retro-43">Scene: 4:3 Retro + Side Art</button>
+                  <button type="button" class="custom-select-opt" data-tpl="vertical-916">Scene: 9:16 Vertical</button>
+                  <button type="button" class="custom-select-opt" data-tpl="minimap-zoom">Scene: Game + Minimap Zoom</button>
+                  <button type="button" class="custom-select-opt" data-tpl="coop-2cam">Scene: Co-op 2-Cam</button>
+                  <button type="button" class="custom-select-opt" data-tpl="tutorial-pip">Scene: Tutorial PiP</button>
+                  <button type="button" class="custom-select-opt" data-tpl="esports-hud">HUD: Pro Esports Overlay</button>
+                  <button type="button" class="custom-select-opt" data-tpl="speedrun">HUD: Speedrun Timer Card</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lofi-banner">HUD: Lo-Fi Chill Banner</button>
+                  <button type="button" class="custom-select-opt" data-tpl="tech-telemetry">HUD: Tech Telemetry</button>
+                  <button type="button" class="custom-select-opt" data-tpl="retro-frame">HUD: Retro Pixel Frame</button>
+                  <button type="button" class="custom-select-opt" data-tpl="minimal-lower">HUD: Minimal Lower-Third</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lobby-cinema">Lobby: Cinema Dark</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lobby-light">Lobby: Clean Light Studio</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lobby-arcade">Lobby: Arcade Standby</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lobby-esports">Lobby: Esports Match Queue</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lobby-crt">Lobby: Retro CRT</button>
+                  <button type="button" class="custom-select-opt" data-tpl="lobby-countdown">Lobby: Minimal Countdown</button>
+                </div>
+              </div>
               <button id="btn-studio-toggle" type="button" class="btn btn-sm">Simple Mode</button>
               <button id="btn-copy-url" type="button" class="btn btn-sm">Copy Viewer URL</button>
               <button id="btn-top-pick-capture" type="button" class="btn btn-primary btn-sm">Pick Screen / Window</button>
@@ -163,6 +188,9 @@
             </div>
             <button id="btn-insp-safe916" type="button" class="p4-btn sm">9:16 Safe</button>
             <button id="btn-insp-fit" type="button" class="p4-btn sm">Fit Screen</button>
+            <button id="btn-insp-crop" type="button" class="p4-btn sm" data-tip="Toggle Crop Mode (or hold Alt + Drag)">Crop</button>
+            <button id="btn-insp-reset-crop" type="button" class="p4-btn sm">Reset Crop</button>
+            <button id="btn-insp-hdr" type="button" class="p4-btn sm" data-tip="Tone-map bright HDR games for mobile">HDR Tone-Map</button>
             <button id="btn-insp-reset" type="button" class="p4-btn sm">Reset</button>
             <button id="btn-insp-chroma" type="button" class="p4-btn sm">Chroma Key</button>
             <div class="obs-inspector-text-group hidden" id="insp-text-group">
@@ -499,6 +527,17 @@
                     <div class="settings-row-sub">Shown in viewer room summary when the broadcast stops</div>
                   </div>
                   <input id="input-post-msg" type="text" class="input" style="width:min(440px, 100%);" value="Stream ended. Thanks for joining." />
+                </div>
+                <div class="sdk-row">
+                  <div>
+                    <div>Custom Lobby Backdrop (Video / GIF / Image)</div>
+                    <div class="settings-row-sub">Upload MP4, WebM, animated GIF, PNG, JPG, or WebP for the waiting lobby</div>
+                  </div>
+                  <div class="btn-row">
+                    <input id="input-lobby-media" type="file" accept=".mp4,.webm,.gif,.png,.jpg,.jpeg,.webp" class="hidden" />
+                    <button id="btn-upload-lobby-media" type="button" class="btn btn-sm">Choose Media</button>
+                    <button id="btn-clear-lobby-media" type="button" class="btn btn-sm">Clear</button>
+                  </div>
                 </div>
               </div>
 

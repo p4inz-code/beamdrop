@@ -71,13 +71,13 @@ test('SceneCompositor supports per-source filters, clamping, and safe .beamprofi
   const sc = comp.getActiveScene();
   const src = comp.addSource(sc.id, { type: 'webcam', label: 'Cam', x: 20, y: 20, w: 320, h: 180 });
   const filters = comp.setSourceFilters(sc.id, src.id, {
-    cropTop: 0.9,
+    cropTop: 0.95,
     opacity: 0.75,
     mask: 'kanvaz',
     lut: 'film',
     chromaKey: { enabled: true, color: '#00ff00', tolerance: 45 }
   });
-  assert.equal(filters.cropTop, 0.45);
+  assert.equal(filters.cropTop, 0.9);
   assert.equal(filters.opacity, 0.75);
   assert.equal(filters.mask, 'kanvaz');
   assert.equal(filters.lut, 'film');

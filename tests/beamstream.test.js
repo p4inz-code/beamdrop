@@ -378,7 +378,9 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       await new Promise((r) => setTimeout(r, 20));
       await page.locator('#touch-stick').dispatchEvent('pointerup', { pointerId: 2 });
 
-      // Switch to Touchpad layout and press KeyW
+      // Switch to Touchpad layout via mobile sidebar drawer and press KeyW
+      await page.click('#btn-sidebar-toggle');
+      await page.waitForSelector('#viewer-sidebar:not(.hidden)', { timeout: 3000 });
       await page.click('#layout-bar [data-layout="touchpad"]');
       await page.waitForSelector('#pad-touchpad:not(.hidden)', { timeout: 3000 });
       await page.locator('#pad-touchpad [data-key="KeyW"]').dispatchEvent('pointerdown', { pointerId: 3 });
@@ -389,13 +391,43 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       await page.waitForSelector('#pad-buzzer:not(.hidden)', { timeout: 3000 });
       await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerdown', { pointerId: 4 });
       await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerup', { pointerId: 4 });
+      await page.click('#btn-close-sidebar');
 
-      // Custom mobile volume slider adjusts aria-valuenow and unmutes stream
+      // Rotate button toggles landscape mode cleanly
+      await page.click('#btn-rotate');
+
+      // Quick chat reaction sends & custom mobile volume slider updates aria-valuenow
+      await page.click('#btn-chat');
+      await page.click('[data-quick-chat="GG"]');
+      await page.click('#btn-close-chat');
+
       const volTrack = page.locator('#viewer-vol-track');
       await volTrack.focus();
       await page.keyboard.press('ArrowLeft');
       const volVal = await volTrack.getAttribute('aria-valuenow');
       assert.equal(volVal, '90', 'Custom viewer volume slider must update aria-valuenow');
+
+      // Lobby media magic-byte hardening check
+      const badMedia = await new Promise((resolve, reject) => {
+        const req = http.request({
+          hostname: '127.0.0.1', port, path: '/api/host/lobby-media', method: 'POST',
+          headers: { 'x-beamstream-host': srv.hostSecret }
+        }, (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject);
+        req.end(Buffer.from('not-a-real-media-file-123456'));
+      });
+      assert.equal(badMedia, 400, 'Lobby media must reject invalid file magic bytes');
+
+      const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+      const goodMedia = await new Promise((resolve, reject) => {
+        const req = http.request({
+          hostname: '127.0.0.1', port, path: '/api/host/lobby-media', method: 'POST',
+          headers: { 'x-beamstream-host': srv.hostSecret }
+        }, (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject);
+        req.end(pngBytes);
+      });
+      assert.equal(goodMedia, 200, 'Lobby media must accept valid PNG magic bytes');
 
       await new Promise((r) => setTimeout(r, 120));
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.buttons[0] === 1), 'Mobile A button must reach InputBridge');
@@ -651,6 +683,8 @@ test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamep
   const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--disable-gpu'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1120, height: 760 } });
+    const hostErrors = [];
+    page.on('pageerror', (err) => hostErrors.push(err.message));
     await page.addInitScript(() => {
       window.beamstream = {
         getState: async () => ({
@@ -666,6 +700,7 @@ test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamep
     await page.goto('file:///' + path.resolve(__dirname, '../apps/beamstream/renderer/index.html').replace(/\\/g, '/'), { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(200);
     assert.equal(await page.locator('select').count(), 0);
+    assert.deepEqual(hostErrors, [], `Host renderer must have zero JS errors: ${hostErrors.join('; ')}`);
     await page.click('#chk-reduce-motion');
     assert.equal(await page.getAttribute('html', 'data-reduce-motion'), 'true');
     await page.click('#btn-hide-ip');
@@ -685,6 +720,8 @@ test('BeamStream E2E: Desktop Reduce Motion + Viewer 5 controller presets (Gamep
     // Promote viewer to P1 via host API
     const viewerId = [...srv.viewers.keys()][0];
     await httpJson(port, 'POST', `/api/viewers/${viewerId}/role`, { slot: 'P1', canControl: true }, { 'x-beamstream-host': srv.hostSecret });
+    await vPage.click('#btn-sidebar-toggle');
+    await vPage.waitForSelector('#viewer-sidebar:not(.hidden)');
     await vPage.waitForSelector('#layout-bar:not(.hidden)');
 
     for (const layout of ['arcade', 'racing', 'touchpad', 'buzzer', 'gamepad']) {

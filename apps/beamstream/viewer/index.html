@@ -51,6 +51,16 @@
     *::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.28); border-radius: 99px; }
     body.theater .hud-top { opacity: 0.15; transition: opacity 160ms ease; }
     body.theater .hud-top:hover { opacity: 1; }
+    .player-stage.landscape-rotated { position:fixed; inset:0; width:100vh; height:100vw; transform:rotate(90deg) translateY(-100%); transform-origin:top left; z-index:50; }
+    .viewer-sidebar { position:absolute; top:0; right:0; bottom:0; width:min(280px, 82vw); background:rgba(14,14,17,0.96); border-left:1px solid var(--border); padding:14px; display:flex; flex-direction:column; gap:12px; z-index:20; overflow:auto; }
+    .sidebar-section { display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--border); padding-top:10px; }
+    .sidebar-section:first-child { border-top:none; padding-top:0; }
+    .sidebar-label { font-size:11px; color:var(--muted); font-family:var(--mono); text-transform:uppercase; }
+    .lobby-bg-media { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0.42; pointer-events:none; }
+    .lobby-card-wrap { position:relative; z-index:2; }
+    #lobby-overlay[data-theme="lobby-light"] .auth-card { background:#f8fafc; color:#09090b; border-color:rgba(9,9,11,0.16); }
+    #lobby-overlay[data-theme="lobby-light"] #lobby-text { color:#475569 !important; }
+    .chat-badge { display:inline-flex; align-items:center; justify-content:center; min-width:16px; height:16px; padding:0 4px; border-radius:4px; background:var(--accent); color:#fff; font-size:10px; font-weight:700; margin-left:4px; }
     .pad-overlay { padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
     @media (max-width: 640px), (max-height: 500px) {
       .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -82,11 +92,49 @@
   <div id="player-screen" class="player-stage hidden">
     <video id="stream-video" autoplay playsinline muted></video>
     <img id="fallback-img" class="hidden" alt="Stream fallback frame" />
-    <div id="lobby-overlay" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(9,9,11,0.88);z-index:8;padding:24px;">
-      <div class="auth-card" style="max-width:420px;">
+    <div id="lobby-overlay" class="hidden" style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(9,9,11,0.88);z-index:8;padding:24px;overflow:hidden;">
+      <img id="lobby-bg-img" class="lobby-bg-media hidden" alt="Lobby backdrop" />
+      <video id="lobby-bg-video" class="lobby-bg-media hidden" autoplay loop muted playsinline></video>
+      <div class="auth-card lobby-card-wrap" style="max-width:420px;">
         <h3 id="lobby-title" style="font-size:16px;">Waiting for Host</h3>
         <p id="lobby-text" style="font-size:13px;color:var(--muted);">Waiting for host to start stream. Check your audio and controller slot.</p>
         <div id="lobby-stats" class="hidden" style="font-family:var(--mono);font-size:12px;color:var(--muted);"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <button id="btn-lobby-request" type="button" class="btn">Request Turn</button>
+        </div>
+      </div>
+    </div>
+    <div id="viewer-sidebar" class="viewer-sidebar hidden" aria-label="Viewer menu">
+      <div class="sidebar-section" style="flex-direction:row;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;font-weight:600;">Viewer Controls</span>
+        <button id="btn-close-sidebar" type="button" class="btn" style="padding:3px 8px;">Close</button>
+      </div>
+      <div class="sidebar-section">
+        <span class="sidebar-label">Video Fit</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-fit-contain" type="button" class="btn active">Fit</button>
+          <button id="btn-fit-cover" type="button" class="btn">Fill</button>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <span class="sidebar-label">Actions</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btn-raise-hand" type="button" class="btn" aria-label="Request controller turn">Request Turn</button>
+          <button id="btn-haptics" type="button" class="btn hidden active" aria-label="Toggle haptic feedback" aria-pressed="true">Haptics: On</button>
+          <button id="btn-snapshot" type="button" class="btn" aria-label="Take stream snapshot">Snapshot</button>
+          <button id="btn-theater" type="button" class="btn" aria-label="Toggle theater mode">Theater</button>
+          <button id="btn-pip" type="button" class="btn" aria-label="Toggle picture-in-picture">PiP</button>
+        </div>
+      </div>
+      <div class="sidebar-section" id="sidebar-layout-sec">
+        <span class="sidebar-label">Controller Layout</span>
+        <div id="layout-bar" class="layout-bar hidden" role="group" aria-label="Controller layout" style="flex-wrap:wrap;">
+          <button type="button" class="btn active" data-layout="gamepad" aria-label="Gamepad layout">Gamepad</button>
+          <button type="button" class="btn" data-layout="arcade" aria-label="Arcade layout">Arcade</button>
+          <button type="button" class="btn" data-layout="racing" aria-label="Racing layout">Racing</button>
+          <button type="button" class="btn" data-layout="touchpad" aria-label="Touchpad layout">Touchpad</button>
+          <button type="button" class="btn" data-layout="buzzer" aria-label="Buzzer layout">Buzzer</button>
+        </div>
       </div>
     </div>
     <div id="chat-drawer" class="hidden" style="position:absolute;right:12px;bottom:14px;width:min(300px, calc(100vw - 24px));max-height:55vh;background:rgba(14,14,17,0.95);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;z-index:12;">
@@ -95,6 +143,12 @@
         <button id="btn-close-chat" type="button" class="btn" style="padding:2px 6px;">x</button>
       </div>
       <div id="viewer-chat-log" style="flex:1;overflow:auto;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:4px;"></div>
+      <div style="padding:4px 8px;display:flex;gap:4px;flex-wrap:wrap;border-top:1px solid var(--border);">
+        <button type="button" class="btn" data-quick-chat="GG" style="padding:2px 7px;font-size:11px;">GG</button>
+        <button type="button" class="btn" data-quick-chat="Nice!" style="padding:2px 7px;font-size:11px;">Nice!</button>
+        <button type="button" class="btn" data-quick-chat="Audio?" style="padding:2px 7px;font-size:11px;">Audio?</button>
+        <button type="button" class="btn" data-quick-chat="Wait" style="padding:2px 7px;font-size:11px;">Wait</button>
+      </div>
       <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;">
         <input id="viewer-chat-input" class="input" style="padding:6px 8px;font-size:12px;" placeholder="Message room..." />
         <button id="btn-viewer-chat-send" type="button" class="btn btn-primary">Send</button>
@@ -103,20 +157,9 @@
     <div class="hud-top">
       <div class="hud-tag" role="status" aria-live="polite"><span class="dot"></span><span id="hud-status">LIVE · SPEC</span><span id="hud-stats" style="color:var(--muted);"></span></div>
       <div id="spec-hint" class="hud-tag">View-Only · Ask host for P1-P4</div>
-      <div id="layout-bar" class="layout-bar hidden" role="group" aria-label="Controller layout">
-        <button type="button" class="btn active" data-layout="gamepad" aria-label="Gamepad layout">Gamepad</button>
-        <button type="button" class="btn" data-layout="arcade" aria-label="Arcade layout">Arcade</button>
-        <button type="button" class="btn" data-layout="racing" aria-label="Racing layout">Racing</button>
-        <button type="button" class="btn" data-layout="touchpad" aria-label="Touchpad layout">Touchpad</button>
-        <button type="button" class="btn" data-layout="buzzer" aria-label="Buzzer layout">Buzzer</button>
-      </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;" role="group" aria-label="Stream actions">
-        <button id="btn-raise-hand" type="button" class="btn" aria-label="Request controller turn">Request Turn</button>
-        <button id="btn-chat" type="button" class="btn" aria-label="Toggle room chat">Chat</button>
-        <button id="btn-haptics" type="button" class="btn hidden active" aria-label="Toggle haptic feedback" aria-pressed="true">Haptics: On</button>
-        <button id="btn-snapshot" type="button" class="btn" aria-label="Take stream snapshot">Snapshot</button>
-        <button id="btn-theater" type="button" class="btn" aria-label="Toggle theater mode">Theater</button>
-        <button id="btn-pip" type="button" class="btn" aria-label="Toggle picture-in-picture">PiP</button>
+      <div style="display:flex;gap:6px;flex-wrap:nowrap;" role="group" aria-label="Stream actions">
+        <button id="btn-rotate" type="button" class="btn" aria-label="Rotate screen to landscape">Rotate</button>
+        <button id="btn-chat" type="button" class="btn" aria-label="Toggle room chat">Chat<span id="chat-badge" class="chat-badge hidden">0</span></button>
         <button id="btn-unmute" type="button" class="btn" aria-label="Unmute stream audio">Unmute</button>
         <div class="vol-pill" aria-label="Stream volume">
           <div id="viewer-vol-track" class="vol-track" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
@@ -125,6 +168,7 @@
           <span id="viewer-vol-label" style="font-family:var(--mono);font-size:10.5px;color:var(--muted);min-width:28px;">100%</span>
         </div>
         <button id="btn-fullscreen" type="button" class="btn" aria-label="Toggle fullscreen">Fullscreen</button>
+        <button id="btn-sidebar-toggle" type="button" class="btn" aria-label="Open controls menu">Menu</button>
       </div>
     </div>
 
