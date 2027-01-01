@@ -443,6 +443,25 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       });
       assert.equal(frameSentCode, 200);
 
+      // End stream like a real host -> clears latestFrameBuf, hides last frame, and shows Stream Ended + bye msg
+      await httpJson(port, 'POST', '/api/host/state', { active: false }, { 'x-beamstream-host': srv.hostSecret });
+      const hostWs = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=host&token=${encodeURIComponent(srv.hostSecret)}`);
+      await new Promise((r) => hostWs.on('open', r));
+      hostWs.send(JSON.stringify({ type: 'host_lobby_update', active: false, durationSec: 15, postMessage: 'Thanks for watching! GG' }));
+      await new Promise((r) => setTimeout(r, 250));
+      hostWs.close();
+
+      const endedUi = await page.evaluate(() => ({
+        lobbyHidden: document.getElementById('lobby-overlay')?.classList.contains('hidden'),
+        title: document.getElementById('lobby-title')?.textContent,
+        text: document.getElementById('lobby-text')?.textContent,
+        fallbackHidden: document.getElementById('fallback-img')?.classList.contains('hidden')
+      }));
+      assert.equal(endedUi.lobbyHidden, false, 'Stream Ended overlay must appear when host stops stream');
+      assert.equal(endedUi.title, 'Stream Ended');
+      assert.equal(endedUi.text, 'Thanks for watching! GG');
+      assert.equal(endedUi.fallbackHidden, true, 'Last stream frame must be cleared when stream ends');
+
       await new Promise((r) => setTimeout(r, 120));
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.buttons[0] === 1), 'Mobile A button must reach InputBridge');
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.axes[0] > 0.3), 'Mobile analog stick drag must reach InputBridge');

@@ -13,6 +13,9 @@ let fallbackDecoding = false;
 let canControl = false;
 let remoteInputAllowed = true;
 let hapticsEnabled = true;
+let streamActive = false;
+let wasStreamActive = false;
+let streamEnded = false;
 let unreadChatCount = 0;
 let intentionallyClosed = false;
 let currentSlot = 'spectator';
@@ -91,6 +94,7 @@ function stopFrameFallback() {
 }
 
 function startFrameFallback() {
+  if (streamEnded) return;
   if (pc && pc.connectionState === 'connected') return;
   if (!sessionToken || fallbackPollTimer) return;
   const img = $('fallback-img');
@@ -109,7 +113,7 @@ function startFrameFallback() {
     fallbackInFlight = true;
     try {
       const res = await fetch(`/api/stream/frame?token=${encodeURIComponent(sessionToken)}`, { cache: 'no-store' });
-      if (res.status === 200) {
+      if (res.status === 200 && !streamEnded) {
         const blob = await res.blob();
         const nextUrl = URL.createObjectURL(blob);
         img.src = nextUrl;
@@ -179,14 +183,15 @@ function updateLobbyBackdrop(theme, mediaMime, mediaVersion) {
   }
 }
 
-function updateLobbyOverlay(active, message, statsText = '') {
+function updateLobbyOverlay(active, message, statsText = '', ended = false) {
   const ov = $('lobby-overlay');
   if (!ov) return;
   if (active) {
     ov.classList.add('hidden');
     return;
   }
-  if ($('lobby-title')) $('lobby-title').textContent = statsText ? 'Stream Ended' : 'Waiting for Host';
+  const isEnded = Boolean(ended || statsText || wasStreamActive);
+  if ($('lobby-title')) $('lobby-title').textContent = isEnded ? 'Stream Ended' : 'Waiting for Host';
   if ($('lobby-text') && message) $('lobby-text').textContent = message;
   const st = $('lobby-stats');
   if (st) {
@@ -194,6 +199,17 @@ function updateLobbyOverlay(active, message, statsText = '') {
     else st.classList.add('hidden');
   }
   ov.classList.remove('hidden');
+}
+
+function clearStageMedia() {
+  stopFrameFallback();
+  const vid = $('stream-video');
+  if (vid && vid.srcObject) vid.srcObject = null;
+  const img = $('fallback-img');
+  if (img) {
+    img.removeAttribute('src');
+    img.classList.add('hidden');
+  }
 }
 
 async function startSession(token) {
@@ -221,7 +237,7 @@ async function startSession(token) {
     if (ev.data instanceof Blob) {
       const img = $('fallback-img');
       const video = $('stream-video');
-      if (img && !fallbackDecoding && (!pc || pc.connectionState !== 'connected')) {
+      if (!streamEnded && img && !fallbackDecoding && (!pc || pc.connectionState !== 'connected')) {
         fallbackDecoding = true;
         if (video) video.classList.add('hidden');
         img.classList.remove('hidden');
@@ -247,9 +263,12 @@ async function startSession(token) {
       currentSlot = msg.slot || 'spectator';
       canControl = !!msg.canControl;
       if (msg.layout) currentLayout = msg.layout;
+      streamActive = Boolean(msg.active);
+      if (streamActive) { wasStreamActive = true; streamEnded = false; }
+      else if (msg.hasEnded) { streamEnded = true; }
       updateHud();
       updateLobbyBackdrop(msg.lobbyTheme, msg.lobbyMediaMime, msg.lobbyMediaVersion);
-      updateLobbyOverlay(Boolean(msg.active), msg.lobbyMessage);
+      updateLobbyOverlay(streamActive, streamActive ? msg.lobbyMessage : (msg.hasEnded ? msg.postMessage : msg.lobbyMessage), '', Boolean(msg.hasEnded));
       document.querySelector('.player-stage')?.classList.toggle('tally-program', Boolean(msg.active));
       document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.active);
       if (Array.isArray(msg.chatHistory)) msg.chatHistory.forEach(appendViewerChat);
@@ -299,9 +318,12 @@ async function startSession(token) {
       appendViewerChat(msg.entry);
     } else if (msg.type === 'stream_state' && msg.state) {
       if (typeof msg.state.active === 'boolean') {
-        updateLobbyOverlay(msg.state.active, msg.state.lobbyMessage);
-        document.querySelector('.player-stage')?.classList.toggle('tally-program', msg.state.active);
-        document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.state.active);
+        streamActive = msg.state.active;
+        if (streamActive) { wasStreamActive = true; streamEnded = false; }
+        else { streamEnded = Boolean(msg.state.hasEnded || wasStreamActive); clearStageMedia(); }
+        updateLobbyOverlay(streamActive, streamActive ? msg.state.lobbyMessage : msg.state.postMessage, '', streamEnded);
+        document.querySelector('.player-stage')?.classList.toggle('tally-program', streamActive);
+        document.querySelector('.player-stage')?.classList.toggle('tally-standby', !streamActive);
       }
       if (typeof msg.state.allowRemoteInput === 'boolean') {
         remoteInputAllowed = msg.state.allowRemoteInput;
@@ -311,11 +333,14 @@ async function startSession(token) {
         setLayout(msg.state.controllerLayout);
       }
     } else if (msg.type === 'lobby_update') {
+      streamActive = Boolean(msg.active);
+      if (streamActive) { wasStreamActive = true; streamEnded = false; }
+      else { streamEnded = Boolean(msg.hasEnded || wasStreamActive); clearStageMedia(); }
       const stats = msg.durationSec ? `Duration: ${msg.durationSec}s · Peak Viewers: ${msg.peakViewers || 0}` : '';
       updateLobbyBackdrop(msg.lobbyTheme, msg.lobbyMediaMime, msg.lobbyMediaVersion);
-      updateLobbyOverlay(Boolean(msg.active), msg.active ? msg.lobbyMessage : msg.postMessage, stats);
-      document.querySelector('.player-stage')?.classList.toggle('tally-program', Boolean(msg.active));
-      document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.active);
+      updateLobbyOverlay(streamActive, streamActive ? msg.lobbyMessage : msg.postMessage, stats, streamEnded);
+      document.querySelector('.player-stage')?.classList.toggle('tally-program', streamActive);
+      document.querySelector('.player-stage')?.classList.toggle('tally-standby', !streamActive);
     } else if (msg.type === 'panic_lock' || msg.type === 'kicked') {
       intentionallyClosed = true;
       stopFrameFallback();

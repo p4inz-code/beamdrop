@@ -450,7 +450,17 @@ class BeamStreamServer {
     if (method === 'POST' && pathname === '/api/host/state') {
       if (!this._isAuthorizedHost(req)) return sendJsonRes(res, 403, { error: 'Host-only endpoint' });
       const b = await readJsonBody(req).catch(() => ({}));
-      if (typeof b.active === 'boolean') this.streamState.active = b.active;
+      if (typeof b.active === 'boolean') {
+        const wasActive = this.streamState.active;
+        this.streamState.active = b.active;
+        if (b.active) {
+          this.streamState.startedAt = this.streamState.startedAt || Date.now();
+        } else {
+          this.latestFrameBuf = null;
+          this.streamState.hasEnded = wasActive || this.streamState.hasEnded;
+          for (const v of this.viewers.values()) v.webrtcConnected = false;
+        }
+      }
       if (typeof b.streamMode === 'string' && STREAM_MODES.has(b.streamMode)) this.streamState.streamMode = b.streamMode;
       if (typeof b.sourceName === 'string') this.streamState.sourceName = b.sourceName.slice(0, 80);
       if (typeof b.quality === 'string') this.streamState.quality = b.quality.slice(0, 24);
@@ -851,6 +861,14 @@ class BeamStreamServer {
             return;
           }
           if (msg.type === 'host_lobby_update') {
+            if (typeof msg.active === 'boolean') {
+              if (!msg.active) {
+                this.latestFrameBuf = null;
+                this.streamState.hasEnded = this.streamState.active || this.streamState.hasEnded;
+                for (const v of this.viewers.values()) v.webrtcConnected = false;
+              }
+              this.streamState.active = msg.active;
+            }
             if (typeof msg.lobbyMessage === 'string') this.streamState.lobbyMessage = msg.lobbyMessage.slice(0, 200);
             if (typeof msg.postMessage === 'string') this.streamState.postMessage = msg.postMessage.slice(0, 200);
             if (typeof msg.lobbyTheme === 'string') this.streamState.lobbyTheme = msg.lobbyTheme.slice(0, 32);
@@ -858,6 +876,7 @@ class BeamStreamServer {
             this._broadcastToViewers({
               type: 'lobby_update',
               active: this.streamState.active,
+              hasEnded: Boolean(this.streamState.hasEnded),
               lobbyMessage: this.streamState.lobbyMessage,
               postMessage: this.streamState.postMessage,
               lobbyTheme: this.streamState.lobbyTheme,
