@@ -30,12 +30,15 @@
     .layout-bar { display:inline-flex; gap:3px; padding:3px; border-radius:6px; background:rgba(9,9,11,0.85); border:1px solid var(--border); }
     .pad-overlay { position:absolute; bottom:14px; left:14px; right:14px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; z-index:10; touch-action:none; }
     .pad-overlay > * { pointer-events:auto; }
-    .stick { width:104px; height:104px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.28); background:rgba(9,9,11,0.65); position:relative; display:grid; place-items:center; font-family:var(--mono); font-size:10px; color:var(--muted); touch-action:none; }
-    .stick-knob { width:38px; height:38px; border-radius:50%; background:rgba(244,244,245,0.85); position:absolute; pointer-events:none; }
-    .abxy { display:grid; grid-template-columns:repeat(3,40px); gap:5px; }
-    .arcade-grid { display:grid; grid-template-columns:repeat(3,48px); gap:6px; }
-    .dpad-grid { display:grid; grid-template-columns:repeat(3,38px); gap:4px; }
-    .pad-btn { min-width:38px; height:38px; border-radius:6px; border:1px solid rgba(255,255,255,0.26); background:rgba(9,9,11,0.78); color:#fff; font-family:var(--mono); font-size:11.5px; font-weight:700; touch-action:none; cursor:pointer; }
+    .stick { width:114px; height:114px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.32); background:rgba(9,9,11,0.68); position:relative; display:grid; place-items:center; font-family:var(--mono); font-size:10px; color:var(--muted); touch-action:none; }
+    .stick-knob { width:44px; height:44px; border-radius:50%; background:rgba(244,244,245,0.88); position:absolute; pointer-events:none; }
+    .abxy { display:grid; grid-template-columns:repeat(3,46px); gap:6px; }
+    .arcade-grid { display:grid; grid-template-columns:repeat(3,50px); gap:6px; }
+    .dpad-grid { display:grid; grid-template-columns:repeat(3,44px); gap:5px; }
+    .pad-btn { min-width:44px; height:44px; border-radius:8px; border:1px solid rgba(255,255,255,0.28); background:rgba(9,9,11,0.80); color:#fff; font-family:var(--mono); font-size:12px; font-weight:700; touch-action:none; cursor:pointer; }
+    .hud-top { transition: opacity 220ms ease; }
+    .hud-top.hud-autohide { opacity: 0; pointer-events: none; }
+    .hud-top.hud-autohide > * { pointer-events: none; }
     .pad-btn:active, .pad-btn.pressed, .race-pedal:active, .race-pedal.pressed, .buzzer-btn:active, .buzzer-btn.pressed { background:var(--accent); border-color:var(--accent); }
     .trackpad { width:min(210px, 48vw); height:min(120px, 28vw); border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:rgba(9,9,11,0.72); display:grid; place-items:center; font-family:var(--mono); font-size:11px; color:var(--muted); touch-action:none; }
     .buzzer-row { width:100%; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
@@ -65,15 +68,15 @@
     @media (max-width: 640px), (max-height: 500px) {
       .hud-top { top: 6px; left: 6px; right: 6px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
       .hud-top::-webkit-scrollbar { display: none; }
-      .hud-top .btn { padding: 5px 8px; font-size: 11px; white-space: nowrap; }
-      .hud-tag { padding: 4px 8px; font-size: 10.5px; white-space: nowrap; }
+      .hud-top .btn { padding: 7px 10px; min-height: 38px; font-size: 11.5px; white-space: nowrap; }
+      .hud-tag { padding: 5px 8px; font-size: 10.5px; white-space: nowrap; }
       #spec-hint { display: none !important; }
-      .stick { width: 88px; height: 88px; }
-      .abxy { grid-template-columns: repeat(3, 34px); gap: 4px; }
-      .arcade-grid { grid-template-columns: repeat(3, 40px); gap: 4px; }
-      .dpad-grid { grid-template-columns: repeat(3, 34px); gap: 4px; }
-      .pad-btn { min-width: 34px; height: 34px; font-size: 10.5px; }
-      .race-pedal { width: 64px; height: 74px; font-size: 11px; }
+      .stick { width: 104px; height: 104px; }
+      .abxy { grid-template-columns: repeat(3, 44px); gap: 5px; }
+      .arcade-grid { grid-template-columns: repeat(3, 46px); gap: 5px; }
+      .dpad-grid { grid-template-columns: repeat(3, 42px); gap: 4px; }
+      .pad-btn { min-width: 44px; height: 44px; font-size: 11.5px; }
+      .race-pedal { width: 72px; height: 82px; font-size: 11.5px; }
     }
   </style>
 </head>
@@ -174,11 +177,17 @@
 
     <!-- Layout 1: Full Gamepad -->
     <div id="pad-gamepad" class="pad-overlay hidden">
-      <div id="touch-stick" class="stick"><div id="stick-knob" class="stick-knob"></div></div>
-      <div class="abxy">
-        <span></span><button type="button" class="pad-btn" data-btn="3">Y</button><span></span>
-        <button type="button" class="pad-btn" data-btn="2">X</button><span></span><button type="button" class="pad-btn" data-btn="1">B</button>
-        <span></span><button type="button" class="pad-btn" data-btn="0">A</button><span></span>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
+        <button type="button" class="pad-btn" data-btn="4" style="width:68px;height:36px;">L1</button>
+        <div id="touch-stick" class="stick"><div id="stick-knob" class="stick-knob"></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+        <button type="button" class="pad-btn" data-btn="5" style="width:68px;height:36px;">R1</button>
+        <div class="abxy">
+          <span></span><button type="button" class="pad-btn" data-btn="3">Y</button><span></span>
+          <button type="button" class="pad-btn" data-btn="2">X</button><span></span><button type="button" class="pad-btn" data-btn="1">B</button>
+          <span></span><button type="button" class="pad-btn" data-btn="0">A</button><span></span>
+        </div>
       </div>
     </div>
 

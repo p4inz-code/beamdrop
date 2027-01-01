@@ -205,8 +205,8 @@ test('BeamStream Adversarial Security: frame caps, kick token revocation, panic-
     });
     assert.equal(emptyUpload, 400);
 
-    // 2. Oversized >512KB frame rejected with 413
-    const bigBuf = Buffer.alloc(512 * 1024 + 16, 0xaa);
+    // 2. Oversized >1MB frame rejected with 413
+    const bigBuf = Buffer.alloc(1024 * 1024 + 16, 0xaa);
     const bigUpload = await new Promise((resolve, reject) => {
       const req = http.request({
         hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
@@ -938,8 +938,8 @@ test('BeamStream Adversarial Security: frame caps, kick token revocation, panic-
     });
     assert.equal(emptyUpload, 400);
 
-    // 2. Oversized >512KB frame rejected with 413
-    const bigBuf = Buffer.alloc(512 * 1024 + 16, 0xaa);
+    // 2. Oversized >1MB frame rejected with 413
+    const bigBuf = Buffer.alloc(1024 * 1024 + 16, 0xaa);
     const bigUpload = await new Promise((resolve, reject) => {
       const req = http.request({
         hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',

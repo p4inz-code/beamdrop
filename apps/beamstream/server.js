@@ -354,7 +354,7 @@ class BeamStreamServer {
         req.on('end', resolve);
         req.on('error', resolve);
       });
-      if (total > 512 * 1024) {
+      if (total > 1024 * 1024) {
         return sendJsonRes(res, 413, { error: 'Frame too large' });
       }
       if (total === 0) {
@@ -366,7 +366,7 @@ class BeamStreamServer {
       }
       this.latestFrameBuf = frameBuf;
       for (const v of this.viewers.values()) {
-        if (!v.webrtcConnected && v.ws && v.ws.readyState === 1 && v.ws.bufferedAmount < 256 * 1024) {
+        if (!v.webrtcConnected && v.ws && v.ws.readyState === 1 && v.ws.bufferedAmount < 1024 * 1024) {
           try { v.ws.send(frameBuf, { binary: true }); } catch (_) {}
         }
       }

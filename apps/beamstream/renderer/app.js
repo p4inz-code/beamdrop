@@ -194,8 +194,12 @@ async function handleViewerJoin(viewerId) {
     if (track.kind === 'video') {
       const p = sender.getParameters();
       p.degradationPreference = 'maintain-framerate';
-      const enc = { maxFramerate: prof.maxFps, networkPriority: 'high', priority: 'high' };
-      if (targetBitrateMbps > 0) enc.maxBitrate = targetBitrateMbps * 1000000;
+      const enc = {
+        maxFramerate: prof.maxFps,
+        maxBitrate: (targetBitrateMbps > 0 ? targetBitrateMbps : 40) * 1000000,
+        networkPriority: 'high',
+        priority: 'high'
+      };
       p.encodings = [enc];
       sender.setParameters(p).catch(() => {});
     }
@@ -216,9 +220,17 @@ async function handleViewerJoin(viewerId) {
     }
   };
   const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
+  const minKbps = targetBitrateMbps > 0 ? Math.min(8000, targetBitrateMbps * 500) : 8000;
+  const startKbps = targetBitrateMbps > 0 ? Math.min(15000, targetBitrateMbps * 800) : 15000;
+  const maxKbps = (targetBitrateMbps > 0 ? targetBitrateMbps : 40) * 1000;
+  const boostedSdp = String(offer.sdp || '').replace(
+    /(a=fmtp:\d+ .*)/g,
+    `$1;x-google-min-bitrate=${minKbps};x-google-start-bitrate=${startKbps};x-google-max-bitrate=${maxKbps}`
+  );
+  const finalOffer = { type: offer.type, sdp: boostedSdp };
+  await pc.setLocalDescription(finalOffer);
   if (hostWs && hostWs.readyState === 1) {
-    hostWs.send(JSON.stringify({ type: 'offer', viewerId, sdp: offer }));
+    hostWs.send(JSON.stringify({ type: 'offer', viewerId, sdp: finalOffer }));
   }
 }
 
@@ -420,8 +432,8 @@ function startFallbackFramePump(stream) {
   vid.srcObject = stream;
   vid.play().catch(() => {});
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 432;
+  canvas.width = 1280;
+  canvas.height = 720;
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
   let inFlight = false;
   fallbackFrameTimer = setInterval(() => {
@@ -447,7 +459,7 @@ function startFallbackFramePump(stream) {
         headers: { 'x-beamstream-host': appState.hostSecret },
         body: blob
       }).catch(() => {}).finally(() => { inFlight = false; });
-    }, 'image/jpeg', 0.58);
+    }, 'image/jpeg', 0.80);
   }, 33);
 }
 

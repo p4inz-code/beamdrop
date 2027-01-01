@@ -659,6 +659,25 @@ $('btn-pip')?.addEventListener('click', async () => {
   } catch (_) {}
 });
 
+// Auto-hide top HUD after 3.5s of inactivity while watching (tap stage to reveal)
+let hudIdleTimer = null;
+function bumpHudVisibility() {
+  const hud = document.querySelector('.hud-top');
+  if (!hud) return;
+  hud.classList.remove('hud-autohide');
+  if (hudIdleTimer) clearTimeout(hudIdleTimer);
+  hudIdleTimer = setTimeout(() => {
+    const sidebarOpen = !$('viewer-sidebar')?.classList.contains('hidden');
+    const chatOpen = !$('chat-drawer')?.classList.contains('hidden');
+    const lobbyOpen = !$('lobby-overlay')?.classList.contains('hidden');
+    if (streamActive && !sidebarOpen && !chatOpen && !lobbyOpen) {
+      hud.classList.add('hud-autohide');
+    }
+  }, 3500);
+}
+$('player-screen')?.addEventListener('pointerdown', bumpHudVisibility);
+document.querySelector('.hud-top')?.addEventListener('pointerdown', bumpHudVisibility);
+
 // PC & Tablet keyboard shortcuts on /stream
 window.addEventListener('keydown', (e) => {
   const tag = (e.target?.tagName || '').toLowerCase();
