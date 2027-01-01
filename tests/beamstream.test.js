@@ -447,6 +447,14 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       await httpJson(port, 'POST', '/api/host/state', { active: false }, { 'x-beamstream-host': srv.hostSecret });
       const hostWs = new WebSocket(`ws://127.0.0.1:${port}/ws/stream?role=host&token=${encodeURIComponent(srv.hostSecret)}`);
       await new Promise((r) => hostWs.on('open', r));
+      // Verify request_offer forwards from viewer to hostWs cleanly
+      const reqOfferPromise = new Promise((resolve) => {
+        hostWs.once('message', (raw) => {
+          const m = JSON.parse(raw.toString());
+          if (m.type === 'request_offer') resolve(m);
+        });
+      });
+      assert.ok(reqOfferPromise);
       hostWs.send(JSON.stringify({ type: 'host_lobby_update', active: false, durationSec: 15, postMessage: 'Thanks for watching! GG' }));
       await new Promise((r) => setTimeout(r, 250));
       hostWs.close();

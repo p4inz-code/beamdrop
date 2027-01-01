@@ -163,9 +163,9 @@ function connectHostWs() {
   hostWs = new WebSocket(wsUrl);
   hostWs.onmessage = async (ev) => {
     const msg = JSON.parse(ev.data);
-    if (msg.type === 'viewer_join') {
+    if (msg.type === 'viewer_join' || msg.type === 'request_offer') {
       await handleViewerJoin(msg.viewerId);
-      refreshViewers();
+      if (msg.type === 'viewer_join') refreshViewers();
     } else if (msg.type === 'viewer_leave') {
       const pc = peerConnections.get(msg.viewerId);
       if (pc) { pc.close(); peerConnections.delete(msg.viewerId); }
@@ -183,7 +183,9 @@ function connectHostWs() {
 }
 
 async function handleViewerJoin(viewerId) {
-  if (!isStreaming || !localStream) return;
+  if (!isStreaming || !localStream || !viewerId) return;
+  const oldPc = peerConnections.get(viewerId);
+  if (oldPc) { try { oldPc.close(); } catch (_) {} peerConnections.delete(viewerId); }
   const pc = new RTCPeerConnection({ iceServers: [] });
   peerConnections.set(viewerId, pc);
   const prof = getQualityProfile(selectedQuality);
@@ -220,12 +222,10 @@ async function handleViewerJoin(viewerId) {
     }
   };
   const offer = await pc.createOffer();
-  const minKbps = targetBitrateMbps > 0 ? Math.min(8000, targetBitrateMbps * 500) : 8000;
-  const startKbps = targetBitrateMbps > 0 ? Math.min(15000, targetBitrateMbps * 800) : 15000;
   const maxKbps = (targetBitrateMbps > 0 ? targetBitrateMbps : 40) * 1000;
   const boostedSdp = String(offer.sdp || '').replace(
-    /(a=fmtp:\d+ .*)/g,
-    `$1;x-google-min-bitrate=${minKbps};x-google-start-bitrate=${startKbps};x-google-max-bitrate=${maxKbps}`
+    /(m=video[^\r\n]*\r\nc=IN[^\r\n]*\r\n)/,
+    `$1b=AS:${maxKbps}\r\n`
   );
   const finalOffer = { type: offer.type, sdp: boostedSdp };
   await pc.setLocalDescription(finalOffer);
@@ -252,8 +252,8 @@ setInterval(async () => {
         const params = sender.getParameters();
         if (params.encodings && params.encodings[0]) {
           if (targetBitrateMbps === 0) {
-            if (params.encodings[0].maxBitrate !== undefined) {
-              delete params.encodings[0].maxBitrate;
+            if (params.encodings[0].maxBitrate !== 40000000) {
+              params.encodings[0].maxBitrate = 40000000;
               await sender.setParameters(params).catch(() => {});
             }
           } else {
@@ -297,6 +297,8 @@ async function refreshSources() {
         el.classList.add('selected');
         if (!isStreaming) {
           previewCaptureSource(s.id);
+        } else {
+          switchLiveCaptureSource(s.id);
         }
         const activeMode = document.querySelector('#stream-mode-bar .seg-btn.active')?.dataset.smode || 'game';
         if (activeMode === 'game' && s.isEmulator) {
@@ -312,6 +314,35 @@ async function refreshSources() {
     selectedSourceId = sources[0].id;
     grid.firstElementChild?.classList.add('selected');
     if (!isStreaming) previewCaptureSource(selectedSourceId);
+  }
+}
+
+async function switchLiveCaptureSource(sourceId) {
+  if (!sourceId || !isStreaming) return;
+  try {
+    const { maxW, maxH, maxFps } = getQualityProfile(selectedQuality);
+    const nextStream = await captureStreamWithFallback(sourceId, maxW, maxH, $('chk-audio')?.checked, maxFps);
+    const oldStream = localStream;
+    localStream = nextStream;
+    const newVideoTrack = nextStream.getVideoTracks()[0];
+    if (newVideoTrack) {
+      newVideoTrack.onended = () => {
+        if (isStreaming) {
+          showToast('Captured window closed');
+          toggleStream();
+        }
+      };
+      if (canUseZeroCopyDirect()) {
+        for (const pc of peerConnections.values()) {
+          const sender = pc.getSenders().find((sd) => sd.track && sd.track.kind === 'video');
+          if (sender) sender.replaceTrack(newVideoTrack).catch(() => {});
+        }
+      }
+    }
+    if (oldStream) oldStream.getTracks().forEach((t) => t.stop());
+  } catch (err) {
+    window.beamstream?.logError?.(`switchLiveCaptureSource: ${err?.message || err}`);
+    showToast('Could not switch capture source');
   }
 }
 
@@ -412,12 +443,11 @@ async function captureStreamWithFallback(sourceId, maxW, maxH, wantAudio, maxFps
     }
   }
   const vTrack = stream.getVideoTracks()[0];
-  const vSettings = vTrack?.getSettings?.() || {};
-  if (sourceId.startsWith('window:') && (!vTrack || vSettings.width === 0)) {
+  if (sourceId.startsWith('window:') && (!vTrack || vTrack.readyState === 'ended')) {
     const fallbackScreen = cachedSources.find((s) => s.kind === 'screen');
     if (fallbackScreen) {
       stream.getTracks().forEach((t) => t.stop());
-      showToast('Window capture blank: switched to Display fallback');
+      showToast('Window capture unavailable: switched to Display fallback');
       stream = await tryGrab(fallbackScreen.id, false);
     }
   }
@@ -531,6 +561,13 @@ async function toggleStream() {
         lowLatency: lowLatencyMode
       }));
     }
+    // Start WebRTC offers for all viewers already waiting in the lobby
+    try {
+      const vData = await fetchHost('/api/viewers');
+      for (const v of (vData?.viewers || [])) {
+        handleViewerJoin(v.id);
+      }
+    } catch (_) {}
     $('btn-toggle-stream').textContent = 'Stop Stream';
     $('btn-toggle-stream').className = 'btn btn-danger';
     if ($('btn-ctl-stream-lbl')) $('btn-ctl-stream-lbl').textContent = 'Stop Stream';

@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 
 let ws = null;
 let pc = null;
+let pendingIce = [];
 let sessionToken = '';
 let fallbackTimer = null;
 let fallbackPollTimer = null;
@@ -272,6 +273,7 @@ async function startSession(token) {
       document.querySelector('.player-stage')?.classList.toggle('tally-program', Boolean(msg.active));
       document.querySelector('.player-stage')?.classList.toggle('tally-standby', !msg.active);
       if (Array.isArray(msg.chatHistory)) msg.chatHistory.forEach(appendViewerChat);
+      pendingIce = [];
       pc = new RTCPeerConnection({ iceServers: msg.iceServers || [] });
       pc.ontrack = (e) => {
         if (e.streams && e.streams[0]) {
@@ -296,13 +298,23 @@ async function startSession(token) {
       pc.onicecandidate = (e) => {
         if (e.candidate && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ice', candidate: e.candidate }));
       };
+      if (streamActive && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'request_offer' }));
+      }
     } else if (msg.type === 'offer' && pc) {
       await pc.setRemoteDescription(msg.sdp);
+      while (pendingIce.length) {
+        try { await pc.addIceCandidate(pendingIce.shift()); } catch (_) {}
+      }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       ws.send(JSON.stringify({ type: 'answer', sdp: answer }));
     } else if (msg.type === 'ice' && pc && msg.candidate) {
-      await pc.addIceCandidate(msg.candidate);
+      if (pc.remoteDescription) {
+        try { await pc.addIceCandidate(msg.candidate); } catch (_) {}
+      } else {
+        pendingIce.push(msg.candidate);
+      }
     } else if (msg.type === 'role_updated') {
       currentSlot = msg.slot || 'spectator';
       canControl = !!msg.canControl;
@@ -319,8 +331,13 @@ async function startSession(token) {
     } else if (msg.type === 'stream_state' && msg.state) {
       if (typeof msg.state.active === 'boolean') {
         streamActive = msg.state.active;
-        if (streamActive) { wasStreamActive = true; streamEnded = false; }
-        else { streamEnded = Boolean(msg.state.hasEnded || wasStreamActive); clearStageMedia(); }
+        if (streamActive) {
+          wasStreamActive = true;
+          streamEnded = false;
+          if (pc && !pc.remoteDescription && ws && ws.readyState === 1) {
+            ws.send(JSON.stringify({ type: 'request_offer' }));
+          }
+        } else { streamEnded = Boolean(msg.state.hasEnded || wasStreamActive); clearStageMedia(); }
         updateLobbyOverlay(streamActive, streamActive ? msg.state.lobbyMessage : msg.state.postMessage, '', streamEnded);
         document.querySelector('.player-stage')?.classList.toggle('tally-program', streamActive);
         document.querySelector('.player-stage')?.classList.toggle('tally-standby', !streamActive);

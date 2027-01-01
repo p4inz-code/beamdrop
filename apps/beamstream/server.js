@@ -977,6 +977,12 @@ class BeamStreamServer {
           viewer.webrtcConnected = Boolean(msg.connected);
           return;
         }
+        if (msg.type === 'request_offer') {
+          for (const h of this.hostSockets) {
+            this._sendJson(h, { type: 'request_offer', viewerId });
+          }
+          return;
+        }
         if (msg.type === 'rtt_report') {
           const rtt = Math.max(0, Math.min(9999, Number(msg.rttMs) || 0));
           viewer.rttMs = rtt;
