@@ -429,6 +429,20 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       });
       assert.equal(goodMedia, 200, 'Lobby media must accept valid PNG magic bytes');
 
+      // WebRTC connected state gates redundant binary fallback frames
+      const vObj = srv.viewers.get(viewerId);
+      assert.equal(Boolean(vObj?.webrtcConnected), false);
+      vObj.webrtcConnected = true;
+      const frameSentCode = await new Promise((resolve, reject) => {
+        const req = http.request({
+          hostname: '127.0.0.1', port, path: '/api/host/frame', method: 'POST',
+          headers: { 'x-beamstream-host': srv.hostSecret, 'Content-Type': 'image/jpeg', 'Content-Length': tinyJpeg.length }
+        }, (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject);
+        req.end(tinyJpeg);
+      });
+      assert.equal(frameSentCode, 200);
+
       await new Promise((r) => setTimeout(r, 120));
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.buttons[0] === 1), 'Mobile A button must reach InputBridge');
       assert.ok(receivedInputs.some((e) => e.event.t === 'pad' && e.event.axes[0] > 0.3), 'Mobile analog stick drag must reach InputBridge');

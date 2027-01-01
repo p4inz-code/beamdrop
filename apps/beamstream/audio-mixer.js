@@ -17,6 +17,7 @@
         }
       };
       this._duckFactor = 1.0;
+      this._meterBuf = new Uint8Array(128);
     }
 
     ensureContext() {
@@ -146,7 +147,7 @@
     }
 
     sampleLevels() {
-      const buf = new Uint8Array(128);
+      const buf = this._meterBuf || (this._meterBuf = new Uint8Array(128));
       for (const track of Object.values(this.tracks)) {
         if (!track.analyser || track.muted) {
           track.levelPct = 0;

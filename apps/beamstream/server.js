@@ -366,7 +366,7 @@ class BeamStreamServer {
       }
       this.latestFrameBuf = frameBuf;
       for (const v of this.viewers.values()) {
-        if (v.ws && v.ws.readyState === 1 && v.ws.bufferedAmount < 512 * 1024) {
+        if (!v.webrtcConnected && v.ws && v.ws.readyState === 1 && v.ws.bufferedAmount < 256 * 1024) {
           try { v.ws.send(frameBuf, { binary: true }); } catch (_) {}
         }
       }
@@ -816,7 +816,8 @@ class BeamStreamServer {
         layout: this.streamState.controllerLayout,
         players: [...this.viewers.values()].map((v) => ({ id: v.id, label: v.label, slot: v.slot, canControl: v.canControl }))
       });
-      ws.on('message', (buf) => {
+      ws.on('message', (buf, isBinary) => {
+        if (isBinary) return;
         const msg = safeJsonParse(buf);
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'set_layout' && ALLOWED_LAYOUTS.has(msg.layout)) {
@@ -835,7 +836,8 @@ class BeamStreamServer {
       ws.on('pong', () => { ws._isAlive = true; });
       if (ctx.role === 'host') {
         this.hostSockets.add(ws);
-        ws.on('message', (buf) => {
+        ws.on('message', (buf, isBinary) => {
+        if (isBinary) return;
           const msg = safeJsonParse(buf);
           if (!msg || typeof msg !== 'object') return;
           if (msg.type === 'chat') {
@@ -920,7 +922,8 @@ class BeamStreamServer {
       }
       this._broadcastGameSdk({ type: 'player_joined', viewerId, label: viewer.label, slot: viewer.slot });
 
-      ws.on('message', (buf) => {
+      ws.on('message', (buf, isBinary) => {
+        if (isBinary) return;
         const now = Date.now();
         if (now - viewer.wsMsgWindowAt > 1000) {
           viewer.wsMsgWindowAt = now;
@@ -949,6 +952,10 @@ class BeamStreamServer {
           for (const h of this.hostSockets) {
             this._sendJson(h, { type: 'hand_raised', viewerId, label: viewer.label });
           }
+          return;
+        }
+        if (msg.type === 'webrtc_state') {
+          viewer.webrtcConnected = Boolean(msg.connected);
           return;
         }
         if (msg.type === 'rtt_report') {

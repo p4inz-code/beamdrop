@@ -9,6 +9,7 @@ let fallbackTimer = null;
 let fallbackPollTimer = null;
 let fallbackObjectUrl = null;
 let fallbackInFlight = false;
+let fallbackDecoding = false;
 let canControl = false;
 let remoteInputAllowed = true;
 let hapticsEnabled = true;
@@ -220,13 +221,20 @@ async function startSession(token) {
     if (ev.data instanceof Blob) {
       const img = $('fallback-img');
       const video = $('stream-video');
-      if (img && (!pc || pc.connectionState !== 'connected')) {
+      if (img && !fallbackDecoding && (!pc || pc.connectionState !== 'connected')) {
+        fallbackDecoding = true;
         if (video) video.classList.add('hidden');
         img.classList.remove('hidden');
         const nextUrl = URL.createObjectURL(ev.data);
-        img.src = nextUrl;
-        if (fallbackObjectUrl) URL.revokeObjectURL(fallbackObjectUrl);
+        const prevUrl = fallbackObjectUrl;
         fallbackObjectUrl = nextUrl;
+        img.src = nextUrl;
+        const done = () => {
+          fallbackDecoding = false;
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+        };
+        if (typeof img.decode === 'function') img.decode().then(done, done);
+        else done();
         if ($('hud-stats')) $('hud-stats').textContent = '· 0-Latency WS';
         updateLobbyOverlay(true);
         const stage = document.querySelector('.player-stage');
@@ -259,7 +267,11 @@ async function startSession(token) {
         }
       };
       pc.onconnectionstatechange = () => {
-        if (pc && pc.connectionState === 'connected') stopFrameFallback();
+        const connected = pc && pc.connectionState === 'connected';
+        if (ws && ws.readyState === 1) {
+          ws.send(JSON.stringify({ type: 'webrtc_state', connected: Boolean(connected) }));
+        }
+        if (connected) stopFrameFallback();
         else if (pc && pc.connectionState === 'failed') startFrameFallback();
       };
       pc.onicecandidate = (e) => {

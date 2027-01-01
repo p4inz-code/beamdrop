@@ -33,6 +33,7 @@ let replayRecorder = null;
 let outputCanvas = null;
 let outputCtx = null;
 let mixerRef = null;
+let compositorRef = null;
 const peerConnections = new Map();
 
 let cropMode = false;
@@ -68,17 +69,39 @@ function ensureOutputCanvas() {
     outputCanvas = document.createElement('canvas');
     outputCanvas.width = 1280;
     outputCanvas.height = 720;
-    outputCtx = outputCanvas.getContext('2d');
+    outputCtx = outputCanvas.getContext('2d', { alpha: false, desynchronized: true });
   }
   return outputCanvas;
 }
 
+function canUseZeroCopyDirect() {
+  if (!localStream || !localStream.getVideoTracks().length) return false;
+  if (!compositorRef) return true;
+  if (compositorRef.watermark?.enabled) return false;
+  const sc = compositorRef.getActiveScene?.();
+  if (!sc || !Array.isArray(sc.sources)) return true;
+  const visible = sc.sources.filter((s) => s.visible);
+  if (visible.length !== 1) return false;
+  const s = visible[0];
+  if (s.type !== 'capture') return false;
+  const f = s.filters || {};
+  const hasFilters = f.hdrToneMap || (f.lut && f.lut !== 'none') || (f.mask && f.mask !== 'none') ||
+    f.chromaKey?.enabled || f.cropTop > 0 || f.cropRight > 0 || f.cropBottom > 0 || f.cropLeft > 0 ||
+    Math.abs((f.opacity ?? 1) - 1) > 0.01 || Math.abs((f.exposure ?? 1) - 1) > 0.01;
+  return !hasFilters && s.x === 0 && s.y === 0 && s.w === compositorRef.width && s.h === compositorRef.height;
+}
+
 function getBroadcastStream(maxFps = 60) {
   const out = new MediaStream();
-  const c = ensureOutputCanvas();
-  const cStream = typeof c.captureStream === 'function' ? c.captureStream(Math.min(120, Math.max(30, Number(maxFps) || 60))) : null;
-  const vTrack = cStream?.getVideoTracks?.()[0] || localStream?.getVideoTracks?.()[0];
-  if (vTrack) out.addTrack(vTrack);
+  if (canUseZeroCopyDirect()) {
+    const rawV = localStream?.getVideoTracks?.()[0];
+    if (rawV) out.addTrack(rawV);
+  } else {
+    const c = ensureOutputCanvas();
+    const cStream = typeof c.captureStream === 'function' ? c.captureStream(Math.min(120, Math.max(30, Number(maxFps) || 60))) : null;
+    const vTrack = cStream?.getVideoTracks?.()[0] || localStream?.getVideoTracks?.()[0];
+    if (vTrack) out.addTrack(vTrack);
+  }
   const aTrack = mixerRef?.getMixedAudioTrack?.() || localStream?.getAudioTracks?.()[0];
   if (aTrack) out.addTrack(aTrack);
   return out;
@@ -171,12 +194,22 @@ async function handleViewerJoin(viewerId) {
     if (track.kind === 'video') {
       const p = sender.getParameters();
       p.degradationPreference = 'maintain-framerate';
-      const enc = { maxFramerate: prof.maxFps };
+      const enc = { maxFramerate: prof.maxFps, networkPriority: 'high', priority: 'high' };
       if (targetBitrateMbps > 0) enc.maxBitrate = targetBitrateMbps * 1000000;
       p.encodings = [enc];
       sender.setParameters(p).catch(() => {});
     }
   });
+  try {
+    const vCaps = RTCRtpSender.getCapabilities?.('video');
+    const vTrans = pc.getTransceivers?.().find((t) => t.sender?.track?.kind === 'video');
+    if (vCaps?.codecs && vTrans?.setCodecPreferences) {
+      const h264 = vCaps.codecs.filter((c) => /H264/i.test(c.mimeType));
+      const vp8 = vCaps.codecs.filter((c) => /VP8/i.test(c.mimeType));
+      const rest = vCaps.codecs.filter((c) => !/H264|VP8/i.test(c.mimeType));
+      if (h264.length || vp8.length) vTrans.setCodecPreferences([...h264, ...vp8, ...rest]);
+    }
+  } catch (_) {}
   pc.onicecandidate = (e) => {
     if (e.candidate && hostWs && hostWs.readyState === 1) {
       hostWs.send(JSON.stringify({ type: 'ice', viewerId, candidate: e.candidate }));
@@ -387,27 +420,35 @@ function startFallbackFramePump(stream) {
   vid.srcObject = stream;
   vid.play().catch(() => {});
   const canvas = document.createElement('canvas');
-  canvas.width = 960;
-  canvas.height = 540;
-  const ctx = canvas.getContext('2d');
+  canvas.width = 768;
+  canvas.height = 432;
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+  let inFlight = false;
   fallbackFrameTimer = setInterval(() => {
-    if (!isStreaming || !ctx) return;
-    if (outputCanvas && outputCanvas.width > 0) {
+    if (!isStreaming || !ctx || inFlight) return;
+    // Only encode fallback JPEGs when at least one connected viewer does NOT have active WebRTC
+    let needsFallback = false;
+    for (const pc of peerConnections.values()) {
+      if (pc.connectionState !== 'connected') { needsFallback = true; break; }
+    }
+    if (!needsFallback) return;
+    if (outputCanvas && outputCanvas.width > 0 && !canUseZeroCopyDirect()) {
       ctx.drawImage(outputCanvas, 0, 0, canvas.width, canvas.height);
     } else if (vid.readyState >= 2) {
       ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
     } else {
       return;
     }
+    inFlight = true;
     canvas.toBlob((blob) => {
-      if (!blob || !appState) return;
+      if (!blob || !appState) { inFlight = false; return; }
       fetch(`http://127.0.0.1:${appState.port}/api/host/frame`, {
         method: 'POST',
         headers: { 'x-beamstream-host': appState.hostSecret },
         body: blob
-      }).catch(() => {});
-    }, 'image/jpeg', 0.65);
-  }, 50);
+      }).catch(() => {}).finally(() => { inFlight = false; });
+    }, 'image/jpeg', 0.58);
+  }, 33);
 }
 
 async function toggleStream() {
@@ -482,7 +523,6 @@ async function toggleStream() {
     $('btn-toggle-stream').className = 'btn btn-danger';
     if ($('btn-ctl-stream-lbl')) $('btn-ctl-stream-lbl').textContent = 'Stop Stream';
     else if ($('btn-ctl-stream')) $('btn-ctl-stream').textContent = 'Stop Stream';
-    startBackgroundReplayBuffer();
     showToast('Stream is live');
   } catch (err) {
     isStreaming = false;
@@ -699,6 +739,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   $('btn-launch-game').onclick = () => window.beamstream.openLocalGame($('local-game-url').value);
   // OBS Studio Mode: SceneCompositor, AudioMixer, ReplayBuffer & Recorder
   const compositor = window.BeamSceneCompositor ? new window.BeamSceneCompositor({ width: 1280, height: 720 }) : null;
+  compositorRef = compositor;
   let showSafeZone916 = false;
 const sourceMediaMap = {};
 const webcamVideoEl = document.createElement('video');
@@ -834,10 +875,13 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
 
   if (compositor && $('program-canvas')) {
     renderObsLists();
-    const ctx = $('program-canvas').getContext('2d');
-    const prevCtx = $('preview-canvas')?.getContext('2d');
+    const ctx = $('program-canvas').getContext('2d', { alpha: false, desynchronized: true });
+    const prevCtx = $('preview-canvas')?.getContext('2d', { alpha: false, desynchronized: true });
     let frameCount = 0;
     let lastFpsAt = performance.now();
+    let lastMeterAt = 0;
+    let cachedFpsStr = '60.0';
+    let cachedRttNum = 0;
     const tickCanvas = () => {
       const t0 = performance.now();
       if (localStream && captureVideoEl.srcObject !== localStream) {
@@ -848,23 +892,26 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       sourceMediaMap.capture = captureVideoEl;
       sourceMediaMap.webcam = webcamVideoEl;
       sourceMediaMap.overlayMeta = {
-        viewers: Number($('viewers-count')?.textContent || 0),
-        fps: $('stat-fps')?.textContent || '60.0',
-        rtt: Number(String($('stat-rtt')?.textContent || '0').replace(/\D/g, '')) || 0,
+        viewers: peerConnections.size,
+        fps: cachedFpsStr,
+        rtt: cachedRttNum,
         bitrate: targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`
       };
+      const isHidden = document.hidden;
+      const directMode = canUseZeroCopyDirect();
       const cleanCanvas = ensureOutputCanvas();
-      if (cleanCanvas && outputCtx) {
+      if (cleanCanvas && outputCtx && (!isHidden || !directMode)) {
         compositor.renderFrame(outputCtx, sourceMediaMap, Date.now());
-        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-        ctx.drawImage(cleanCanvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      } else {
+        if (!isHidden) {
+          ctx.drawImage(cleanCanvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+        }
+      } else if (!isHidden) {
         compositor.renderFrame(ctx, sourceMediaMap, Date.now());
       }
-      if (compositor.renderEditorGuides && (showSafeZone916 || watermarkSelected || activeSnapX !== null || activeSnapY !== null || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1') || cropMode)) {
+      if (!isHidden && compositor.renderEditorGuides && (showSafeZone916 || watermarkSelected || activeSnapX !== null || activeSnapY !== null || (selectedSourceIdObs && selectedSourceIdObs !== 'src-cap-1') || cropMode)) {
         compositor.renderEditorGuides(ctx, selectedSourceIdObs, { showSafeZone916, cropMode, watermarkSelected, snapX: activeSnapX, snapY: activeSnapY });
       }
-      if (dualMode && prevCtx) {
+      if (!isHidden && dualMode && prevCtx) {
         const staged = compositor.scenes.find((s) => s.id === stagedSceneId) || compositor.getActiveScene();
         compositor.renderFrame(prevCtx, sourceMediaMap, Date.now(), staged);
       }
@@ -873,6 +920,8 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
       const now = performance.now();
       if (now - lastFpsAt >= 1000) {
         const fpsStr = (frameCount * 1000 / (now - lastFpsAt)).toFixed(1);
+        cachedFpsStr = fpsStr;
+        cachedRttNum = Number(String($('stat-rtt')?.textContent || '0').replace(/\D/g, '')) || 0;
         if ($('stat-fps')) $('stat-fps').textContent = fpsStr;
         if ($('stat-enc')) $('stat-enc').textContent = `${encMs.toFixed(1)} ms`;
         if ($('stat-bps')) $('stat-bps').textContent = targetBitrateMbps === 0 ? 'Uncapped LAN' : `${targetBitrateMbps} Mbps`;
@@ -884,7 +933,8 @@ const audioMixer = window.BeamAudioMixer ? new window.BeamAudioMixer() : null;
         frameCount = 0;
         lastFpsAt = now;
       }
-      if (audioMixer) {
+      if (audioMixer && !isHidden && now - lastMeterAt >= 66) {
+        lastMeterAt = now;
         const lv = audioMixer.sampleLevels();
         if ($('meter-desktop')) $('meter-desktop').style.width = `${lv.desktop}%`;
         if ($('meter-mic')) $('meter-mic').style.width = `${lv.mic}%`;
