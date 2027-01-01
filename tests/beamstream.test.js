@@ -393,7 +393,8 @@ test('BeamStream Mobile Viewer E2E: Waiting-for-Host hides when live/frames arri
       await page.locator('#pad-buzzer [data-buzzer="0"]').dispatchEvent('pointerup', { pointerId: 4 });
       await page.click('#btn-close-sidebar');
 
-      // Rotate button toggles landscape mode cleanly
+      // Rotate & Sync Live buttons work cleanly on mobile
+      await page.click('#btn-sync-live');
       await page.click('#btn-rotate');
 
       // Quick chat reaction sends & custom mobile volume slider updates aria-valuenow

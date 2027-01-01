@@ -280,6 +280,11 @@ async function startSession(token) {
           const vid = $('stream-video');
           vid.srcObject = e.streams[0];
           try { if ('playoutDelayHint' in vid) vid.playoutDelayHint = 0; } catch (_) {}
+          try {
+            for (const r of (pc.getReceivers?.() || [])) {
+              if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0;
+            }
+          } catch (_) {}
           vid.play?.().catch(() => {});
           updateLobbyOverlay(true);
           document.querySelector('.player-stage')?.classList.add('tally-program');
@@ -694,6 +699,52 @@ function bumpHudVisibility() {
 }
 $('player-screen')?.addEventListener('pointerdown', bumpHudVisibility);
 document.querySelector('.hud-top')?.addEventListener('pointerdown', bumpHudVisibility);
+
+// Live-edge drift catch-up (> 80ms) + Sync Live button + 2-finger pinch zoom
+function snapToLiveEdge() {
+  const vid = $('stream-video');
+  if (vid && vid.srcObject && vid.buffered && vid.buffered.length > 0) {
+    const end = vid.buffered.end(vid.buffered.length - 1);
+    if (end - vid.currentTime > 0.08) {
+      try { vid.currentTime = Math.max(0, end - 0.015); } catch (_) {}
+    }
+  }
+}
+setInterval(() => {
+  if (streamActive) snapToLiveEdge();
+}, 500);
+$('btn-sync-live')?.addEventListener('click', () => {
+  snapToLiveEdge();
+  if (streamActive && ws && ws.readyState === 1 && (!pc || pc.connectionState !== 'connected')) {
+    ws.send(JSON.stringify({ type: 'request_offer' }));
+  }
+});
+
+let pinchDist0 = 0;
+let pinchScale = 1;
+const stageEl = $('player-screen');
+if (stageEl) {
+  stageEl.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 2) {
+      pinchDist0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    }
+  }, { passive: true });
+  stageEl.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length === 2 && pinchDist0 > 10) {
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      pinchScale = Math.max(1, Math.min(3, pinchScale * (d / pinchDist0)));
+      pinchDist0 = d;
+      const tStr = pinchScale > 1.02 ? `scale(${pinchScale.toFixed(2)})` : '';
+      if ($('stream-video')) $('stream-video').style.transform = tStr;
+      if ($('fallback-img')) $('fallback-img').style.transform = tStr;
+    }
+  }, { passive: true });
+  stageEl.addEventListener('dblclick', () => {
+    pinchScale = 1;
+    if ($('stream-video')) $('stream-video').style.transform = '';
+    if ($('fallback-img')) $('fallback-img').style.transform = '';
+  });
+}
 
 // PC & Tablet keyboard shortcuts on /stream
 window.addEventListener('keydown', (e) => {

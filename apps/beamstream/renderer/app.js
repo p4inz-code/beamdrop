@@ -190,15 +190,17 @@ async function handleViewerJoin(viewerId) {
   peerConnections.set(viewerId, pc);
   const prof = getQualityProfile(selectedQuality);
   const sendStream = getBroadcastStream(prof.maxFps);
+  const activeMode = document.querySelector('#stream-mode-bar .seg-btn.active')?.dataset.smode || 'game';
+  const detailPriority = activeMode === 'cast' || activeMode === 'movie';
   sendStream.getTracks().forEach((track) => {
-    if (track.kind === 'video') track.contentHint = lowLatencyMode ? 'motion' : 'detail';
+    if (track.kind === 'video') track.contentHint = detailPriority ? 'detail' : (lowLatencyMode ? 'motion' : 'detail');
     const sender = pc.addTrack(track, sendStream);
     if (track.kind === 'video') {
       const p = sender.getParameters();
-      p.degradationPreference = 'maintain-framerate';
+      p.degradationPreference = detailPriority ? 'maintain-resolution' : 'maintain-framerate';
       const enc = {
         maxFramerate: prof.maxFps,
-        maxBitrate: (targetBitrateMbps > 0 ? targetBitrateMbps : 40) * 1000000,
+        maxBitrate: (targetBitrateMbps > 0 ? targetBitrateMbps : 60) * 1000000,
         networkPriority: 'high',
         priority: 'high'
       };
@@ -222,7 +224,7 @@ async function handleViewerJoin(viewerId) {
     }
   };
   const offer = await pc.createOffer();
-  const maxKbps = (targetBitrateMbps > 0 ? targetBitrateMbps : 40) * 1000;
+  const maxKbps = (targetBitrateMbps > 0 ? targetBitrateMbps : 60) * 1000;
   const boostedSdp = String(offer.sdp || '').replace(
     /(m=video[^\r\n]*\r\nc=IN[^\r\n]*\r\n)/,
     `$1b=AS:${maxKbps}\r\n`
@@ -234,6 +236,7 @@ async function handleViewerJoin(viewerId) {
   }
 }
 
+let prevPacketsLost = 0;
 setInterval(async () => {
   if (!isStreaming || peerConnections.size === 0) return;
   for (const pc of peerConnections.values()) {
@@ -247,22 +250,19 @@ setInterval(async () => {
           if (rep.packetsLost) lost += rep.packetsLost;
         }
       });
+      const lostDelta = Math.max(0, lost - prevPacketsLost);
+      prevPacketsLost = lost;
       const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
       if (sender) {
         const params = sender.getParameters();
         if (params.encodings && params.encodings[0]) {
-          if (targetBitrateMbps === 0) {
-            if (params.encodings[0].maxBitrate !== 40000000) {
-              params.encodings[0].maxBitrate = 40000000;
-              await sender.setParameters(params).catch(() => {});
-            }
-          } else {
-            const maxBps = targetBitrateMbps * 1000000;
-            const targetBitrate = (lost > 15 || rtt > 0.12) ? Math.min(3000000, maxBps) : maxBps;
-            if (params.encodings[0].maxBitrate !== targetBitrate) {
-              params.encodings[0].maxBitrate = targetBitrate;
-              await sender.setParameters(params).catch(() => {});
-            }
+          const baseBps = (targetBitrateMbps > 0 ? targetBitrateMbps : 60) * 1000000;
+          let targetBitrate = baseBps;
+          if (lostDelta > 8 || rtt > 0.10) targetBitrate = Math.min(baseBps, 20000000);
+          else if (lostDelta > 2 || rtt > 0.05) targetBitrate = Math.min(baseBps, 35000000);
+          if (params.encodings[0].maxBitrate !== targetBitrate) {
+            params.encodings[0].maxBitrate = targetBitrate;
+            await sender.setParameters(params).catch(() => {});
           }
         }
       }
@@ -272,7 +272,7 @@ setInterval(async () => {
       }
     } catch (_) {}
   }
-}, 2000);
+}, 500);
 
 async function refreshSources() {
   const sources = await window.beamstream.getSources();
@@ -582,7 +582,10 @@ async function toggleStream() {
 
 window.addEventListener('DOMContentLoaded', async () => {
   appState = await window.beamstream.getState();
-  $('net-label').textContent = `${appState.recommendedAddress}:${appState.port}`;
+  const usbIface = (appState.interfaces || []).find((i) => i.kind === 'usb');
+  $('net-label').textContent = usbIface
+    ? `USB Fast Sync · ${appState.recommendedAddress}:${appState.port}`
+    : `${appState.recommendedAddress}:${appState.port}`;
   $('qr-img').src = appState.qrDataUrl;
   if ($('qr-modal-img')) $('qr-modal-img').src = appState.qrDataUrl;
   if ($('qr-modal-url')) $('qr-modal-url').textContent = appState.url;

@@ -389,11 +389,14 @@
               const sy = Math.round(natH * (f.cropTop || 0));
               const sw = Math.max(1, Math.round(natW * (1 - (f.cropLeft || 0) - (f.cropRight || 0))));
               const sh = Math.max(1, Math.round(natH * (1 - (f.cropTop || 0) - (f.cropBottom || 0))));
-              if (f.chromaKey?.enabled && typeof document !== 'undefined') {
-                this._drawWithChromaKey(ctx, el, sx, sy, sw, sh, src, f.chromaKey);
-              } else {
-                ctx.drawImage(el, sx, sy, sw, sh, src.x, src.y, src.w, src.h);
-              }
+      if (f.chromaKey?.enabled || f.hdrToneMap || (f.lut && f.lut !== 'none')) {
+        if (this._drawWithWebGL2(ctx, el, sx, sy, sw, sh, src, f)) return;
+      }
+      if (f.chromaKey?.enabled && typeof document !== 'undefined') {
+        this._drawWithChromaKey(ctx, el, sx, sy, sw, sh, src, f.chromaKey);
+      } else {
+        ctx.drawImage(el, sx, sy, sw, sh, src.x, src.y, src.w, src.h);
+      }
             } else {
               ctx.drawImage(el, src.x, src.y, src.w, src.h);
             }
@@ -402,6 +405,117 @@
         ctx.restore();
       }
       ctx.restore();
+    }
+
+    _ensureWebGL2() {
+      if (this._glReady === false) return null;
+      if (this._gl) return this._gl;
+      if (typeof document === 'undefined') { this._glReady = false; return null; }
+      try {
+        const c = document.createElement('canvas');
+        const gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+        if (!gl) { this._glReady = false; return null; }
+        const vsSrc = `#version 300 es
+          in vec2 a_pos; in vec2 a_uv; out vec2 v_uv;
+          void main() { gl_Position = vec4(a_pos, 0.0, 1.0); v_uv = a_uv; }`;
+        const fsSrc = `#version 300 es
+          precision mediump float;
+          uniform sampler2D u_tex;
+          uniform vec4 u_crop;
+          uniform float u_hdr;
+          uniform float u_lut;
+          uniform vec4 u_chroma;
+          in vec2 v_uv; out vec4 outColor;
+          void main() {
+            vec2 uv = vec2(u_crop.x + v_uv.x * u_crop.z, u_crop.y + v_uv.y * u_crop.w);
+            vec4 col = texture(u_tex, uv);
+            if (u_hdr > 0.5) {
+              col.rgb = (col.rgb * 0.92) / (vec3(1.0) + col.rgb * 0.28);
+              col.rgb = pow(max(col.rgb, vec3(0.0)), vec3(1.08));
+            }
+            if (u_lut > 0.5 && u_lut < 1.5) {
+              col.rgb = clamp((col.rgb - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+            } else if (u_lut >= 1.5 && u_lut < 2.5) {
+              col.r = min(1.0, col.r * 1.10); col.b = col.b * 0.88;
+            } else if (u_lut >= 2.5) {
+              float g = dot(col.rgb, vec3(0.299, 0.587, 0.114));
+              col.rgb = vec3(clamp((g - 0.5) * 1.25 + 0.5, 0.0, 1.0));
+            }
+            if (u_chroma.a > 0.0) {
+              float d = distance(col.rgb, u_chroma.rgb);
+              if (d < u_chroma.a) col.a = 0.0;
+            }
+            outColor = col;
+          }`;
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,0,1, 1,-1,1,1, -1,1,0,0, 1,1,1,0]), gl.STATIC_DRAW);
+        const pLoc = gl.getAttribLocation(prog, 'a_pos');
+        const uLoc = gl.getAttribLocation(prog, 'a_uv');
+        gl.enableVertexAttribArray(pLoc); gl.vertexAttribPointer(pLoc, 2, gl.FLOAT, false, 16, 0);
+        gl.enableVertexAttribArray(uLoc); gl.vertexAttribPointer(uLoc, 2, gl.FLOAT, false, 16, 8);
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        this._gl = { canvas: c, gl, prog, tex };
+        this._glReady = true;
+        return this._gl;
+      } catch {
+        this._glReady = false;
+        return null;
+      }
+    }
+
+    _drawWithWebGL2(ctx, el, sx, sy, sw, sh, src, f) {
+      const state = this._ensureWebGL2();
+      if (!state) return false;
+      try {
+        const { canvas: glCanvas, gl, prog, tex } = state;
+        const w = Math.max(64, Math.min(1920, Math.round(src.w)));
+        const h = Math.max(48, Math.min(1080, Math.round(src.h)));
+        if (glCanvas.width !== w) glCanvas.width = w;
+        if (glCanvas.height !== h) glCanvas.height = h;
+        gl.viewport(0, 0, w, h);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+        const natW = el.videoWidth || el.naturalWidth || el.width || 1;
+        const natH = el.videoHeight || el.naturalHeight || el.height || 1;
+        gl.uniform4f(gl.getUniformLocation(prog, 'u_crop'), sx / natW, sy / natH, sw / natW, sh / natH);
+        gl.uniform1f(gl.getUniformLocation(prog, 'u_hdr'), f.hdrToneMap ? 1.0 : 0.0);
+        const lutVal = f.lut === 'film' ? 1.0 : f.lut === 'warm' ? 2.0 : f.lut === 'noir' ? 3.0 : 0.0;
+        gl.uniform1f(gl.getUniformLocation(prog, 'u_lut'), lutVal);
+        if (f.chromaKey?.enabled) {
+          const hex = (f.chromaKey.color || '#00ff00').replace('#', '');
+          const r = (parseInt(hex.slice(0, 2), 16) || 0) / 255;
+          const g = (parseInt(hex.slice(2, 4), 16) || 255) / 255;
+          const b = (parseInt(hex.slice(4, 6), 16) || 0) / 255;
+          gl.uniform4f(gl.getUniformLocation(prog, 'u_chroma'), r, g, b, Math.max(0.06, (f.chromaKey.tolerance || 35) / 100));
+        } else {
+          gl.uniform4f(gl.getUniformLocation(prog, 'u_chroma'), 0, 0, 0, 0);
+        }
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        const prevFilter = ctx.filter;
+        ctx.filter = 'none';
+        ctx.drawImage(glCanvas, 0, 0, w, h, src.x, src.y, src.w, src.h);
+        ctx.filter = prevFilter;
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     _drawWithChromaKey(ctx, el, sx, sy, sw, sh, src, chromaKey) {
